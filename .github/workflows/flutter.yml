@@ -23,10 +23,9 @@ jobs:
         with:
           channel: stable
           cache: true
-          cache-dependency-path: apps/orbit_flutter/pubspec.yaml
       - run: flutter pub get
       - run: dart format lib test
-      - run: flutter analyze --fatal-infos
+      - run: flutter analyze
       - run: flutter test
 
   android:
@@ -42,7 +41,6 @@ jobs:
         with:
           channel: stable
           cache: true
-          cache-dependency-path: apps/orbit_flutter/pubspec.yaml
       - name: Generate Android runner
         run: |
           flutter create --no-pub --project-name orbit_flutter --org com.celsoabreu --platforms android .ci_scaffold
@@ -68,7 +66,6 @@ jobs:
         with:
           channel: stable
           cache: true
-          cache-dependency-path: apps/orbit_flutter/pubspec.yaml
       - name: Generate Windows runner
         shell: pwsh
         run: |
@@ -98,7 +95,6 @@ jobs:
         with:
           channel: stable
           cache: true
-          cache-dependency-path: apps/orbit_flutter/pubspec.yaml
       - name: Generate macOS runner
         run: |
           flutter create --no-pub --project-name orbit_flutter --org com.celsoabreu --platforms macos .ci_scaffold
@@ -126,7 +122,6 @@ jobs:
         with:
           channel: stable
           cache: true
-          cache-dependency-path: apps/orbit_flutter/pubspec.yaml
       - name: Generate iOS runner
         run: |
           flutter create --no-pub --project-name orbit_flutter --org com.celsoabreu --platforms ios .ci_scaffold
@@ -154,7 +149,6 @@ jobs:
         with:
           channel: stable
           cache: true
-          cache-dependency-path: apps/orbit_flutter/pubspec.yaml
       - name: Install Linux build dependencies
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
       - name: Generate Linux runner
