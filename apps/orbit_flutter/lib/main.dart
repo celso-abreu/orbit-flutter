@@ -732,10 +732,10 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
         .toList();
     final usesExpandedHeader =
         MediaQuery.textScalerOf(context).scale(20) > 26;
-    final brand = const Row(
+    final brand = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ExcludeSemantics(
+        const ExcludeSemantics(
           child: Icon(
             Icons.blur_circular,
             size: 26,
@@ -890,8 +890,8 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
               _closeDrawer();
             },
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
             child: Semantics(
               header: true,
               child: Text('Recentes', style: OrbitAppleTokens.sectionHeader),
@@ -943,10 +943,10 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             thickness: 1,
             color: OrbitAppleTokens.separator,
           ),
-          const Semantics(
+          Semantics(
             label: 'Perfil: Demonstração local',
             child: Padding(
-              padding: EdgeInsets.fromLTRB(20, 14, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               child: Row(
                 children: [
                   CircleAvatar(
