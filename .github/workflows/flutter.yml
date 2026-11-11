@@ -65,7 +65,76 @@ jobs:
           fi
           sed -i 's/compileSdk 34/compileSdk 36/' "$plugin_gradle"
           grep -q 'compileSdk 36' "$plugin_gradle"
-      - run: flutter build apk --release
+      - name: Configure stable Android signing (optional)
+        working-directory: apps/orbit_flutter
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo 'No release keystore configured; using the generated debug signing key.'
+            exit 0
+          fi
+          if [ -z "$ANDROID_STORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
+            echo 'All Android signing secrets are required when a keystore is configured.' >&2
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/orbit-release.keystore"
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=$RUNNER_TEMP/orbit-release.keystore
+          EOF
+          if [ -f android/app/build.gradle.kts ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path('android/app/build.gradle.kts')
+          text = path.read_text()
+          if 'signingConfigs {' not in text:
+              text = 'import java.io.FileInputStream\nimport java.util.Properties\n\n' + text
+              marker = 'android {'
+              if marker not in text or '    buildTypes {' not in text:
+                  raise SystemExit('Unexpected Kotlin Gradle structure; release signing was not configured.')
+              config = '''val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+          }
+
+          '''
+              text = text.replace(marker, config + marker, 1)
+              signing = '''    signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+
+          '''
+              text = text.replace('    buildTypes {', signing + '    buildTypes {', 1)
+          old = 'signingConfig = signingConfigs.getByName("debug")'
+          if old not in text:
+              raise SystemExit('Expected generated debug signing configuration was not found.')
+          path.write_text(text.replace(old, 'signingConfig = signingConfigs.getByName("release")', 1))
+          PY
+          elif [ -f android/app/build.gradle ]; then
+            echo 'Stable signing configuration for Groovy Gradle is not implemented.' >&2
+            exit 1
+          else
+            echo 'Android app Gradle file not found' >&2
+            exit 1
+          fi
+      - name: Build Android APK
+        working-directory: apps/orbit_flutter
+        env:
+          GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
+        run: flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID="$GOOGLE_SERVER_CLIENT_ID"
       - uses: actions/upload-artifact@v4
         with:
           name: orbit-android-apk
