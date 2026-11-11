@@ -14,10 +14,10 @@ Para habilitar o login Google no APK:
 
 1. Crie um projeto no Firebase, adicione um app Android com o ID `com.celsoabreu.orbit_flutter` e ative o provedor Google.
 2. Ative no Google Cloud as APIs dos serviços que pretende conectar e configure a tela de consentimento OAuth. Enquanto o app estiver em testes, adicione sua conta como usuário de teste. O Google pode exigir verificação antes de liberar escopos sensíveis.
-3. Registre no Firebase a impressão digital SHA-1 do certificado que assina o APK e baixe o `google-services.json` correspondente. No repositório, crie o secret `GOOGLE_SERVICES_JSON_BASE64` com o conteúdo desse arquivo codificado em Base64. O arquivo precisa conter um OAuth client Web (`client_type: 3`); o workflow detecta e passa o ID ao plugin. Alternativamente, configure diretamente o secret `GOOGLE_SERVER_CLIENT_ID` com o ID do cliente OAuth Web.
+3. Registre no Firebase a impressão digital SHA-1 do certificado que assina o APK e baixe o `google-services.json` correspondente. No repositório, crie o secret `GOOGLE_SERVICES_JSON_BASE64` com o conteúdo desse arquivo codificado em Base64. O arquivo precisa conter um OAuth client Web (`client_type: 3`); o workflow detecta esse ID e o passa ao plugin.
 4. Para manter a mesma assinatura entre builds, configure também os secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD` e `ANDROID_KEY_ALIAS`. Se eles não estiverem configurados, o runner usa uma chave de depuração temporária; o login Google não funcionará de forma estável com esse APK.
 
-Se nenhum client ID Web estiver configurado, o app informa que a autenticação precisa ser configurada em vez de mostrar o erro `serverClientId must be provided on Android`. Após adicionar os secrets, gere e instale um novo APK pelo Actions. Para configuração Firebase, adicione também o SHA-1 da chave de assinatura usada naquele build.
+Sem um client ID Web, o app informa que a autenticação precisa ser configurada em vez de mostrar o erro `serverClientId must be provided on Android`. Configure o secret `GOOGLE_SERVICES_JSON_BASE64`, gere um novo APK pelo Actions e instale-o. Para a configuração Firebase, adicione também o SHA-1 da chave de assinatura usada naquele build.
 
 Os tokens de autorização não são enviados ao histórico local nem à resposta de demonstração. Desconectar a conta remove a autorização Google gerenciada pelo SDK. No Windows e Linux, o login Google ainda não está disponível.
 
