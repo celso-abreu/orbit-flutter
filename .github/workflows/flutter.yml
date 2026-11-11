@@ -56,6 +56,15 @@ jobs:
             exit 1
           fi
       - run: flutter pub get
+      - name: Set file_picker Android compile SDK
+        run: |
+          plugin_gradle="$(find "$HOME/.pub-cache/hosted/pub.dev" -path '*/file_picker-*/android/build.gradle' -print -quit)"
+          if [ -z "$plugin_gradle" ]; then
+            echo 'file_picker Android Gradle file not found' >&2
+            exit 1
+          fi
+          sed -i 's/compileSdk 34/compileSdk 36/' "$plugin_gradle"
+          grep -q 'compileSdk 36' "$plugin_gradle"
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
