@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart'; import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'models/conversation.dart';
@@ -15,28 +15,28 @@ const _surface = Color(0xFF232323);
 const _surfaceRaised = Color(0xFF292929);
 const _outline = Color(0xFF353535);
 const _muted = Color(0xFF929292);
-const _accent = Color(0xFF6BA9FF);
+const _accent = Color(0xFF6BA9FF); const _googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
 const _googleServices = [
   _GoogleConnector(
     id: 'gmail',
     name: 'Gmail',
     description: 'Mensagens e caixas de correio (somente leitura)',
-    icon: Icons.mail_outline,
+    icon: Icons.mail_outline, iconAsset: 'assets/google_2026/gmail.svg',
     scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
   ),
   _GoogleConnector(
     id: 'drive',
     name: 'Google Drive',
     description: 'Arquivos e documentos (somente leitura)',
-    icon: Icons.folder_outlined,
+    icon: Icons.folder_outlined, iconAsset: 'assets/google_2026/drive.svg',
     scopes: ['https://www.googleapis.com/auth/drive.readonly'],
   ),
   _GoogleConnector(
     id: 'calendar',
     name: 'Google Agenda',
     description: 'Eventos e calendários (somente leitura)',
-    icon: Icons.calendar_month_outlined,
+    icon: Icons.calendar_month_outlined, iconAsset: 'assets/google_2026/calendar.svg',
     scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
   ),
   _GoogleConnector(
@@ -50,21 +50,21 @@ const _googleServices = [
     id: 'docs',
     name: 'Google Docs',
     description: 'Documentos (somente leitura)',
-    icon: Icons.description_outlined,
+    icon: Icons.description_outlined, iconAsset: 'assets/google_2026/docs.svg',
     scopes: ['https://www.googleapis.com/auth/documents.readonly'],
   ),
   _GoogleConnector(
     id: 'sheets',
     name: 'Google Sheets',
     description: 'Planilhas (somente leitura)',
-    icon: Icons.table_chart_outlined,
+    icon: Icons.table_chart_outlined, iconAsset: 'assets/google_2026/sheets.svg',
     scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
   ),
   _GoogleConnector(
     id: 'tasks',
     name: 'Google Tasks',
     description: 'Tarefas e listas (somente leitura)',
-    icon: Icons.task_alt_outlined,
+    icon: Icons.task_alt_outlined, iconAsset: 'assets/google_2026/tasks.svg',
     scopes: ['https://www.googleapis.com/auth/tasks.readonly'],
   ),
   _GoogleConnector(
@@ -309,11 +309,11 @@ class _OrbitShellState extends State<OrbitShell> {
       return;
     }
 
-    setState(() => _connectingGoogleService = connector.id);
+    if (defaultTargetPlatform == TargetPlatform.android && _googleServerClientId.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('OAuth Google não configurado. Configure o secret GOOGLE_SERVICES_JSON_BASE64 no GitHub Actions e gere um novo APK.'))); return; } setState(() => _connectingGoogleService = connector.id);
     try {
       final signIn = GoogleSignIn.instance;
       if (!_googleSignInInitialized) {
-        await signIn.initialize();
+        await signIn.initialize(serverClientId: _googleServerClientId.isEmpty ? null : _googleServerClientId);
         _googleSignInInitialized = true;
       }
       final account = _googleAccount ?? await signIn.authenticate();
@@ -1334,14 +1334,14 @@ class _GoogleConnector {
     required this.name,
     required this.description,
     required this.icon,
-    required this.scopes,
+    this.iconAsset, required this.scopes,
   });
 
   final String id;
   final String name;
   final String description;
   final IconData icon;
-  final List<String> scopes;
+  final String? iconAsset; final List<String> scopes;
 }
 
 class _ConnectorsPage extends StatelessWidget {
@@ -1400,7 +1400,7 @@ class _ConnectorsPage extends StatelessWidget {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                     leading: CircleAvatar(
                       backgroundColor: _surfaceRaised,
-                      child: Icon(connector.icon),
+                      child: connector.iconAsset == null ? Icon(connector.icon) : SvgPicture.asset(connector.iconAsset!, width: 26, height: 26),
                     ),
                     title: Text(connector.name),
                     subtitle: Text(
