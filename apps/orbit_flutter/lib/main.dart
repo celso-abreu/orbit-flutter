@@ -134,7 +134,6 @@ class _OrbitShellState extends State<OrbitShell> {
     _composerController
       ..text = prompt
       ..selection = TextSelection.collapsed(offset: prompt.length);
-    FocusScope.of(context).requestFocus(FocusNode());
   }
 
   void _upsertConversation(Conversation updated) {
@@ -338,12 +337,16 @@ class _OrbitShellState extends State<OrbitShell> {
     switch (action) {
       case 'rename':
         unawaited(_renameConversation(conversation));
+        return;
       case 'archive':
         unawaited(_archiveConversation(conversation));
+        return;
       case 'restore':
         unawaited(_restoreConversation(conversation));
+        return;
       case 'delete':
         unawaited(_deleteConversation(conversation));
+        return;
     }
   }
 
@@ -365,7 +368,11 @@ class _OrbitShellState extends State<OrbitShell> {
               const SizedBox(height: 12),
               const Text('Não foi possível abrir o histórico local.'),
               const SizedBox(height: 8),
-              Text('$error', style: const TextStyle(color: _muted), textAlign: TextAlign.center),
+              Text(
+                '$error',
+                style: const TextStyle(color: _muted),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => setState(() => _ready = _loadConversations()),
@@ -381,19 +388,17 @@ class _OrbitShellState extends State<OrbitShell> {
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 900;
     final selected = _selectedConversation;
-    final activeConversations = _conversations
-        .where((item) => !item.isArchived)
-        .toList()
+    final activeConversations = _conversations.where((item) => !item.isArchived).toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    final archivedConversations = _conversations
-        .where((item) => item.isArchived)
-        .toList()
+    final archivedConversations = _conversations.where((item) => item.isArchived).toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
     return FutureBuilder<void>(
       future: _ready,
       builder: (context, snapshot) {
-        if (snapshot.hasError) return Scaffold(body: _errorView(snapshot.error!));
+        if (snapshot.hasError) {
+          return Scaffold(body: _errorView(snapshot.error!));
+        }
         if (snapshot.connectionState != ConnectionState.done) {
           return Scaffold(body: _loadingView());
         }
@@ -420,11 +425,13 @@ class _OrbitShellState extends State<OrbitShell> {
           appBar: isDesktop
               ? null
               : AppBar(
-                  title: Text(_page == _Page.connectors
-                      ? 'Conectores'
-                      : _page == _Page.archives
-                          ? 'Arquivadas'
-                          : selected?.title ?? 'Orbit'),
+                  title: Text(
+                    _page == _Page.connectors
+                        ? 'Conectores'
+                        : _page == _Page.archives
+                            ? 'Arquivadas'
+                            : selected?.title ?? 'Orbit',
+                  ),
                   leading: IconButton(
                     tooltip: 'Abrir navegação',
                     onPressed: () => _scaffoldKey.currentState?.openDrawer(),
@@ -462,11 +469,7 @@ class _OrbitShellState extends State<OrbitShell> {
                         onConversationAction: _handleConversationAction,
                       ),
                     Expanded(
-                      child: _buildContent(
-                        selected,
-                        activeConversations,
-                        archivedConversations,
-                      ),
+                      child: _buildContent(selected, archivedConversations),
                     ),
                     if (showComposer)
                       _Composer(
@@ -496,11 +499,7 @@ class _OrbitShellState extends State<OrbitShell> {
     );
   }
 
-  Widget _buildContent(
-    Conversation? selected,
-    List<Conversation> active,
-    List<Conversation> archived,
-  ) {
+  Widget _buildContent(Conversation? selected, List<Conversation> archived) {
     switch (_page) {
       case _Page.connectors:
         return _ConnectorsPage(
@@ -528,14 +527,14 @@ class _OrbitShellState extends State<OrbitShell> {
     try {
       final result = await FilePicker.platform.pickFiles(allowMultiple: true);
       if (result == null || !mounted) return;
-      final names = result.files.map((file) => file.name).toSet();
-      final next = [..._pendingAttachments, ...names].take(10).toList();
+      final merged = {..._pendingAttachments, ...result.files.map((file) => file.name)};
+      final next = merged.take(10).toList();
       setState(() {
         _pendingAttachments
           ..clear()
           ..addAll(next);
       });
-      if (result.files.length > next.length) {
+      if (merged.length > 10) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('O limite é de 10 anexos por mensagem.')),
         );
@@ -604,7 +603,10 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
               children: [
                 const Icon(Icons.blur_circular, size: 22, color: _accent),
                 const SizedBox(width: 9),
-                const Text('Orbit', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                const Text(
+                  'Orbit',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
                 const Spacer(),
                 IconButton(
                   tooltip: _searchVisible ? 'Fechar busca' : 'Buscar conversas',
@@ -690,7 +692,10 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(19, 20, 15, 7),
-            child: Text('Recentes', style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
+            child: Text(
+              'Recentes',
+              style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w600),
+            ),
           ),
           Expanded(
             child: filtered.isEmpty
@@ -746,9 +751,18 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             padding: EdgeInsets.all(15),
             child: Row(
               children: [
-                CircleAvatar(radius: 15, backgroundColor: _surfaceRaised, child: Icon(Icons.person_outline, size: 17)),
+                CircleAvatar(
+                  radius: 15,
+                  backgroundColor: _surfaceRaised,
+                  child: Icon(Icons.person_outline, size: 17),
+                ),
                 SizedBox(width: 10),
-                Expanded(child: Text('Demonstração local', style: TextStyle(fontSize: 12, color: _muted))),
+                Expanded(
+                  child: Text(
+                    'Demonstração local',
+                    style: TextStyle(fontSize: 12, color: _muted),
+                  ),
+                ),
               ],
             ),
           ),
@@ -814,8 +828,12 @@ class _WorkspaceHeader extends StatelessWidget {
               icon: const Icon(Icons.view_sidebar_outlined, size: 19),
             ),
             Expanded(
-              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, color: _muted)),
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, color: _muted),
+              ),
             ),
             if (conversation != null)
               PopupMenuButton<String>(
@@ -1108,13 +1126,13 @@ class _Composer extends StatelessWidget {
                       onPressed: isGenerating ? null : onAttach,
                       icon: const Icon(Icons.add, size: 19),
                     ),
-                    _SmallPicker<String>(
+                    _SmallPicker(
                       value: approvalMode,
                       icon: Icons.verified_user_outlined,
                       options: const ['Aprovar por mim', 'Perguntar antes', 'Somente leitura'],
                       onChanged: isGenerating ? null : onApprovalModeChanged,
                     ),
-                    _SmallPicker<String>(
+                    _SmallPicker(
                       value: model,
                       icon: Icons.auto_awesome_outlined,
                       options: const ['Orbit 1.0', 'Orbit 1.0 Leve', 'Orbit 1.0 Pro'],
@@ -1143,7 +1161,7 @@ class _Composer extends StatelessWidget {
       );
 }
 
-class _SmallPicker<T> extends StatelessWidget {
+class _SmallPicker extends StatelessWidget {
   const _SmallPicker({
     required this.value,
     required this.icon,
@@ -1235,7 +1253,9 @@ class _ArchivePage extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: conversations.isEmpty
-              ? const Center(child: Text('Nenhuma conversa arquivada.', style: TextStyle(color: _muted)))
+              ? const Center(
+                  child: Text('Nenhuma conversa arquivada.', style: TextStyle(color: _muted)),
+                )
               : ListView(
                   padding: const EdgeInsets.all(22),
                   children: [
