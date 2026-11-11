@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'models/conversation.dart';
 import 'services/conversation_store.dart';
@@ -13,6 +16,65 @@ const _surfaceRaised = Color(0xFF292929);
 const _outline = Color(0xFF353535);
 const _muted = Color(0xFF929292);
 const _accent = Color(0xFF6BA9FF);
+
+const _googleServices = [
+  _GoogleConnector(
+    id: 'gmail',
+    name: 'Gmail',
+    description: 'Mensagens e caixas de correio (somente leitura)',
+    icon: Icons.mail_outline,
+    scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
+  ),
+  _GoogleConnector(
+    id: 'drive',
+    name: 'Google Drive',
+    description: 'Arquivos e documentos (somente leitura)',
+    icon: Icons.folder_outlined,
+    scopes: ['https://www.googleapis.com/auth/drive.readonly'],
+  ),
+  _GoogleConnector(
+    id: 'calendar',
+    name: 'Google Agenda',
+    description: 'Eventos e calendários (somente leitura)',
+    icon: Icons.calendar_month_outlined,
+    scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
+  ),
+  _GoogleConnector(
+    id: 'contacts',
+    name: 'Google Contatos',
+    description: 'Contatos da conta (somente leitura)',
+    icon: Icons.contacts_outlined,
+    scopes: ['https://www.googleapis.com/auth/contacts.readonly'],
+  ),
+  _GoogleConnector(
+    id: 'docs',
+    name: 'Google Docs',
+    description: 'Documentos (somente leitura)',
+    icon: Icons.description_outlined,
+    scopes: ['https://www.googleapis.com/auth/documents.readonly'],
+  ),
+  _GoogleConnector(
+    id: 'sheets',
+    name: 'Google Sheets',
+    description: 'Planilhas (somente leitura)',
+    icon: Icons.table_chart_outlined,
+    scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
+  ),
+  _GoogleConnector(
+    id: 'tasks',
+    name: 'Google Tasks',
+    description: 'Tarefas e listas (somente leitura)',
+    icon: Icons.task_alt_outlined,
+    scopes: ['https://www.googleapis.com/auth/tasks.readonly'],
+  ),
+  _GoogleConnector(
+    id: 'youtube',
+    name: 'YouTube',
+    description: 'Dados da conta e canais (somente leitura)',
+    icon: Icons.smart_display_outlined,
+    scopes: ['https://www.googleapis.com/auth/youtube.readonly'],
+  ),
+];
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -73,10 +135,10 @@ class _OrbitShellState extends State<OrbitShell> {
   bool _isGenerating = false;
   int _generationToken = 0;
   String? _activeTurnId;
-  final Map<String, bool> _demoConnectors = {
-    'GitHub': false,
-    'Google Drive': false,
-  };
+  bool _googleSignInInitialized = false;
+  GoogleSignInAccount? _googleAccount;
+  final Set<String> _connectedGoogleServices = {};
+  String? _connectingGoogleService;
 
   @override
   void initState() {
@@ -232,6 +294,70 @@ class _OrbitShellState extends State<OrbitShell> {
       _activeTurnId = null;
     });
     await _saveHistory();
+  }
+
+  Future<void> _connectGoogleService(_GoogleConnector connector) async {
+    if (_connectingGoogleService != null) return;
+    if (defaultTargetPlatform != TargetPlatform.android &&
+        defaultTargetPlatform != TargetPlatform.iOS &&
+        defaultTargetPlatform != TargetPlatform.macOS) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A conexão Google está disponível no Android, iOS e macOS.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _connectingGoogleService = connector.id);
+    try {
+      final signIn = GoogleSignIn.instance;
+      if (!_googleSignInInitialized) {
+        await signIn.initialize();
+        _googleSignInInitialized = true;
+      }
+      final account = _googleAccount ?? await signIn.authenticate();
+      await account.authorizationClient.authorizeScopes(connector.scopes);
+      if (!mounted) return;
+      setState(() {
+        _googleAccount = account;
+        _connectedGoogleServices.add(connector.id);
+      });
+    } on GoogleSignInException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível conectar ${connector.name}: $error')),
+      );
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erro na autenticação Google: ${error.message ?? error.code}')),
+      );
+    } finally {
+      if (mounted) setState(() => _connectingGoogleService = null);
+    }
+  }
+
+  Future<void> _disconnectGoogle() async {
+    if (_connectingGoogleService != null) return;
+    try {
+      await GoogleSignIn.instance.disconnect();
+      if (!mounted) return;
+      setState(() {
+        _googleAccount = null;
+        _connectedGoogleServices.clear();
+      });
+    } on GoogleSignInException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível desconectar a conta Google: $error')),
+      );
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erro ao desconectar Google: ${error.message ?? error.code}')),
+      );
+    }
   }
 
   Future<void> _renameConversation(Conversation conversation) async {
@@ -503,8 +629,12 @@ class _OrbitShellState extends State<OrbitShell> {
     switch (_page) {
       case _Page.connectors:
         return _ConnectorsPage(
-          connectors: _demoConnectors,
-          onChanged: (name, value) => setState(() => _demoConnectors[name] = value),
+          connectors: _googleServices,
+          connectedServices: _connectedGoogleServices,
+          accountEmail: _googleAccount?.email,
+          connectingServiceId: _connectingGoogleService,
+          onConnect: _connectGoogleService,
+          onDisconnect: _disconnectGoogle,
         );
       case _Page.archives:
         return _ArchivePage(
@@ -1198,43 +1328,107 @@ class _SmallPicker extends StatelessWidget {
       );
 }
 
-class _ConnectorsPage extends StatelessWidget {
-  const _ConnectorsPage({required this.connectors, required this.onChanged});
+class _GoogleConnector {
+  const _GoogleConnector({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.icon,
+    required this.scopes,
+  });
 
-  final Map<String, bool> connectors;
-  final void Function(String, bool) onChanged;
+  final String id;
+  final String name;
+  final String description;
+  final IconData icon;
+  final List<String> scopes;
+}
+
+class _ConnectorsPage extends StatelessWidget {
+  const _ConnectorsPage({
+    required this.connectors,
+    required this.connectedServices,
+    required this.accountEmail,
+    required this.connectingServiceId,
+    required this.onConnect,
+    required this.onDisconnect,
+  });
+
+  final List<_GoogleConnector> connectors;
+  final Set<String> connectedServices;
+  final String? accountEmail;
+  final String? connectingServiceId;
+  final ValueChanged<_GoogleConnector> onConnect;
+  final VoidCallback onDisconnect;
 
   @override
   Widget build(BuildContext context) => Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: const BoxConstraints(maxWidth: 760),
           child: ListView(
             padding: const EdgeInsets.all(26),
             children: [
-              const Text('Conectores', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w600)),
+              const Text('Conectores Google', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w600)),
               const SizedBox(height: 7),
               const Text(
-                'Controles visuais de demonstração; nenhuma conta ou serviço externo é conectado.',
+                'Escolha os serviços que deseja autorizar. Cada conexão solicita apenas acesso de leitura.',
                 style: TextStyle(color: _muted, fontSize: 13),
               ),
-              const SizedBox(height: 25),
-              for (final entry in connectors.entries)
+              if (accountEmail != null) ...[
+                const SizedBox(height: 18),
+                Card(
+                  color: _sidebarColor,
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: _surfaceRaised,
+                      child: Icon(Icons.account_circle_outlined),
+                    ),
+                    title: const Text('Conta Google conectada'),
+                    subtitle: Text(accountEmail!),
+                    trailing: TextButton(
+                      onPressed: connectingServiceId == null ? onDisconnect : null,
+                      child: const Text('Desconectar'),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              for (final connector in connectors)
                 Card(
                   color: _sidebarColor,
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                     leading: CircleAvatar(
                       backgroundColor: _surfaceRaised,
-                      child: Icon(entry.key == 'GitHub' ? Icons.code : Icons.folder_outlined),
+                      child: Icon(connector.icon),
                     ),
-                    title: Text(entry.key),
-                    subtitle: Text(entry.value ? 'Simulação ativada' : 'Não conectado'),
-                    trailing: TextButton(
-                      onPressed: () => onChanged(entry.key, !entry.value),
-                      child: Text(entry.value ? 'Desativar' : 'Simular conexão'),
+                    title: Text(connector.name),
+                    subtitle: Text(
+                      connectedServices.contains(connector.id)
+                          ? 'Conectado · ${connector.description}'
+                          : connector.description,
                     ),
+                    trailing: connectingServiceId == connector.id
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : connectedServices.contains(connector.id)
+                            ? const Icon(Icons.check_circle, color: Colors.green)
+                            : FilledButton.tonal(
+                                onPressed: connectingServiceId == null
+                                    ? () => onConnect(connector)
+                                    : null,
+                                child: const Text('Conectar'),
+                              ),
                   ),
                 ),
+              const SizedBox(height: 14),
+              const Text(
+                'A conexão concede permissões Google somente leitura. Os conectores ainda não são usados pelas respostas demonstrativas do chat.',
+                style: TextStyle(color: _muted, fontSize: 12),
+              ),
             ],
           ),
         ),
