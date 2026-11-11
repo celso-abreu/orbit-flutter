@@ -13,6 +13,9 @@ void main() {
     expect(find.text('O que devemos criar?'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('composer-input')), 'Revise meu projeto');
     await tester.tap(find.byKey(const Key('send-button')));
+    for (var index = 0; index < 60; index++) {
+      await tester.pump(const Duration(milliseconds: 25));
+    }
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Entendi o pedido sobre'), findsOneWidget);
