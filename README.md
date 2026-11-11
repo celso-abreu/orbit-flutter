@@ -1,26 +1,31 @@
 # Orbit Flutter
 
-Recriação do Orbit Native em Flutter, com uma interface adaptável para **Android/iOS** e **Windows/macOS/Linux**. O histórico fica salvo localmente no dispositivo; a resposta de IA é demonstrativa (a integração real ainda não está configurada).
+Recriação do Orbit Native em Flutter, com interface adaptável para Android e desktop. O histórico fica salvo localmente; as respostas do chat ainda são demonstrativas.
 
-## Sem instalar Flutter no computador
+## Builds pelo GitHub Actions
 
-O GitHub Actions instala o SDK nos runners e executa análise, testes e builds. Abra **Actions → Flutter CI and builds → último run bem-sucedido → Artifacts** para baixar:
+O Actions instala o Flutter nos runners. Abra **Actions → Flutter CI and builds → último run bem-sucedido → Artifacts** e baixe `orbit-android-apk`. Por enquanto, o workflow publica somente o APK Android; ele também executa análise e testes.
 
-- `orbit-android-apk` — APK de release para Android.
-- `orbit-windows` — aplicativo desktop Windows em ZIP.
-- `orbit-macos` — aplicativo desktop macOS em ZIP.
-- `orbit-linux` — aplicativo desktop Linux em TAR.GZ.
-- `orbit-ios-unsigned` — `.app` iOS sem assinatura; para instalar/distribuir é necessário assinar com uma conta/certificado Apple.
+## Conectores Google
 
-O workflow executa em push para `main`, pull requests e também pode ser iniciado manualmente (`workflow_dispatch`). Cada execução publica os arquivos como artefatos do Actions.
+A tela **Conectores** oferece autorização Google com acesso somente de leitura para Gmail, Drive, Agenda, Contatos, Docs, Sheets, Tasks e YouTube. Cada serviço é autorizado separadamente. A autorização ainda não é usada pelas respostas demonstrativas do chat; não há leitura ou envio de dados aos serviços pelo Orbit neste estágio.
+
+Para habilitar o login Google no APK:
+
+1. Crie um projeto no Firebase, adicione um app Android com o ID `com.celsoabreu.orbit_flutter` e ative o provedor Google.
+2. Ative no Google Cloud as APIs dos serviços que pretende conectar e configure a tela de consentimento OAuth. Enquanto o app estiver em testes, adicione sua conta como usuário de teste. O Google pode exigir verificação antes de liberar escopos sensíveis.
+3. Registre no Firebase a impressão digital SHA-1 do certificado que assina o APK e baixe o `google-services.json` correspondente. No repositório, crie o secret `GOOGLE_SERVICES_JSON_BASE64` com o conteúdo desse arquivo codificado em Base64. O workflow aplica o plugin Google Services e inclui a configuração apenas durante o build.
+4. Para manter a mesma assinatura entre builds, configure também os secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD` e `ANDROID_KEY_ALIAS`. Se eles não estiverem configurados, o runner usa uma chave de depuração temporária; o login Google não funcionará de forma estável com esse APK.
+
+Os tokens de autorização não são enviados ao histórico local nem à resposta de demonstração. Desconectar a conta remove a autorização Google gerenciada pelo SDK. No Windows e Linux, o login Google ainda não está disponível.
 
 ## O que já funciona
 
-- Layout desktop com barra lateral e layout mobile com menu adaptável.
-- Novo chat, envio de mensagens com resposta progressiva demonstrativa, busca no histórico, renomear, arquivar e restaurar conversas.
-- Anexos por seletor de arquivos (o modo demonstração guarda os nomes; não envia nem analisa o conteúdo).
-- Histórico salvo no armazenamento local do app.
-- Seletores de modelo/modo de aprovação e tela de conectores como interface demonstrativa; não há chamadas a provedores externos.
+- Interface adaptável: menu móvel e barra lateral no desktop.
+- Novo chat, resposta demonstrativa progressiva, busca, renomear, arquivar e restaurar conversas.
+- Anexos por seletor de arquivos (o modo demonstração guarda apenas os nomes).
+- Histórico salvo no armazenamento local.
+- Autorizações OAuth de leitura para os serviços Google listados acima, quando o Firebase/OAuth está configurado.
 
 ## Desenvolvimento local (opcional)
 
@@ -37,4 +42,4 @@ flutter run
 ## Estrutura
 
 - `apps/orbit_flutter/lib/` — app Flutter, modelos e armazenamento local.
-- `.github/workflows/flutter.yml` — análise, testes e builds multiplataforma.
+- `.github/workflows/flutter.yml` — análise, testes e geração do APK Android.
