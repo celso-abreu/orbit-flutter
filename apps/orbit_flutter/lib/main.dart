@@ -1,0 +1,1270 @@
+import 'dart:async';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+
+import 'models/conversation.dart';
+import 'services/conversation_store.dart';
+
+const _background = Color(0xFF171717);
+const _sidebarColor = Color(0xFF1D1D1D);
+const _surface = Color(0xFF232323);
+const _surfaceRaised = Color(0xFF292929);
+const _outline = Color(0xFF353535);
+const _muted = Color(0xFF929292);
+const _accent = Color(0xFF6BA9FF);
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(OrbitApp(store: SharedPreferencesConversationStore()));
+}
+
+class OrbitApp extends StatelessWidget {
+  const OrbitApp({super.key, required this.store});
+
+  final ConversationStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Orbit',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: _background,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: _accent,
+          brightness: Brightness.dark,
+          surface: _surface,
+        ),
+        dividerColor: _outline,
+        snackBarTheme: const SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+        ),
+      ),
+      home: OrbitShell(store: store),
+    );
+  }
+}
+
+enum _Page { home, connectors, archives }
+
+class OrbitShell extends StatefulWidget {
+  const OrbitShell({super.key, required this.store});
+
+  final ConversationStore store;
+
+  @override
+  State<OrbitShell> createState() => _OrbitShellState();
+}
+
+class _OrbitShellState extends State<OrbitShell> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+  final _composerController = TextEditingController();
+  final List<String> _pendingAttachments = [];
+  List<Conversation> _conversations = [];
+  late Future<void> _ready;
+  _Page _page = _Page.home;
+  String? _selectedConversationId;
+  String _selectedModel = 'Orbit 1.0';
+  String _approvalMode = 'Aprovar por mim';
+  bool _sidebarVisible = true;
+  bool _isGenerating = false;
+  int _generationToken = 0;
+  String? _activeTurnId;
+  final Map<String, bool> _demoConnectors = {
+    'GitHub': false,
+    'Google Drive': false,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _ready = _loadConversations();
+  }
+
+  @override
+  void dispose() {
+    _composerController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadConversations() async {
+    _conversations = await widget.store.load();
+  }
+
+  Conversation? get _selectedConversation {
+    final id = _selectedConversationId;
+    if (id == null) return null;
+    for (final conversation in _conversations) {
+      if (conversation.id == id && !conversation.isArchived) return conversation;
+    }
+    return null;
+  }
+
+  Future<void> _saveHistory() async {
+    try {
+      await widget.store.save(_conversations);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível salvar o histórico: $error')),
+      );
+    }
+  }
+
+  void _newChat() {
+    setState(() {
+      _page = _Page.home;
+      _selectedConversationId = null;
+      _pendingAttachments.clear();
+      _composerController.clear();
+    });
+  }
+
+  void _selectConversation(Conversation conversation) {
+    setState(() {
+      _page = _Page.home;
+      _selectedConversationId = conversation.id;
+    });
+  }
+
+  void _selectPrompt(String prompt) {
+    _composerController
+      ..text = prompt
+      ..selection = TextSelection.collapsed(offset: prompt.length);
+    FocusScope.of(context).requestFocus(FocusNode());
+  }
+
+  void _upsertConversation(Conversation updated) {
+    final index = _conversations.indexWhere((item) => item.id == updated.id);
+    if (index == -1) {
+      _conversations = [updated, ..._conversations];
+    } else {
+      final copy = List<Conversation>.of(_conversations);
+      copy[index] = updated;
+      _conversations = copy;
+    }
+  }
+
+  Future<void> _sendMessage() async {
+    final prompt = _composerController.text.trim();
+    if ((prompt.isEmpty && _pendingAttachments.isEmpty) || _isGenerating) return;
+
+    final now = DateTime.now();
+    final existing = _selectedConversation;
+    final conversation = existing ??
+        Conversation(
+          id: now.microsecondsSinceEpoch.toString(),
+          title: Conversation.titleFor(prompt, _pendingAttachments.length),
+          createdAt: now,
+          updatedAt: now,
+          turns: const [],
+        );
+    final turn = ChatTurn(
+      id: '${now.microsecondsSinceEpoch}-turn',
+      prompt: prompt,
+      response: '',
+      createdAt: now,
+      attachments: List<String>.of(_pendingAttachments),
+    );
+    final updated = conversation.copyWith(
+      updatedAt: now,
+      turns: [...conversation.turns, turn],
+    );
+    final token = ++_generationToken;
+
+    setState(() {
+      _upsertConversation(updated);
+      _selectedConversationId = updated.id;
+      _page = _Page.home;
+      _pendingAttachments.clear();
+      _composerController.clear();
+      _isGenerating = true;
+      _activeTurnId = turn.id;
+    });
+    await _saveHistory();
+
+    final summary = prompt.isEmpty
+        ? '${turn.attachments.length} arquivo(s) anexado(s)'
+        : prompt.length > 160
+            ? '${prompt.substring(0, 160)}…'
+            : prompt;
+    final response =
+        'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
+    final words = response.split(' ');
+    final generated = StringBuffer();
+
+    for (final word in words) {
+      if (!mounted || token != _generationToken) return;
+      if (generated.length > 0) generated.write(' ');
+      generated.write(word);
+      await Future<void>.delayed(const Duration(milliseconds: 24));
+      if (!mounted || token != _generationToken) return;
+      _replaceTurnResponse(updated.id, turn.id, generated.toString());
+    }
+
+    if (!mounted || token != _generationToken) return;
+    setState(() {
+      _isGenerating = false;
+      _activeTurnId = null;
+    });
+    await _saveHistory();
+  }
+
+  void _replaceTurnResponse(String conversationId, String turnId, String text) {
+    final index = _conversations.indexWhere((item) => item.id == conversationId);
+    if (index == -1) return;
+    final conversation = _conversations[index];
+    final turns = conversation.turns.map((turn) {
+      return turn.id == turnId ? turn.copyWith(response: text) : turn;
+    }).toList();
+    setState(() {
+      _upsertConversation(conversation.copyWith(turns: turns));
+    });
+  }
+
+  Future<void> _stopGeneration() async {
+    if (!_isGenerating) return;
+    ++_generationToken;
+    setState(() {
+      _isGenerating = false;
+      _activeTurnId = null;
+    });
+    await _saveHistory();
+  }
+
+  Future<void> _renameConversation(Conversation conversation) async {
+    final controller = TextEditingController(text: conversation.title);
+    final title = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Renomear conversa'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 60,
+          decoration: const InputDecoration(labelText: 'Nome da conversa'),
+          onSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('Salvar'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final cleanTitle = title?.trim();
+    if (cleanTitle == null || cleanTitle.isEmpty || !mounted) return;
+    final uniqueTitle = _uniqueTitle(cleanTitle, conversation.id);
+    final updated = conversation.copyWith(
+      title: uniqueTitle,
+      updatedAt: DateTime.now(),
+    );
+    setState(() => _upsertConversation(updated));
+    await _saveHistory();
+  }
+
+  String _uniqueTitle(String requested, String currentId) {
+    final normalized = requested.toLowerCase();
+    final exists = _conversations.any((item) =>
+        item.id != currentId && item.title.trim().toLowerCase() == normalized);
+    if (!exists) return requested;
+    var suffix = 2;
+    while (_conversations.any((item) =>
+        item.id != currentId &&
+        item.title.trim().toLowerCase() == '$normalized ($suffix)')) {
+      suffix++;
+    }
+    return '$requested ($suffix)';
+  }
+
+  Future<void> _archiveConversation(Conversation conversation) async {
+    setState(() {
+      _upsertConversation(conversation.copyWith(isArchived: true));
+      if (_selectedConversationId == conversation.id) {
+        _selectedConversationId = null;
+        _page = _Page.home;
+      }
+    });
+    await _saveHistory();
+  }
+
+  Future<void> _restoreConversation(Conversation conversation) async {
+    setState(() {
+      _upsertConversation(conversation.copyWith(isArchived: false));
+      _page = _Page.home;
+    });
+    await _saveHistory();
+  }
+
+  Future<void> _deleteConversation(Conversation conversation) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir conversa?'),
+        content: Text('“${conversation.title}” será removida deste dispositivo.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton.tonal(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _conversations.removeWhere((item) => item.id == conversation.id);
+      if (_selectedConversationId == conversation.id) {
+        _selectedConversationId = null;
+        _page = _Page.home;
+      }
+    });
+    await _saveHistory();
+  }
+
+  void _handleConversationAction(Conversation conversation, String action) {
+    switch (action) {
+      case 'rename':
+        unawaited(_renameConversation(conversation));
+      case 'archive':
+        unawaited(_archiveConversation(conversation));
+      case 'restore':
+        unawaited(_restoreConversation(conversation));
+      case 'delete':
+        unawaited(_deleteConversation(conversation));
+    }
+  }
+
+  Widget _loadingView() => const Center(
+        child: SizedBox(
+          width: 26,
+          height: 26,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+
+  Widget _errorView(Object error) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 32, color: Colors.orange),
+              const SizedBox(height: 12),
+              const Text('Não foi possível abrir o histórico local.'),
+              const SizedBox(height: 8),
+              Text('$error', style: const TextStyle(color: _muted), textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => setState(() => _ready = _loadConversations()),
+                child: const Text('Tentar novamente'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final isDesktop = width >= 900;
+    final selected = _selectedConversation;
+    final activeConversations = _conversations
+        .where((item) => !item.isArchived)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final archivedConversations = _conversations
+        .where((item) => item.isArchived)
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+
+    return FutureBuilder<void>(
+      future: _ready,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return Scaffold(body: _errorView(snapshot.error!));
+        if (snapshot.connectionState != ConnectionState.done) {
+          return Scaffold(body: _loadingView());
+        }
+
+        final showComposer = _page == _Page.home;
+        final sidebar = OrbitSidebar(
+          conversations: activeConversations,
+          selectedConversationId: _selectedConversationId,
+          page: _page,
+          onNewChat: _newChat,
+          onSelectConversation: _selectConversation,
+          onSelectPage: (page) => setState(() => _page = page),
+          onConversationAction: _handleConversationAction,
+        );
+
+        return Scaffold(
+          key: _scaffoldKey,
+          drawer: isDesktop
+              ? null
+              : Drawer(
+                  width: width < 380 ? width * .88 : 330,
+                  child: SafeArea(child: sidebar),
+                ),
+          appBar: isDesktop
+              ? null
+              : AppBar(
+                  title: Text(_page == _Page.connectors
+                      ? 'Conectores'
+                      : _page == _Page.archives
+                          ? 'Arquivadas'
+                          : selected?.title ?? 'Orbit'),
+                  leading: IconButton(
+                    tooltip: 'Abrir navegação',
+                    onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                    icon: const Icon(Icons.menu),
+                  ),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Novo chat',
+                      onPressed: _newChat,
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
+                ),
+          body: Row(
+            children: [
+              if (isDesktop && _sidebarVisible) ...[
+                SizedBox(width: 278, child: sidebar),
+                const VerticalDivider(width: 1, thickness: 1),
+              ],
+              Expanded(
+                child: Column(
+                  children: [
+                    if (isDesktop)
+                      _WorkspaceHeader(
+                        title: _page == _Page.connectors
+                            ? 'Conectores'
+                            : _page == _Page.archives
+                                ? 'Conversas arquivadas'
+                                : selected?.title ?? 'Novo chat',
+                        conversation: selected,
+                        sidebarVisible: _sidebarVisible,
+                        onToggleSidebar: () =>
+                            setState(() => _sidebarVisible = !_sidebarVisible),
+                        onNewChat: _newChat,
+                        onConversationAction: _handleConversationAction,
+                      ),
+                    Expanded(
+                      child: _buildContent(
+                        selected,
+                        activeConversations,
+                        archivedConversations,
+                      ),
+                    ),
+                    if (showComposer)
+                      _Composer(
+                        controller: _composerController,
+                        attachments: _pendingAttachments,
+                        model: _selectedModel,
+                        approvalMode: _approvalMode,
+                        isGenerating: _isGenerating,
+                        onAttach: _attachFiles,
+                        onRemoveAttachment: (name) => setState(
+                          () => _pendingAttachments.remove(name),
+                        ),
+                        onModelChanged: (value) =>
+                            setState(() => _selectedModel = value),
+                        onApprovalModeChanged: (value) =>
+                            setState(() => _approvalMode = value),
+                        onSend: _sendMessage,
+                        onStop: _stopGeneration,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildContent(
+    Conversation? selected,
+    List<Conversation> active,
+    List<Conversation> archived,
+  ) {
+    switch (_page) {
+      case _Page.connectors:
+        return _ConnectorsPage(
+          connectors: _demoConnectors,
+          onChanged: (name, value) => setState(() => _demoConnectors[name] = value),
+        );
+      case _Page.archives:
+        return _ArchivePage(
+          conversations: archived,
+          onRestore: _restoreConversation,
+          onDelete: _deleteConversation,
+        );
+      case _Page.home:
+        if (selected != null) {
+          return _ConversationView(
+            conversation: selected,
+            generatingTurnId: _isGenerating ? _activeTurnId : null,
+          );
+        }
+        return _WelcomePanel(onSelectPrompt: _selectPrompt);
+    }
+  }
+
+  Future<void> _attachFiles() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(allowMultiple: true);
+      if (result == null || !mounted) return;
+      final names = result.files.map((file) => file.name).toSet();
+      final next = [..._pendingAttachments, ...names].take(10).toList();
+      setState(() {
+        _pendingAttachments
+          ..clear()
+          ..addAll(next);
+      });
+      if (result.files.length > next.length) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('O limite é de 10 anexos por mensagem.')),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível escolher os arquivos: $error')),
+      );
+    }
+  }
+}
+
+class OrbitSidebar extends StatefulWidget {
+  const OrbitSidebar({
+    super.key,
+    required this.conversations,
+    required this.selectedConversationId,
+    required this.page,
+    required this.onNewChat,
+    required this.onSelectConversation,
+    required this.onSelectPage,
+    required this.onConversationAction,
+  });
+
+  final List<Conversation> conversations;
+  final String? selectedConversationId;
+  final _Page page;
+  final VoidCallback onNewChat;
+  final ValueChanged<Conversation> onSelectConversation;
+  final ValueChanged<_Page> onSelectPage;
+  final void Function(Conversation, String) onConversationAction;
+
+  @override
+  State<OrbitSidebar> createState() => _OrbitSidebarState();
+}
+
+class _OrbitSidebarState extends State<OrbitSidebar> {
+  final _searchController = TextEditingController();
+  bool _searchVisible = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _closeDrawer() {
+    if (MediaQuery.sizeOf(context).width < 900) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _searchController.text.trim().toLowerCase();
+    final filtered = widget.conversations
+        .where((item) => item.title.toLowerCase().contains(query))
+        .toList();
+    return Container(
+      color: _sidebarColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(17, 15, 12, 12),
+            child: Row(
+              children: [
+                const Icon(Icons.blur_circular, size: 22, color: _accent),
+                const SizedBox(width: 9),
+                const Text('Orbit', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                const Spacer(),
+                IconButton(
+                  tooltip: _searchVisible ? 'Fechar busca' : 'Buscar conversas',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => setState(() {
+                    _searchVisible = !_searchVisible;
+                    if (!_searchVisible) _searchController.clear();
+                  }),
+                  icon: const Icon(Icons.search, size: 19),
+                ),
+                IconButton(
+                  tooltip: 'Conectores',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    widget.onSelectPage(_Page.connectors);
+                    _closeDrawer();
+                  },
+                  icon: const Icon(Icons.hub_outlined, size: 19),
+                ),
+                IconButton(
+                  tooltip: 'Novo chat',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    widget.onNewChat();
+                    _closeDrawer();
+                  },
+                  icon: const Icon(Icons.add, size: 20),
+                ),
+              ],
+            ),
+          ),
+          if (_searchVisible)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              child: TextField(
+                controller: _searchController,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Buscar conversas',
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.search, size: 18),
+                  suffixIcon: IconButton(
+                    tooltip: 'Limpar busca',
+                    onPressed: () => setState(_searchController.clear),
+                    icon: const Icon(Icons.close, size: 16),
+                  ),
+                  filled: true,
+                  fillColor: _surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(9),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+          _SidebarNavButton(
+            icon: Icons.chat_bubble_outline,
+            label: 'Início',
+            selected: widget.page == _Page.home && widget.selectedConversationId == null,
+            onTap: () {
+              widget.onNewChat();
+              _closeDrawer();
+            },
+          ),
+          _SidebarNavButton(
+            icon: Icons.hub_outlined,
+            label: 'Conectores',
+            selected: widget.page == _Page.connectors,
+            onTap: () {
+              widget.onSelectPage(_Page.connectors);
+              _closeDrawer();
+            },
+          ),
+          _SidebarNavButton(
+            icon: Icons.archive_outlined,
+            label: 'Arquivados',
+            selected: widget.page == _Page.archives,
+            onTap: () {
+              widget.onSelectPage(_Page.archives);
+              _closeDrawer();
+            },
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(19, 20, 15, 7),
+            child: Text('Recentes', style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
+          ),
+          Expanded(
+            child: filtered.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Text(
+                        query.isEmpty ? 'Seus chats aparecerão aqui' : 'Nenhum chat encontrado',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final conversation = filtered[index];
+                      return ListTile(
+                        dense: true,
+                        selected: conversation.id == widget.selectedConversationId,
+                        selectedTileColor: _surfaceRaised,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        leading: const Icon(Icons.chat_outlined, size: 17),
+                        title: Text(
+                          conversation.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                        onTap: () {
+                          widget.onSelectConversation(conversation);
+                          _closeDrawer();
+                        },
+                        trailing: PopupMenuButton<String>(
+                          tooltip: 'Ações da conversa',
+                          iconSize: 18,
+                          padding: EdgeInsets.zero,
+                          onSelected: (action) =>
+                              widget.onConversationAction(conversation, action),
+                          itemBuilder: (context) => const [
+                            PopupMenuItem(value: 'rename', child: Text('Renomear')),
+                            PopupMenuItem(value: 'archive', child: Text('Arquivar')),
+                            PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          const Divider(height: 1),
+          const Padding(
+            padding: EdgeInsets.all(15),
+            child: Row(
+              children: [
+                CircleAvatar(radius: 15, backgroundColor: _surfaceRaised, child: Icon(Icons.person_outline, size: 17)),
+                SizedBox(width: 10),
+                Expanded(child: Text('Demonstração local', style: TextStyle(fontSize: 12, color: _muted))),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SidebarNavButton extends StatelessWidget {
+  const _SidebarNavButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+        child: ListTile(
+          dense: true,
+          selected: selected,
+          selectedTileColor: _surfaceRaised,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          leading: Icon(icon, size: 18),
+          title: Text(label, style: const TextStyle(fontSize: 13)),
+          onTap: onTap,
+        ),
+      );
+}
+
+class _WorkspaceHeader extends StatelessWidget {
+  const _WorkspaceHeader({
+    required this.title,
+    required this.conversation,
+    required this.sidebarVisible,
+    required this.onToggleSidebar,
+    required this.onNewChat,
+    required this.onConversationAction,
+  });
+
+  final String title;
+  final Conversation? conversation;
+  final bool sidebarVisible;
+  final VoidCallback onToggleSidebar;
+  final VoidCallback onNewChat;
+  final void Function(Conversation, String) onConversationAction;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 54,
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: sidebarVisible ? 'Ocultar barra lateral' : 'Mostrar barra lateral',
+              onPressed: onToggleSidebar,
+              icon: const Icon(Icons.view_sidebar_outlined, size: 19),
+            ),
+            Expanded(
+              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, color: _muted)),
+            ),
+            if (conversation != null)
+              PopupMenuButton<String>(
+                tooltip: 'Ações da conversa',
+                onSelected: (action) => onConversationAction(conversation!, action),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'rename', child: Text('Renomear')),
+                  PopupMenuItem(value: 'archive', child: Text('Arquivar')),
+                  PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                ],
+              ),
+            IconButton(tooltip: 'Novo chat', onPressed: onNewChat, icon: const Icon(Icons.add)),
+            const SizedBox(width: 9),
+          ],
+        ),
+      );
+}
+
+class _WelcomePanel extends StatelessWidget {
+  const _WelcomePanel({required this.onSelectPrompt});
+
+  final ValueChanged<String> onSelectPrompt;
+
+  static const _suggestions = [
+    (Icons.search, 'Explore e entenda\no código', 'Explique como este projeto está organizado.'),
+    (Icons.bolt_outlined, 'Crie um novo recurso,\naplicativo ou ferramenta', 'Ajude-me a criar um novo recurso.'),
+    (Icons.refresh, 'Revise código e sugira\nmudanças', 'Revise este código e sugira melhorias.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth >= 740 ? 700.0 : constraints.maxWidth;
+          final cardWidth = width >= 650 ? 220.0 : width - 8;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight - 44),
+              child: Center(
+                child: SizedBox(
+                  width: width,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.blur_circular, size: 42, color: Color(0xFF717171)),
+                      const SizedBox(height: 22),
+                      const Text(
+                        'O que devemos criar?',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Escolha uma ideia ou escreva sua mensagem abaixo.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: _muted, fontSize: 13),
+                      ),
+                      const SizedBox(height: 30),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 9,
+                        runSpacing: 9,
+                        children: [
+                          for (final suggestion in _suggestions)
+                            SizedBox(
+                              width: cardWidth,
+                              child: _SuggestionCard(
+                                icon: suggestion.$1,
+                                title: suggestion.$2,
+                                onTap: () => onSelectPrompt(suggestion.$3),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
+
+class _SuggestionCard extends StatelessWidget {
+  const _SuggestionCard({required this.icon, required this.title, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: _background,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 96),
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _outline),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(icon, color: _accent, size: 19),
+                const SizedBox(height: 13),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5)),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class _ConversationView extends StatelessWidget {
+  const _ConversationView({required this.conversation, required this.generatingTurnId});
+
+  final Conversation conversation;
+  final String? generatingTurnId;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(22, 25, 22, 22),
+            itemCount: conversation.turns.length,
+            itemBuilder: (context, index) {
+              final turn = conversation.turns[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 26),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 600),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: _surfaceRaised,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(turn.prompt.isEmpty ? 'Analise os arquivos anexados.' : turn.prompt),
+                              if (turn.attachments.isNotEmpty) ...[
+                                const SizedBox(height: 9),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: turn.attachments
+                                      .map((name) => Chip(
+                                            visualDensity: VisualDensity.compact,
+                                            avatar: const Icon(Icons.attach_file, size: 15),
+                                            label: Text(name, overflow: TextOverflow.ellipsis),
+                                          ))
+                                      .toList(),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2, right: 10),
+                          child: Icon(Icons.blur_circular, size: 19, color: _accent),
+                        ),
+                        Expanded(
+                          child: turn.response.isEmpty && turn.id == generatingTurnId
+                              ? const Padding(
+                                  padding: EdgeInsets.only(top: 5),
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  ),
+                                )
+                              : SelectableText(
+                                  turn.response.isEmpty ? 'Resposta interrompida.' : turn.response,
+                                  style: const TextStyle(height: 1.6, fontSize: 14),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+}
+
+class _Composer extends StatelessWidget {
+  const _Composer({
+    required this.controller,
+    required this.attachments,
+    required this.model,
+    required this.approvalMode,
+    required this.isGenerating,
+    required this.onAttach,
+    required this.onRemoveAttachment,
+    required this.onModelChanged,
+    required this.onApprovalModeChanged,
+    required this.onSend,
+    required this.onStop,
+  });
+
+  final TextEditingController controller;
+  final List<String> attachments;
+  final String model;
+  final String approvalMode;
+  final bool isGenerating;
+  final VoidCallback onAttach;
+  final ValueChanged<String> onRemoveAttachment;
+  final ValueChanged<String> onModelChanged;
+  final ValueChanged<String> onApprovalModeChanged;
+  final VoidCallback onSend;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+            decoration: BoxDecoration(
+              color: _surface,
+              border: Border.all(color: _outline),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (attachments.isNotEmpty)
+                  SizedBox(
+                    height: 44,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        for (final name in attachments)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: InputChip(
+                              label: Text(name, overflow: TextOverflow.ellipsis),
+                              avatar: const Icon(Icons.attach_file, size: 15),
+                              onDeleted: () => onRemoveAttachment(name),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                TextField(
+                  key: const Key('composer-input'),
+                  controller: controller,
+                  enabled: !isGenerating,
+                  minLines: 1,
+                  maxLines: 5,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    hintText: 'Descreva o que você quer criar…',
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  alignment: WrapAlignment.start,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    IconButton(
+                      tooltip: 'Adicionar arquivos',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: isGenerating ? null : onAttach,
+                      icon: const Icon(Icons.add, size: 19),
+                    ),
+                    _SmallPicker<String>(
+                      value: approvalMode,
+                      icon: Icons.verified_user_outlined,
+                      options: const ['Aprovar por mim', 'Perguntar antes', 'Somente leitura'],
+                      onChanged: isGenerating ? null : onApprovalModeChanged,
+                    ),
+                    _SmallPicker<String>(
+                      value: model,
+                      icon: Icons.auto_awesome_outlined,
+                      options: const ['Orbit 1.0', 'Orbit 1.0 Leve', 'Orbit 1.0 Pro'],
+                      onChanged: isGenerating ? null : onModelChanged,
+                    ),
+                    if (isGenerating)
+                      IconButton.filled(
+                        key: const Key('send-button'),
+                        tooltip: 'Parar resposta',
+                        onPressed: onStop,
+                        icon: const Icon(Icons.stop, size: 18),
+                      )
+                    else
+                      IconButton.filled(
+                        key: const Key('send-button'),
+                        tooltip: 'Enviar mensagem',
+                        onPressed: onSend,
+                        icon: const Icon(Icons.arrow_upward, size: 18),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class _SmallPicker<T> extends StatelessWidget {
+  const _SmallPicker({
+    required this.value,
+    required this.icon,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String value;
+  final IconData icon;
+  final List<String> options;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+        tooltip: value,
+        enabled: onChanged != null,
+        onSelected: onChanged,
+        itemBuilder: (context) => [
+          for (final option in options)
+            PopupMenuItem<String>(value: option, child: Text(option)),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: _muted),
+              const SizedBox(width: 5),
+              Text(value, style: const TextStyle(fontSize: 11.5, color: _muted)),
+              const Icon(Icons.expand_more, size: 15, color: _muted),
+            ],
+          ),
+        ),
+      );
+}
+
+class _ConnectorsPage extends StatelessWidget {
+  const _ConnectorsPage({required this.connectors, required this.onChanged});
+
+  final Map<String, bool> connectors;
+  final void Function(String, bool) onChanged;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.all(26),
+            children: [
+              const Text('Conectores', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 7),
+              const Text(
+                'Controles visuais de demonstração; nenhuma conta ou serviço externo é conectado.',
+                style: TextStyle(color: _muted, fontSize: 13),
+              ),
+              const SizedBox(height: 25),
+              for (final entry in connectors.entries)
+                Card(
+                  color: _sidebarColor,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                    leading: CircleAvatar(
+                      backgroundColor: _surfaceRaised,
+                      child: Icon(entry.key == 'GitHub' ? Icons.code : Icons.folder_outlined),
+                    ),
+                    title: Text(entry.key),
+                    subtitle: Text(entry.value ? 'Simulação ativada' : 'Não conectado'),
+                    trailing: TextButton(
+                      onPressed: () => onChanged(entry.key, !entry.value),
+                      child: Text(entry.value ? 'Desativar' : 'Simular conexão'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _ArchivePage extends StatelessWidget {
+  const _ArchivePage({required this.conversations, required this.onRestore, required this.onDelete});
+
+  final List<Conversation> conversations;
+  final ValueChanged<Conversation> onRestore;
+  final ValueChanged<Conversation> onDelete;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: conversations.isEmpty
+              ? const Center(child: Text('Nenhuma conversa arquivada.', style: TextStyle(color: _muted)))
+              : ListView(
+                  padding: const EdgeInsets.all(22),
+                  children: [
+                    for (final conversation in conversations)
+                      Card(
+                        color: _sidebarColor,
+                        child: ListTile(
+                          leading: const Icon(Icons.archive_outlined),
+                          title: Text(conversation.title),
+                          subtitle: Text('${conversation.turns.length} mensagens'),
+                          trailing: Wrap(
+                            spacing: 2,
+                            children: [
+                              IconButton(
+                                tooltip: 'Restaurar conversa',
+                                onPressed: () => onRestore(conversation),
+                                icon: const Icon(Icons.unarchive_outlined),
+                              ),
+                              IconButton(
+                                tooltip: 'Excluir conversa',
+                                onPressed: () => onDelete(conversation),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      );
+}
