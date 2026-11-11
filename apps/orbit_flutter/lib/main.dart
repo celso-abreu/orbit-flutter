@@ -1272,12 +1272,12 @@ class _WelcomePanel extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const Semantics(
+                      Semantics(
                         header: true,
                         child: Text(
                           'O que devemos criar?',
                           textAlign: TextAlign.center,
-                        style: OrbitAppleTokens.largeTitle,
+                          style: OrbitAppleTokens.largeTitle,
                         ),
                       ),
                       const SizedBox(height: 12),
