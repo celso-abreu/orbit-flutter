@@ -78,7 +78,8 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          settings = Path('android/settings.gradle.kts')
+          import json, os; google_services = json.loads(Path('android/app/google-services.json').read_text()); web_ids = [oauth['client_id'] for client in google_services.get('client', []) for oauth in client.get('oauth_client', []) if oauth.get('client_type') == 3]; assert web_ids, 'google-services.json must contain a web OAuth client (client_type: 3).'; open(os.environ['GITHUB_ENV'], 'a').write('GOOGLE_SERVER_CLIENT_ID=' + web_ids[0] + '
+'); settings = Path('android/settings.gradle.kts')
           app = Path('android/app/build.gradle.kts')
           for path in (settings, app):
               if not path.exists():
@@ -160,7 +161,7 @@ jobs:
             exit 1
           fi
       - name: Build Android APK
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID
       - uses: actions/upload-artifact@v4
         with:
           name: orbit-android-apk
