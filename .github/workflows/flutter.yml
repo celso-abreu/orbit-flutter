@@ -78,8 +78,8 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          import json, os; google_services = json.loads(Path('android/app/google-services.json').read_text()); web_ids = [oauth['client_id'] for client in google_services.get('client', []) for oauth in client.get('oauth_client', []) if oauth.get('client_type') == 3]; assert web_ids, 'google-services.json must contain a web OAuth client (client_type: 3).'; open(os.environ['GITHUB_ENV'], 'a').write('GOOGLE_SERVER_CLIENT_ID=' + web_ids[0] + '
-'); settings = Path('android/settings.gradle.kts')
+          import json, os; google_services = json.loads(Path('android/app/google-services.json').read_text()); web_ids = [oauth['client_id'] for client in google_services.get('client', []) for oauth in client.get('oauth_client', []) if oauth.get('client_type') == 3]; assert web_ids, 'google-services.json must contain a web OAuth client (client_type: 3).'; open(os.environ['GITHUB_ENV'], 'a').write('GOOGLE_SERVER_CLIENT_ID=' + web_ids[0] + chr(10)); settings = Path('android/settings.gradle.kts')
+
           app = Path('android/app/build.gradle.kts')
           for path in (settings, app):
               if not path.exists():
