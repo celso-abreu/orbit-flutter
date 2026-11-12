@@ -169,7 +169,7 @@ void main() {
     expect(find.textContaining('Modo anônimo ativado'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('composer-input')), 'Segredo');
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('send-button')));
     for (var index = 0; index < 60; index++) {
       await tester.pump(const Duration(milliseconds: 25));
@@ -209,7 +209,7 @@ void main() {
     // Back to 'Todos'
     await tester.tap(find.text('Todos'));
     await tester.pumpAndSettle();
-    expect(find.text('YouTube'), findsOneWidget);
+    expect(find.text('Dados da conta e canais (somente leitura)'), findsOneWidget);
     expect(find.text('Gmail'), findsNothing);
   });
 }

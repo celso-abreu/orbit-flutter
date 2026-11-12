@@ -770,8 +770,7 @@ class _OrbitShellState extends State<OrbitShell> {
           },
           child: Scaffold(
             key: _scaffoldKey,
-            drawerEnableOpenDragGesture: isWorkspaceScreen,
-            drawerEdgeDragWidth: 56,
+            drawerEnableOpenDragGesture: false,
           drawer: isDesktop
               ? null
               : Drawer(
@@ -2077,7 +2076,7 @@ class _SidebarDragAreaState extends State<_SidebarDragArea> {
       top: 0,
       bottom: 0,
       left: 0,
-      width: 48,
+      width: 56,
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         excludeFromSemantics: true,
