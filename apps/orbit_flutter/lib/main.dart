@@ -132,10 +132,7 @@ class OrbitApp extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-            borderSide: const BorderSide(
-              color: OrbitAppleTokens.accent,
-              width: 2,
-            ),
+            borderSide: const BorderSide(color: Color(0xFF38383A)),
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
@@ -222,6 +219,7 @@ class _OrbitShellState extends State<OrbitShell> {
   final List<_NavigationSnapshot> _navigationHistory = [];
   bool _sidebarVisible = true;
   bool _isGenerating = false;
+  bool _isAnonymousChat = false;
   int _generationToken = 0;
   String? _activeTurnId;
   bool _googleSignInInitialized = false;
@@ -257,7 +255,9 @@ class _OrbitShellState extends State<OrbitShell> {
 
   Future<void> _saveHistory() async {
     try {
-      await widget.store.save(_conversations);
+      final persistent =
+          _conversations.where((c) => !c.id.startsWith('anon-')).toList();
+      await widget.store.save(persistent);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -347,12 +347,6 @@ class _OrbitShellState extends State<OrbitShell> {
     unawaited(SystemNavigator.pop());
   }
 
-  void _selectPrompt(String prompt) {
-    _composerController
-      ..text = prompt
-      ..selection = TextSelection.collapsed(offset: prompt.length);
-  }
-
   void _showVoiceInputComingSoon() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -378,9 +372,12 @@ class _OrbitShellState extends State<OrbitShell> {
 
     final now = DateTime.now();
     final existing = _selectedConversation;
+    final isAnon = _isAnonymousChat && existing == null;
     final conversation = existing ??
         Conversation(
-          id: now.microsecondsSinceEpoch.toString(),
+          id: isAnon
+              ? 'anon-${now.microsecondsSinceEpoch}'
+              : now.microsecondsSinceEpoch.toString(),
           title: Conversation.titleFor(prompt, _pendingAttachments.length),
           createdAt: now,
           updatedAt: now,
@@ -400,6 +397,8 @@ class _OrbitShellState extends State<OrbitShell> {
     final token = ++_generationToken;
     if (existing == null) _rememberCurrentScreen();
 
+    final isAnonymous = updated.id.startsWith('anon-');
+
     setState(() {
       _upsertConversation(updated);
       _selectedConversationId = updated.id;
@@ -409,7 +408,9 @@ class _OrbitShellState extends State<OrbitShell> {
       _isGenerating = true;
       _activeTurnId = turn.id;
     });
-    await _saveHistory();
+    if (!isAnonymous) {
+      await _saveHistory();
+    }
 
     final summary = prompt.isEmpty
         ? '${turn.attachments.length} arquivo(s) anexado(s)'
@@ -439,7 +440,9 @@ class _OrbitShellState extends State<OrbitShell> {
       _isGenerating = false;
       _activeTurnId = null;
     });
-    await _saveHistory();
+    if (!isAnonymous) {
+      await _saveHistory();
+    }
   }
 
   void _replaceTurnResponse(String conversationId, String turnId, String text) {
@@ -727,9 +730,13 @@ class _OrbitShellState extends State<OrbitShell> {
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 900;
     final selected = _selectedConversation;
-    final activeConversations = _conversations.where((item) => !item.isArchived).toList()
+    final activeConversations = _conversations
+        .where((item) => !item.isArchived && !item.id.startsWith('anon-'))
+        .toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    final archivedConversations = _conversations.where((item) => item.isArchived).toList()
+    final archivedConversations = _conversations
+        .where((item) => item.isArchived && !item.id.startsWith('anon-'))
+        .toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
     return FutureBuilder<void>(
@@ -803,6 +810,37 @@ class _OrbitShellState extends State<OrbitShell> {
                       isWorkspaceScreen ? Icons.menu : Icons.arrow_back,
                     ),
                   ),
+                  actions: [
+                    if (_page == _Page.home && _selectedConversationId == null)
+                      IconButton(
+                        key: const Key('anonymous-chat-button'),
+                        tooltip: _isAnonymousChat
+                            ? 'Desativar chat anônimo'
+                            : 'Chat anônimo',
+                        icon: Icon(
+                          _isAnonymousChat
+                              ? Icons.visibility_off
+                              : Icons.visibility_off_outlined,
+                          color: _isAnonymousChat
+                              ? const Color(0xFFFF9F0A)
+                              : OrbitAppleTokens.secondaryLabel,
+                        ),
+                        onPressed: () {
+                          setState(() => _isAnonymousChat = !_isAnonymousChat);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                _isAnonymousChat
+                                    ? 'Modo anônimo ativado: esta conversa não será salva no histórico.'
+                                    : 'Modo anônimo desativado.',
+                              ),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        },
+                      ),
+                    const SizedBox(width: 8),
+                  ],
                 ),
           body: Stack(
             children: [
@@ -825,8 +863,11 @@ class _OrbitShellState extends State<OrbitShell> {
                             conversation: selected,
                             isWorkspaceScreen: isWorkspaceScreen,
                             sidebarVisible: _sidebarVisible,
+                            isAnonymousChat: _isAnonymousChat,
                             onToggleSidebar: () =>
                                 setState(() => _sidebarVisible = !_sidebarVisible),
+                            onToggleAnonymous: () =>
+                                setState(() => _isAnonymousChat = !_isAnonymousChat),
                             onBack: _goBackOrHome,
                             onConversationAction: _handleConversationAction,
                           ),
@@ -893,7 +934,7 @@ class _OrbitShellState extends State<OrbitShell> {
             generatingTurnId: _isGenerating ? _activeTurnId : null,
           );
         }
-        return _WelcomePanel(onSelectPrompt: _selectPrompt);
+        return const _WelcomePanel();
     }
   }
 
@@ -1399,6 +1440,8 @@ class _WorkspaceHeader extends StatelessWidget {
     required this.onToggleSidebar,
     required this.onBack,
     required this.onConversationAction,
+    this.isAnonymousChat = false,
+    this.onToggleAnonymous,
   });
 
   final String title;
@@ -1408,6 +1451,8 @@ class _WorkspaceHeader extends StatelessWidget {
   final VoidCallback onToggleSidebar;
   final VoidCallback onBack;
   final void Function(Conversation, String) onConversationAction;
+  final bool isAnonymousChat;
+  final VoidCallback? onToggleAnonymous;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -1446,6 +1491,22 @@ class _WorkspaceHeader extends StatelessWidget {
                 ),
               ),
             ),
+            if (conversation == null && isWorkspaceScreen && onToggleAnonymous != null)
+              IconButton(
+                key: const Key('anonymous-chat-button-desktop'),
+                tooltip: isAnonymousChat
+                    ? 'Desativar chat anônimo'
+                    : 'Chat anônimo',
+                icon: Icon(
+                  isAnonymousChat
+                      ? Icons.visibility_off
+                      : Icons.visibility_off_outlined,
+                  color: isAnonymousChat
+                      ? const Color(0xFFFF9F0A)
+                      : OrbitAppleTokens.secondaryLabel,
+                ),
+                onPressed: onToggleAnonymous,
+              ),
             if (conversation != null)
               SizedBox(
                 width: OrbitAppleTokens.controlMinSize,
@@ -1468,34 +1529,13 @@ class _WorkspaceHeader extends StatelessWidget {
 }
 
 class _WelcomePanel extends StatelessWidget {
-  const _WelcomePanel({required this.onSelectPrompt});
-
-  final ValueChanged<String> onSelectPrompt;
-
-  static const _suggestions = [
-    (
-      Icons.search,
-      'Explore e entenda o código',
-      'Explique como este projeto está organizado.',
-    ),
-    (
-      Icons.bolt_outlined,
-      'Crie um recurso, aplicativo ou ferramenta',
-      'Ajude-me a criar um novo recurso.',
-    ),
-    (
-      Icons.refresh,
-      'Revise o código e sugira mudanças',
-      'Revise este código e sugira melhorias.',
-    ),
-  ];
+  const _WelcomePanel();
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
           final isCompact = constraints.maxWidth < 720;
           final contentWidth = isCompact ? constraints.maxWidth : 720.0;
-          final cardWidth = isCompact ? contentWidth : (contentWidth - 32) / 3;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
@@ -1515,14 +1555,14 @@ class _WelcomePanel extends StatelessWidget {
                       const ExcludeSemantics(
                         child: Icon(
                           Icons.blur_circular,
-                          size: 48,
+                          size: 56,
                           color: OrbitAppleTokens.secondaryLabel,
                         ),
                       ),
                       const SizedBox(height: 24),
                       Semantics(
                         header: true,
-                        child: Text(
+                        child: const Text(
                           'O que devemos criar?',
                           textAlign: TextAlign.center,
                           style: OrbitAppleTokens.largeTitle,
@@ -1530,26 +1570,9 @@ class _WelcomePanel extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       const Text(
-                        'Escolha uma ideia ou escreva sua mensagem abaixo.',
+                        'Escreva sua mensagem abaixo para começar.',
                         textAlign: TextAlign.center,
                         style: OrbitAppleTokens.secondaryBody,
-                      ),
-                      const SizedBox(height: 32),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 16,
-                        runSpacing: 16,
-                        children: [
-                          for (final suggestion in _suggestions)
-                            SizedBox(
-                              width: cardWidth,
-                              child: _SuggestionCard(
-                                icon: suggestion.$1,
-                                title: suggestion.$2,
-                                onTap: () => onSelectPrompt(suggestion.$3),
-                              ),
-                            ),
-                        ],
                       ),
                     ],
                   ),
@@ -1558,74 +1581,6 @@ class _WelcomePanel extends StatelessWidget {
             ),
           );
         },
-      );
-}
-
-class _SuggestionCard extends StatelessWidget {
-  const _SuggestionCard({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: title,
-        child: Material(
-          color: OrbitAppleTokens.homeSurface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
-            side: const BorderSide(color: OrbitAppleTokens.homeOutline),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            splashFactory: NoSplash.splashFactory,
-            highlightColor: OrbitAppleTokens.homeSurfacePressed,
-            hoverColor: OrbitAppleTokens.homeSurfacePressed,
-            focusColor: OrbitAppleTokens.homeSurfacePressed,
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 132),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      width: OrbitAppleTokens.controlMinSize,
-                      height: OrbitAppleTokens.controlMinSize,
-                      decoration: const BoxDecoration(
-                        color: OrbitAppleTokens.homeSurfacePressed,
-                        shape: BoxShape.circle,
-                      ),
-                      child: ExcludeSemantics(
-                        child: Icon(
-                          icon,
-                          color: OrbitAppleTokens.accent,
-                          size: 22,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      title,
-                      style: OrbitAppleTokens.body.copyWith(
-                        fontWeight: FontWeight.w600,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
       );
 }
 
@@ -1730,7 +1685,7 @@ class _ConversationView extends StatelessWidget {
       );
 }
 
-enum _ComposerAddAction { camera, gallery, files, skills, connectors }
+enum _ComposerAddAction { camera, gallery, files, connectors }
 
 class _Composer extends StatefulWidget {
   const _Composer({
@@ -1762,6 +1717,8 @@ class _Composer extends StatefulWidget {
 }
 
 class _ComposerState extends State<_Composer> {
+  final GlobalKey _fieldSubtreeKey = GlobalKey();
+
   void _handleAddAction(_ComposerAddAction action) {
     switch (action) {
       case _ComposerAddAction.files:
@@ -1775,9 +1732,6 @@ class _ComposerState extends State<_Composer> {
         return;
       case _ComposerAddAction.gallery:
         _showUnavailable('A seleção pela galeria estará disponível em breve.');
-        return;
-      case _ComposerAddAction.skills:
-        _showUnavailable('As habilidades estarão disponíveis em breve.');
         return;
     }
   }
@@ -1798,14 +1752,28 @@ class _ComposerState extends State<_Composer> {
           maxLines: compact ? 1 : 6,
           keyboardType: TextInputType.multiline,
           textCapitalization: TextCapitalization.sentences,
-          style: OrbitAppleTokens.body.copyWith(height: 1.35),
+          style: OrbitAppleTokens.body.copyWith(
+            height: 1.35,
+            fontSize: 16,
+            color: const Color(0xFFF2F2F7),
+          ),
+          cursorColor: Colors.white,
           decoration: InputDecoration(
             hintText: compact ? 'Fazer uma pergunta…' : 'Escreva sua mensagem…',
             filled: false,
-            hintStyle: OrbitAppleTokens.secondaryBody,
+            hintStyle: const TextStyle(
+              color: Color(0xFF8E8E93),
+              fontSize: 16,
+              height: 1.35,
+            ),
             border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            errorBorder: InputBorder.none,
+            focusedErrorBorder: InputBorder.none,
+            disabledBorder: InputBorder.none,
             contentPadding: EdgeInsets.symmetric(
-              horizontal: 10,
+              horizontal: 8,
               vertical: compact ? 8 : 10,
             ),
           ),
@@ -1824,19 +1792,16 @@ class _ComposerState extends State<_Composer> {
         tooltip: tooltip,
         onPressed: onPressed,
         style: IconButton.styleFrom(
-          minimumSize: const Size(
-            OrbitAppleTokens.controlMinSize,
-            OrbitAppleTokens.controlMinSize,
-          ),
+          minimumSize: const Size(40, 40),
           padding: EdgeInsets.zero,
           backgroundColor: emphasized
-              ? OrbitAppleTokens.accent
-              : OrbitAppleTokens.controlSurface,
+              ? Colors.white
+              : const Color(0xFF2C2C2E),
           foregroundColor: emphasized
-              ? OrbitAppleTokens.pageBackground
-              : OrbitAppleTokens.primaryLabel,
-          disabledBackgroundColor: OrbitAppleTokens.controlSurface,
-          disabledForegroundColor: OrbitAppleTokens.tertiaryLabel,
+              ? Colors.black
+              : const Color(0xFFE5E5E7),
+          disabledBackgroundColor: const Color(0xFF242426),
+          disabledForegroundColor: const Color(0xFF636366),
           shape: const CircleBorder(),
         ),
         icon: icon,
@@ -1845,6 +1810,13 @@ class _ComposerState extends State<_Composer> {
   Widget _buildAddMenu() => PopupMenuButton<_ComposerAddAction>(
         key: const Key('composer-add-menu'),
         tooltip: 'Adicionar conteúdo',
+        offset: const Offset(0, -210),
+        elevation: 12,
+        color: const Color(0xFF252528),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFF38383A)),
+        ),
         enabled: !widget.isGenerating,
         onSelected: _handleAddAction,
         itemBuilder: (context) => const [
@@ -1871,13 +1843,6 @@ class _ComposerState extends State<_Composer> {
           ),
           PopupMenuDivider(),
           PopupMenuItem(
-            value: _ComposerAddAction.skills,
-            child: _ComposerAddMenuItem(
-              icon: Icons.auto_awesome_mosaic_outlined,
-              label: 'Habilidades',
-            ),
-          ),
-          PopupMenuItem(
             value: _ComposerAddAction.connectors,
             child: _ComposerAddMenuItem(
               icon: Icons.hub_outlined,
@@ -1886,14 +1851,14 @@ class _ComposerState extends State<_Composer> {
           ),
         ],
         child: Container(
-          width: OrbitAppleTokens.controlMinSize,
-          height: OrbitAppleTokens.controlMinSize,
+          width: 40,
+          height: 40,
           decoration: const BoxDecoration(
-            color: OrbitAppleTokens.controlSurface,
+            color: Color(0xFF2C2C2E),
             shape: BoxShape.circle,
           ),
           child: const ExcludeSemantics(
-            child: Icon(Icons.add, size: 26),
+            child: Icon(Icons.add, size: 22, color: Color(0xFFE5E5E7)),
           ),
         ),
       );
@@ -1968,7 +1933,12 @@ class _ComposerState extends State<_Composer> {
         children: [
           _buildAddMenu(),
           const SizedBox(width: 4),
-          Expanded(child: _buildMessageField(compact: true)),
+          Expanded(
+            child: KeyedSubtree(
+              key: _fieldSubtreeKey,
+              child: _buildMessageField(compact: true),
+            ),
+          ),
           const SizedBox(width: 4),
           _buildTrailingActions(
             canSend: canSend,
@@ -1981,7 +1951,10 @@ class _ComposerState extends State<_Composer> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (widget.attachments.isNotEmpty) _buildAttachmentChips(),
-          _buildMessageField(compact: false),
+          KeyedSubtree(
+            key: _fieldSubtreeKey,
+            child: _buildMessageField(compact: false),
+          ),
           const SizedBox(height: 6),
           Row(
             key: const Key('composer-bottom-actions'),
@@ -1997,7 +1970,7 @@ class _ComposerState extends State<_Composer> {
   @override
   Widget build(BuildContext context) => Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 920),
+          constraints: const BoxConstraints(maxWidth: 820),
           child: ValueListenableBuilder<TextEditingValue>(
             valueListenable: widget.controller,
             builder: (context, value, child) {
@@ -2009,14 +1982,22 @@ class _ComposerState extends State<_Composer> {
                 context,
                 const Duration(milliseconds: 180),
               );
+
               return Container(
                 key: const Key('composer'),
-                margin: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF202020),
-                  border: Border.all(color: const Color(0xFF3A3A3A)),
+                  color: const Color(0xFF1C1C1E),
+                  border: Border.all(color: const Color(0xFF2C2C2E), width: 1),
                   borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.32),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: AnimatedSize(
                   duration: duration,
@@ -2073,8 +2054,8 @@ class _SidebarDragArea extends StatefulWidget {
 }
 
 class _SidebarDragAreaState extends State<_SidebarDragArea> {
-  static const _minimumDragDistance = 56.0;
-  static const _minimumFlingVelocity = 700.0;
+  static const _minimumDragDistance = 24.0;
+  static const _minimumFlingVelocity = 250.0;
   double _dragDistance = 0;
   bool _opened = false;
 
@@ -2091,14 +2072,11 @@ class _SidebarDragAreaState extends State<_SidebarDragArea> {
 
   @override
   Widget build(BuildContext context) {
-    final leftInset = widget.systemGestureInset > 0
-        ? widget.systemGestureInset
-        : 24.0;
     return Positioned(
       top: 0,
       bottom: 0,
-      left: leftInset,
-      width: 32,
+      left: 0,
+      width: 56,
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
         excludeFromSemantics: true,
@@ -2158,7 +2136,17 @@ class _PageIntro extends StatelessWidget {
       );
 }
 
-class _ConnectorsPage extends StatelessWidget {
+enum _ConnectorFilter {
+  all('Todos'),
+  communication('Comunicação'),
+  content('Arquivos e conteúdo'),
+  connected('Conectados');
+
+  const _ConnectorFilter(this.label);
+  final String label;
+}
+
+class _ConnectorsPage extends StatefulWidget {
   const _ConnectorsPage({
     required this.connectors,
     required this.connectedServices,
@@ -2176,12 +2164,50 @@ class _ConnectorsPage extends StatelessWidget {
   final VoidCallback onDisconnect;
 
   @override
+  State<_ConnectorsPage> createState() => _ConnectorsPageState();
+}
+
+class _ConnectorsPageState extends State<_ConnectorsPage> {
+  final TextEditingController _searchController = TextEditingController();
+  _ConnectorFilter _selectedFilter = _ConnectorFilter.all;
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     const communicationConnectorIds = {'gmail', 'calendar', 'contacts', 'tasks'};
-    final communicationConnectors = connectors
+    final query = _searchQuery.toLowerCase();
+
+    final matchingConnectors = widget.connectors.where((connector) {
+      if (query.isNotEmpty) {
+        final matchesName = connector.name.toLowerCase().contains(query);
+        final matchesDesc =
+            connector.description.toLowerCase().contains(query);
+        if (!matchesName && !matchesDesc) return false;
+      }
+      switch (_selectedFilter) {
+        case _ConnectorFilter.all:
+          return true;
+        case _ConnectorFilter.communication:
+          return communicationConnectorIds.contains(connector.id);
+        case _ConnectorFilter.content:
+          return !communicationConnectorIds.contains(connector.id);
+        case _ConnectorFilter.connected:
+          return widget.connectedServices.contains(connector.id);
+      }
+    }).toList();
+
+    final showSections =
+        _selectedFilter == _ConnectorFilter.all && query.isEmpty;
+    final communicationConnectors = matchingConnectors
         .where((connector) => communicationConnectorIds.contains(connector.id))
         .toList();
-    final contentConnectors = connectors
+    final contentConnectors = matchingConnectors
         .where((connector) => !communicationConnectorIds.contains(connector.id))
         .toList();
 
@@ -2196,30 +2222,138 @@ class _ConnectorsPage extends StatelessWidget {
               description:
                   'Conecte apenas o que deseja consultar. Todas as permissões são somente leitura.',
             ),
-            if (accountEmail != null) ...[
+            if (widget.accountEmail != null) ...[
               _ConnectedAccountCard(
-                email: accountEmail!,
-                enabled: connectingServiceId == null,
-                onDisconnect: onDisconnect,
+                email: widget.accountEmail!,
+                enabled: widget.connectingServiceId == null,
+                onDisconnect: widget.onDisconnect,
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
             ],
-            _ConnectorSection(
-              title: 'Comunicação e agenda',
-              connectors: communicationConnectors,
-              connectedServices: connectedServices,
-              connectingServiceId: connectingServiceId,
-              onConnect: onConnect,
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF1C1C1E),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFF2C2C2E)),
+              ),
+              child: TextField(
+                key: const Key('connectors-search-field'),
+                controller: _searchController,
+                onChanged: (val) => setState(() => _searchQuery = val.trim()),
+                style: OrbitAppleTokens.body.copyWith(fontSize: 15),
+                cursorColor: Colors.white,
+                decoration: InputDecoration(
+                  hintText: 'Buscar conectores ou serviços…',
+                  hintStyle:
+                      OrbitAppleTokens.secondaryBody.copyWith(fontSize: 15),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 20,
+                    color: OrbitAppleTokens.secondaryLabel,
+                  ),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Limpar busca',
+                          icon: const Icon(
+                            Icons.clear,
+                            size: 18,
+                            color: OrbitAppleTokens.secondaryLabel,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 38,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final filter in _ConnectorFilter.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _buildFilterChip(
+                        label: filter.label,
+                        filter: filter,
+                      ),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 24),
-            _ConnectorSection(
-              title: 'Arquivos e conteúdo',
-              connectors: contentConnectors,
-              connectedServices: connectedServices,
-              connectingServiceId: connectingServiceId,
-              onConnect: onConnect,
-            ),
-            const SizedBox(height: 20),
+            if (showSections) ...[
+              _ConnectorSection(
+                title: 'Comunicação e agenda',
+                connectors: communicationConnectors,
+                connectedServices: widget.connectedServices,
+                connectingServiceId: widget.connectingServiceId,
+                onConnect: widget.onConnect,
+              ),
+              const SizedBox(height: 24),
+              _ConnectorSection(
+                title: 'Arquivos e conteúdo',
+                connectors: contentConnectors,
+                connectedServices: widget.connectedServices,
+                connectingServiceId: widget.connectingServiceId,
+                onConnect: widget.onConnect,
+              ),
+            ] else if (matchingConnectors.isNotEmpty) ...[
+              _ConnectorSection(
+                title: _selectedFilter == _ConnectorFilter.communication
+                    ? 'Comunicação e agenda'
+                    : _selectedFilter == _ConnectorFilter.content
+                        ? 'Arquivos e conteúdo'
+                        : _selectedFilter == _ConnectorFilter.connected
+                            ? 'Serviços conectados'
+                            : 'Resultados (${matchingConnectors.length})',
+                connectors: matchingConnectors,
+                connectedServices: widget.connectedServices,
+                connectingServiceId: widget.connectingServiceId,
+                onConnect: widget.onConnect,
+              ),
+            ] else ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
+                child: Center(
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.search_off_rounded,
+                        size: 40,
+                        color: OrbitAppleTokens.secondaryLabel,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Nenhum conector encontrado',
+                        style: OrbitAppleTokens.body.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        query.isNotEmpty
+                            ? 'Nenhum resultado para "$_searchQuery".'
+                            : 'Nenhum conector nesta categoria.',
+                        style: OrbitAppleTokens.secondaryBody,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -2251,6 +2385,36 @@ class _ConnectorsPage extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterChip({
+    required String label,
+    required _ConnectorFilter filter,
+  }) {
+    final isSelected = _selectedFilter == filter;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (selected) {
+        if (selected) setState(() => _selectedFilter = filter);
+      },
+      showCheckmark: false,
+      selectedColor: OrbitAppleTokens.primaryLabel,
+      backgroundColor: const Color(0xFF1C1C1E),
+      labelStyle: TextStyle(
+        color: isSelected
+            ? OrbitAppleTokens.pageBackground
+            : OrbitAppleTokens.secondaryLabel,
+        fontSize: 13,
+        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: isSelected ? Colors.transparent : const Color(0xFF2C2C2E),
         ),
       ),
     );
@@ -2464,20 +2628,40 @@ class _ServiceIcon extends StatelessWidget {
   final String? asset;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: OrbitAppleTokens.controlMinSize,
-        height: OrbitAppleTokens.controlMinSize,
-        decoration: const BoxDecoration(
-          color: OrbitAppleTokens.controlSurface,
-          shape: BoxShape.circle,
-        ),
-        alignment: Alignment.center,
-        child: ExcludeSemantics(
-          child: asset == null
-              ? Icon(icon, size: 22, color: OrbitAppleTokens.primaryLabel)
-              : SvgPicture.asset(asset!, width: 26, height: 26),
+  Widget build(BuildContext context) {
+    Widget iconContent;
+    if (asset == null) {
+      iconContent = Icon(icon, size: 22, color: OrbitAppleTokens.primaryLabel);
+    } else {
+      final isFullBleedCircle = asset!.contains('contacts');
+      final iconSize = isFullBleedCircle ? 22.0 : 24.0;
+      iconContent = SizedBox(
+        width: iconSize,
+        height: iconSize,
+        child: SvgPicture.asset(
+          asset!,
+          fit: BoxFit.contain,
         ),
       );
+    }
+
+    return Container(
+      width: OrbitAppleTokens.controlMinSize,
+      height: OrbitAppleTokens.controlMinSize,
+      decoration: const BoxDecoration(
+        color: OrbitAppleTokens.controlSurface,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: 24,
+          height: 24,
+          child: Center(child: iconContent),
+        ),
+      ),
+    );
+  }
 }
 
 class _ConnectorAction extends StatelessWidget {

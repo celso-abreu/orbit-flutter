@@ -70,7 +70,7 @@ void main() {
     expect(find.text('Câmera'), findsOneWidget);
     expect(find.text('Galeria'), findsOneWidget);
     expect(find.text('Arquivos'), findsOneWidget);
-    expect(find.text('Habilidades'), findsOneWidget);
+    expect(find.text('Habilidades'), findsNothing);
     expect(find.text('Conectores'), findsOneWidget);
   });
 
@@ -155,6 +155,62 @@ void main() {
 
     expect(find.text('O que devemos criar?'), findsOneWidget);
     expect(find.byTooltip('Abrir navegação'), findsOneWidget);
+  });
+
+  testWidgets('permite alternar modo de chat anônimo na tela inicial', (tester) async {
+    final store = _MemoryConversationStore();
+    await tester.pumpWidget(OrbitApp(store: store));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('anonymous-chat-button')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('anonymous-chat-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Modo anônimo ativado'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('composer-input')), 'Segredo');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('send-button')));
+    for (var index = 0; index < 60; index++) {
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+    await tester.pumpAndSettle();
+
+    // Anonymous conversation should NOT be persisted to store
+    expect(store.conversations, isEmpty);
+  });
+
+  testWidgets('pesquisa e filtra conectores por categoria e texto', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conectores'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('connectors-search-field')), findsOneWidget);
+    expect(find.text('Todos'), findsOneWidget);
+    expect(find.text('Comunicação'), findsOneWidget);
+    expect(find.text('Arquivos e conteúdo'), findsWidgets);
+    expect(find.text('Conectados'), findsOneWidget);
+
+    // Filter by 'Comunicação'
+    await tester.tap(find.text('Comunicação'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gmail'), findsOneWidget);
+    expect(find.text('Google Drive'), findsNothing);
+
+    // Search query while in 'Comunicação'
+    await tester.enterText(find.byKey(const Key('connectors-search-field')), 'YouTube');
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum conector encontrado'), findsOneWidget);
+
+    // Back to 'Todos'
+    await tester.tap(find.text('Todos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dados da conta e canais (somente leitura)'), findsOneWidget);
+    expect(find.text('Gmail'), findsNothing);
   });
 }
 
