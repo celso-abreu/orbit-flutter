@@ -1550,27 +1550,27 @@ class _WelcomePanel extends StatelessWidget {
               child: Center(
                 child: SizedBox(
                   width: contentWidth,
-                  child: const Column(
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ExcludeSemantics(
+                      const ExcludeSemantics(
                         child: Icon(
                           Icons.blur_circular,
                           size: 56,
                           color: OrbitAppleTokens.secondaryLabel,
                         ),
                       ),
-                      SizedBox(height: 24),
+                      const SizedBox(height: 24),
                       Semantics(
                         header: true,
-                        child: Text(
+                        child: const Text(
                           'O que devemos criar?',
                           textAlign: TextAlign.center,
                           style: OrbitAppleTokens.largeTitle,
                         ),
                       ),
-                      SizedBox(height: 12),
-                      Text(
+                      const SizedBox(height: 12),
+                      const Text(
                         'Escreva sua mensagem abaixo para começar.',
                         textAlign: TextAlign.center,
                         style: OrbitAppleTokens.secondaryBody,
