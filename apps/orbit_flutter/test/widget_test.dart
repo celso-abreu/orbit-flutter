@@ -21,6 +21,27 @@ void main() {
     expect(find.textContaining('Entendi o pedido sobre'), findsOneWidget);
     expect(store.conversations, hasLength(1));
     expect(store.conversations.single.turns.single.prompt, 'Revise meu projeto');
+    expect(find.byTooltip('Voltar para início'), findsOneWidget);
+    expect(find.byTooltip('Novo chat'), findsNothing);
+  });
+
+  testWidgets('usa voltar e oculta novo chat nas páginas secundárias', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conectores'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Voltar para início'), findsOneWidget);
+    expect(find.byTooltip('Novo chat'), findsNothing);
+    expect(find.text('Comunicação e agenda'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Voltar para início'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('O que devemos criar?'), findsOneWidget);
   });
 }
 
