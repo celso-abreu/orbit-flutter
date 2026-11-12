@@ -90,27 +90,21 @@ void main() {
     expect(find.text('O que devemos criar?'), findsOneWidget);
   });
 
-  testWidgets('voltar do sistema retorna da conversa à área de trabalho', (tester) async {
-    final createdAt = DateTime(2026, 1, 1);
-    final store = _MemoryConversationStore([
-      Conversation(
-        id: 'planejamento',
-        title: 'Planejamento semanal',
-        createdAt: createdAt,
-        updatedAt: createdAt,
-        turns: const [],
-      ),
-    ]);
-    await tester.pumpWidget(OrbitApp(key: UniqueKey(), store: store));
+  testWidgets('voltar do sistema retorna de um chat à área de trabalho', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Abrir navegação'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Planejamento semanal'));
-    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('composer-input')),
+      'Planejamento semanal',
+    );
+    await tester.tap(find.byKey(const Key('send-button')));
+    await tester.pump();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
 
     await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(find.text('O que devemos criar?'), findsOneWidget);
     expect(find.byTooltip('Abrir navegação'), findsOneWidget);
@@ -118,10 +112,7 @@ void main() {
 }
 
 class _MemoryConversationStore implements ConversationStore {
-  _MemoryConversationStore([List<Conversation>? initialConversations])
-      : conversations = List.of(initialConversations ?? const []);
-
-  List<Conversation> conversations;
+  List<Conversation> conversations = [];
 
   @override
   Future<List<Conversation>> load() async => conversations;
