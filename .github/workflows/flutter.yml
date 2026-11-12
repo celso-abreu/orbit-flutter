@@ -1,5 +1,4 @@
-name: Flutter CI and builds
-
+name: builds
 on:
   push:
     branches: [main]
