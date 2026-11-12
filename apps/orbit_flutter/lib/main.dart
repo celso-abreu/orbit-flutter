@@ -40,6 +40,7 @@ const _googleServices = [
     name: 'Google Contatos',
     description: 'Contatos da conta (somente leitura)',
     icon: Icons.contacts_outlined,
+    iconAsset: 'assets/google_2026/contacts.svg',
     scopes: ['https://www.googleapis.com/auth/contacts.readonly'],
   ),
   _GoogleConnector(
@@ -68,6 +69,7 @@ const _googleServices = [
     name: 'YouTube',
     description: 'Dados da conta e canais (somente leitura)',
     icon: Icons.smart_display_outlined,
+    iconAsset: 'assets/google_2026/youtube.svg',
     scopes: ['https://www.googleapis.com/auth/youtube.readonly'],
   ),
 ];
