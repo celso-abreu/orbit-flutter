@@ -25,7 +25,20 @@ jobs:
       - run: flutter pub get
       - run: dart format lib test
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - name: Test
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! flutter test > test.log 2>&1; then
+            cat test.log
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git checkout -B ci-debug
+            git add -f test.log
+            git commit -m "ci: test failure log"
+            git push -f origin ci-debug
+            exit 1
+          fi
 
   android:
     name: Android APK
