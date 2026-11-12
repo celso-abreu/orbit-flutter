@@ -657,8 +657,8 @@ class _OrbitShellState extends State<OrbitShell> {
           return Scaffold(body: _loadingView());
         }
 
-        final isInitialScreen = _page == _Page.home && selected == null;
-        final showComposer = _page == _Page.home;
+        final isWorkspaceScreen = _page == _Page.home;
+        final showComposer = isWorkspaceScreen;
         final sidebar = OrbitSidebar(
           conversations: activeConversations,
           selectedConversationId: _selectedConversationId,
@@ -671,6 +671,7 @@ class _OrbitShellState extends State<OrbitShell> {
 
         return Scaffold(
           key: _scaffoldKey,
+          drawerEnableOpenDragGesture: true,
           drawer: isDesktop
               ? null
               : Drawer(
@@ -700,25 +701,16 @@ class _OrbitShellState extends State<OrbitShell> {
                     ),
                   ),
                   leading: IconButton(
-                    tooltip: isInitialScreen
+                    tooltip: isWorkspaceScreen
                         ? 'Abrir navegação'
                         : 'Voltar para início',
-                    onPressed: isInitialScreen
+                    onPressed: isWorkspaceScreen
                         ? () => _scaffoldKey.currentState?.openDrawer()
                         : _newChat,
                     icon: Icon(
-                      isInitialScreen ? Icons.menu : Icons.arrow_back,
+                      isWorkspaceScreen ? Icons.menu : Icons.arrow_back,
                     ),
                   ),
-                  actions: isInitialScreen
-                      ? [
-                          IconButton(
-                            tooltip: 'Novo chat',
-                            onPressed: _newChat,
-                            icon: const Icon(Icons.add),
-                          ),
-                        ]
-                      : null,
                 ),
           body: Row(
             children: [
@@ -735,14 +727,13 @@ class _OrbitShellState extends State<OrbitShell> {
                             ? 'Conectores'
                             : _page == _Page.archives
                                 ? 'Conversas arquivadas'
-                                : selected?.title ?? 'Novo chat',
+                                : selected?.title ?? 'Orbit',
                         conversation: selected,
-                        isInitialScreen: isInitialScreen,
+                        isWorkspaceScreen: isWorkspaceScreen,
                         sidebarVisible: _sidebarVisible,
                         onToggleSidebar: () =>
                             setState(() => _sidebarVisible = !_sidebarVisible),
                         onBack: _newChat,
-                        onNewChat: _newChat,
                         onConversationAction: _handleConversationAction,
                       ),
                     Expanded(
@@ -1304,21 +1295,19 @@ class _WorkspaceHeader extends StatelessWidget {
   const _WorkspaceHeader({
     required this.title,
     required this.conversation,
-    required this.isInitialScreen,
+    required this.isWorkspaceScreen,
     required this.sidebarVisible,
     required this.onToggleSidebar,
     required this.onBack,
-    required this.onNewChat,
     required this.onConversationAction,
   });
 
   final String title;
   final Conversation? conversation;
-  final bool isInitialScreen;
+  final bool isWorkspaceScreen;
   final bool sidebarVisible;
   final VoidCallback onToggleSidebar;
   final VoidCallback onBack;
-  final VoidCallback onNewChat;
   final void Function(Conversation, String) onConversationAction;
 
   @override
@@ -1333,14 +1322,14 @@ class _WorkspaceHeader extends StatelessWidget {
         child: Row(
           children: [
             IconButton(
-              tooltip: isInitialScreen
+              tooltip: isWorkspaceScreen
                   ? sidebarVisible
                       ? 'Ocultar barra lateral'
                       : 'Mostrar barra lateral'
                   : 'Voltar para início',
-              onPressed: isInitialScreen ? onToggleSidebar : onBack,
+              onPressed: isWorkspaceScreen ? onToggleSidebar : onBack,
               icon: Icon(
-                isInitialScreen
+                isWorkspaceScreen
                     ? Icons.view_sidebar_outlined
                     : Icons.arrow_back,
                 size: 22,
@@ -1374,13 +1363,7 @@ class _WorkspaceHeader extends StatelessWidget {
                   child: const Center(child: Icon(Icons.more_horiz, size: 22)),
                 ),
               ),
-            if (isInitialScreen)
-              IconButton(
-                tooltip: 'Iniciar novo chat',
-                onPressed: onNewChat,
-                icon: const Icon(Icons.add, size: 24),
-              ),
-          ],
+            ],
         ),
       );
 }

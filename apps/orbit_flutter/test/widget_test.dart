@@ -11,6 +11,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('O que devemos criar?'), findsOneWidget);
+    expect(find.byTooltip('Novo chat'), findsNothing);
     await tester.enterText(find.byKey(const Key('composer-input')), 'Revise meu projeto');
     await tester.tap(find.byKey(const Key('send-button')));
     for (var index = 0; index < 60; index++) {
@@ -21,8 +22,12 @@ void main() {
     expect(find.textContaining('Entendi o pedido sobre'), findsOneWidget);
     expect(store.conversations, hasLength(1));
     expect(store.conversations.single.turns.single.prompt, 'Revise meu projeto');
-    expect(find.byTooltip('Voltar para início'), findsOneWidget);
+    expect(find.byTooltip('Abrir navegação'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recentes'), findsOneWidget);
   });
 
   testWidgets('usa voltar e oculta novo chat nas páginas secundárias', (tester) async {
