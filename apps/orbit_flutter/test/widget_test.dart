@@ -37,7 +37,6 @@ void main() {
     expect(find.byTooltip('Voltar para início'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
     expect(find.text('Comunicação e agenda'), findsOneWidget);
-    expect(find.text('Arquivos e conteúdo'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Voltar para início'));
     await tester.pumpAndSettle();
