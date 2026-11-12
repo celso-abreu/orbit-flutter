@@ -1898,22 +1898,24 @@ class _ComposerState extends State<_Composer> {
         ),
       );
 
-  Widget _buildActionRail({required bool compact, required bool canSend}) {
+  Widget _buildTrailingActions({
+    required bool canSend,
+    Key? key,
+  }) {
     final sendAction = widget.isGenerating
         ? widget.onStop
         : canSend
             ? widget.onSend
             : null;
     return Row(
-      key: Key(compact ? 'composer-inline-actions' : 'composer-bottom-actions'),
+      key: key,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        _buildAddMenu(),
-        const Spacer(),
         if (widget.isGenerating) ...[
           Semantics(
             liveRegion: true,
             label: 'Gerando resposta',
-            child: SizedBox(
+            child: const SizedBox(
               width: 16,
               height: 16,
               child: CircularProgressIndicator(strokeWidth: 2),
@@ -1962,12 +1964,15 @@ class _ComposerState extends State<_Composer> {
       );
 
   Widget _buildCompactComposer({required bool canSend}) => Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          _buildAddMenu(),
+          const SizedBox(width: 4),
           Expanded(child: _buildMessageField(compact: true)),
           const SizedBox(width: 4),
-          SizedBox(
-            width: 148,
-            child: _buildActionRail(compact: true, canSend: canSend),
+          _buildTrailingActions(
+            canSend: canSend,
+            key: const Key('composer-inline-actions'),
           ),
         ],
       );
@@ -1978,7 +1983,14 @@ class _ComposerState extends State<_Composer> {
           if (widget.attachments.isNotEmpty) _buildAttachmentChips(),
           _buildMessageField(compact: false),
           const SizedBox(height: 6),
-          _buildActionRail(compact: false, canSend: canSend),
+          Row(
+            key: const Key('composer-bottom-actions'),
+            children: [
+              _buildAddMenu(),
+              const Spacer(),
+              _buildTrailingActions(canSend: canSend),
+            ],
+          ),
         ],
       );
 

@@ -48,6 +48,18 @@ void main() {
     expect(find.byTooltip('Enviar mensagem'), findsOneWidget);
   });
 
+  testWidgets('composer compacto posiciona o botão de upload na esquerda', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    final addMenuRect = tester.getRect(find.byKey(const Key('composer-add-menu')));
+    final inputRect = tester.getRect(find.byKey(const Key('composer-input')));
+    final inlineActionsRect = tester.getRect(find.byKey(const Key('composer-inline-actions')));
+
+    expect(addMenuRect.right, lessThan(inputRect.left));
+    expect(inputRect.right, lessThan(inlineActionsRect.left));
+  });
+
   testWidgets('menu do compositor oferece fontes de conteúdo', (tester) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
