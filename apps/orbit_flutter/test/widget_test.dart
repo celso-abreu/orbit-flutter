@@ -100,6 +100,8 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('send-button')));
     await tester.pump();
+    await tester.tap(find.byKey(const Key('send-button')));
+    await tester.pump(const Duration(milliseconds: 25));
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
 
