@@ -58,13 +58,18 @@ jobs:
       - run: flutter pub get
       - name: Set file_picker Android compile SDK
         run: |
-          plugin_gradle="$(find "$HOME/.pub-cache/hosted/pub.dev" -path '*/file_picker-*/android/build.gradle' -print -quit)"
+          plugin_gradle="$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) -print -quit)"
           if [ -z "$plugin_gradle" ]; then
             echo 'file_picker Android Gradle file not found' >&2
             exit 1
           fi
-          sed -i 's/compileSdk 34/compileSdk 36/' "$plugin_gradle"
-          grep -q 'compileSdk 36' "$plugin_gradle"
+          if [[ "$plugin_gradle" == *.kts ]]; then
+            sed -E -i 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/' "$plugin_gradle"
+            grep -Eq 'compileSdk[[:space:]]*=[[:space:]]*36' "$plugin_gradle"
+          else
+            sed -E -i 's/compileSdk(Version)?[[:space:]]+[0-9]+/compileSdk 36/' "$plugin_gradle"
+            grep -Eq 'compileSdk(Version)?[[:space:]]+36' "$plugin_gradle"
+          fi
       - name: Configure Google sign-in (optional)
         working-directory: apps/orbit_flutter
         env:
