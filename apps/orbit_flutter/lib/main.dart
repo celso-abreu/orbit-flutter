@@ -40,6 +40,7 @@ const _googleServices = [
     name: 'Google Contatos',
     description: 'Contatos da conta (somente leitura)',
     icon: Icons.contacts_outlined,
+    iconAsset: 'assets/google_2026/contacts.svg',
     scopes: ['https://www.googleapis.com/auth/contacts.readonly'],
   ),
   _GoogleConnector(
@@ -68,6 +69,7 @@ const _googleServices = [
     name: 'YouTube',
     description: 'Dados da conta e canais (somente leitura)',
     icon: Icons.smart_display_outlined,
+    iconAsset: 'assets/google_2026/youtube.svg',
     scopes: ['https://www.googleapis.com/auth/youtube.readonly'],
   ),
 ];
@@ -189,6 +191,16 @@ class OrbitApp extends StatelessWidget {
 
 enum _Page { home, connectors, archives }
 
+class _NavigationSnapshot {
+  const _NavigationSnapshot({
+    required this.page,
+    required this.selectedConversationId,
+  });
+
+  final _Page page;
+  final String? selectedConversationId;
+}
+
 class OrbitShell extends StatefulWidget {
   const OrbitShell({super.key, required this.store});
 
@@ -201,13 +213,13 @@ class OrbitShell extends StatefulWidget {
 class _OrbitShellState extends State<OrbitShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final _composerController = TextEditingController();
+  final _composerFocusNode = FocusNode();
   final List<String> _pendingAttachments = [];
   List<Conversation> _conversations = [];
   late Future<void> _ready;
   _Page _page = _Page.home;
   String? _selectedConversationId;
-  String _selectedModel = 'Orbit 1.0';
-  String _approvalMode = 'Aprovar por mim';
+  final List<_NavigationSnapshot> _navigationHistory = [];
   bool _sidebarVisible = true;
   bool _isGenerating = false;
   int _generationToken = 0;
@@ -226,6 +238,7 @@ class _OrbitShellState extends State<OrbitShell> {
   @override
   void dispose() {
     _composerController.dispose();
+    _composerFocusNode.dispose();
     super.dispose();
   }
 
@@ -253,7 +266,27 @@ class _OrbitShellState extends State<OrbitShell> {
     }
   }
 
+  _NavigationSnapshot get _currentNavigationSnapshot => _NavigationSnapshot(
+        page: _page,
+        selectedConversationId: _selectedConversationId,
+      );
+
+  void _rememberCurrentScreen() {
+    final snapshot = _currentNavigationSnapshot;
+    if (_navigationHistory.isNotEmpty) {
+      final last = _navigationHistory.last;
+      if (last.page == snapshot.page &&
+          last.selectedConversationId == snapshot.selectedConversationId) {
+        return;
+      }
+    }
+    _navigationHistory.add(snapshot);
+  }
+
   void _newChat() {
+    final alreadyOnNewChat =
+        _page == _Page.home && _selectedConversationId == null;
+    if (!alreadyOnNewChat) _rememberCurrentScreen();
     setState(() {
       _page = _Page.home;
       _selectedConversationId = null;
@@ -263,10 +296,55 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   void _selectConversation(Conversation conversation) {
+    if (_page == _Page.home && _selectedConversationId == conversation.id) return;
+    _composerFocusNode.unfocus();
+    _rememberCurrentScreen();
     setState(() {
       _page = _Page.home;
       _selectedConversationId = conversation.id;
     });
+  }
+
+  void _selectPage(_Page page) {
+    if (_page == page) return;
+    _composerFocusNode.unfocus();
+    _rememberCurrentScreen();
+    setState(() => _page = page);
+  }
+
+  void _goBackOrHome() {
+    if (_navigationHistory.isNotEmpty) {
+      final previous = _navigationHistory.removeLast();
+      setState(() {
+        _page = previous.page;
+        _selectedConversationId = previous.selectedConversationId;
+      });
+      return;
+    }
+    setState(() {
+      _page = _Page.home;
+      _selectedConversationId = null;
+    });
+  }
+
+  void _handleSystemBack() {
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+      _scaffoldKey.currentState?.closeDrawer();
+      return;
+    }
+
+    if (_composerFocusNode.hasFocus) {
+      _composerFocusNode.unfocus();
+      return;
+    }
+
+    if (_navigationHistory.isNotEmpty ||
+        _page != _Page.home ||
+        _selectedConversationId != null) {
+      _goBackOrHome();
+      return;
+    }
+    unawaited(SystemNavigator.pop());
   }
 
   void _selectPrompt(String prompt) {
@@ -312,6 +390,7 @@ class _OrbitShellState extends State<OrbitShell> {
       turns: [...conversation.turns, turn],
     );
     final token = ++_generationToken;
+    if (existing == null) _rememberCurrentScreen();
 
     setState(() {
       _upsertConversation(updated);
@@ -655,20 +734,28 @@ class _OrbitShellState extends State<OrbitShell> {
           return Scaffold(body: _loadingView());
         }
 
-        final isInitialScreen = _page == _Page.home && selected == null;
-        final showComposer = _page == _Page.home;
+        final isWorkspaceScreen = _page == _Page.home;
+        final showComposer = isWorkspaceScreen;
         final sidebar = OrbitSidebar(
           conversations: activeConversations,
           selectedConversationId: _selectedConversationId,
           page: _page,
           onNewChat: _newChat,
           onSelectConversation: _selectConversation,
-          onSelectPage: (page) => setState(() => _page = page),
+          onSelectPage: _selectPage,
           onConversationAction: _handleConversationAction,
         );
 
-        return Scaffold(
-          key: _scaffoldKey,
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) {
+              _handleSystemBack();
+            }
+          },
+          child: Scaffold(
+            key: _scaffoldKey,
+            drawerEnableOpenDragGesture: false,
           drawer: isDesktop
               ? null
               : Drawer(
@@ -698,79 +785,74 @@ class _OrbitShellState extends State<OrbitShell> {
                     ),
                   ),
                   leading: IconButton(
-                    tooltip: isInitialScreen
+                    tooltip: isWorkspaceScreen
                         ? 'Abrir navegação'
-                        : 'Voltar para início',
-                    onPressed: isInitialScreen
+                        : 'Voltar',
+                    onPressed: isWorkspaceScreen
                         ? () => _scaffoldKey.currentState?.openDrawer()
-                        : _newChat,
+                        : _goBackOrHome,
                     icon: Icon(
-                      isInitialScreen ? Icons.menu : Icons.arrow_back,
+                      isWorkspaceScreen ? Icons.menu : Icons.arrow_back,
                     ),
                   ),
-                  actions: isInitialScreen
-                      ? [
-                          IconButton(
-                            tooltip: 'Novo chat',
-                            onPressed: _newChat,
-                            icon: const Icon(Icons.add),
-                          ),
-                        ]
-                      : null,
                 ),
-          body: Row(
+          body: Stack(
             children: [
-              if (isDesktop && _sidebarVisible) ...[
-                SizedBox(width: 304, child: sidebar),
-                const VerticalDivider(width: 1, thickness: 1),
-              ],
-              Expanded(
-                child: Column(
-                  children: [
-                    if (isDesktop)
-                      _WorkspaceHeader(
-                        title: _page == _Page.connectors
-                            ? 'Conectores'
-                            : _page == _Page.archives
-                                ? 'Conversas arquivadas'
-                                : selected?.title ?? 'Novo chat',
-                        conversation: selected,
-                        isInitialScreen: isInitialScreen,
-                        sidebarVisible: _sidebarVisible,
-                        onToggleSidebar: () =>
-                            setState(() => _sidebarVisible = !_sidebarVisible),
-                        onBack: _newChat,
-                        onNewChat: _newChat,
-                        onConversationAction: _handleConversationAction,
-                      ),
-                    Expanded(
-                      child: _buildContent(selected, archivedConversations),
-                    ),
-                    if (showComposer)
-                      SafeArea(
-                        top: false,
-                        child: _Composer(
-                          controller: _composerController,
-                          attachments: _pendingAttachments,
-                          model: _selectedModel,
-                          approvalMode: _approvalMode,
-                          isGenerating: _isGenerating,
-                          onAttach: _attachFiles,
-                          onRemoveAttachment: (name) => setState(
-                            () => _pendingAttachments.remove(name),
-                          ),
-                          onModelChanged: (value) =>
-                              setState(() => _selectedModel = value),
-                          onApprovalModeChanged: (value) =>
-                              setState(() => _approvalMode = value),
-                          onSend: _sendMessage,
-                          onStop: _stopGeneration,
-                        ),
-                      ),
+              Row(
+                children: [
+                  if (isDesktop && _sidebarVisible) ...[
+                    SizedBox(width: 304, child: sidebar),
+                    const VerticalDivider(width: 1, thickness: 1),
                   ],
-                ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        if (isDesktop)
+                          _WorkspaceHeader(
+                            title: _page == _Page.connectors
+                                ? 'Conectores'
+                                : _page == _Page.archives
+                                    ? 'Conversas arquivadas'
+                                    : selected?.title ?? 'Orbit',
+                            conversation: selected,
+                            isWorkspaceScreen: isWorkspaceScreen,
+                            sidebarVisible: _sidebarVisible,
+                            onToggleSidebar: () =>
+                                setState(() => _sidebarVisible = !_sidebarVisible),
+                            onBack: _goBackOrHome,
+                            onConversationAction: _handleConversationAction,
+                          ),
+                        Expanded(
+                          child: _buildContent(selected, archivedConversations),
+                        ),
+                        if (showComposer)
+                          SafeArea(
+                            top: false,
+                            child: _Composer(
+                              controller: _composerController,
+                              focusNode: _composerFocusNode,
+                              attachments: _pendingAttachments,
+                              isGenerating: _isGenerating,
+                              onAttach: _attachFiles,
+                              onRemoveAttachment: (name) => setState(
+                                () => _pendingAttachments.remove(name),
+                              ),
+                              onSend: _sendMessage,
+                              onStop: _stopGeneration,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
+              if (!isDesktop && isWorkspaceScreen)
+                _SidebarDragArea(
+                  systemGestureInset: MediaQuery.systemGestureInsetsOf(context).left,
+                  onOpen: () => _scaffoldKey.currentState?.openDrawer(),
+                ),
             ],
+          ),
           ),
         );
       },
@@ -1302,21 +1384,19 @@ class _WorkspaceHeader extends StatelessWidget {
   const _WorkspaceHeader({
     required this.title,
     required this.conversation,
-    required this.isInitialScreen,
+    required this.isWorkspaceScreen,
     required this.sidebarVisible,
     required this.onToggleSidebar,
     required this.onBack,
-    required this.onNewChat,
     required this.onConversationAction,
   });
 
   final String title;
   final Conversation? conversation;
-  final bool isInitialScreen;
+  final bool isWorkspaceScreen;
   final bool sidebarVisible;
   final VoidCallback onToggleSidebar;
   final VoidCallback onBack;
-  final VoidCallback onNewChat;
   final void Function(Conversation, String) onConversationAction;
 
   @override
@@ -1331,14 +1411,14 @@ class _WorkspaceHeader extends StatelessWidget {
         child: Row(
           children: [
             IconButton(
-              tooltip: isInitialScreen
+              tooltip: isWorkspaceScreen
                   ? sidebarVisible
                       ? 'Ocultar barra lateral'
                       : 'Mostrar barra lateral'
-                  : 'Voltar para início',
-              onPressed: isInitialScreen ? onToggleSidebar : onBack,
+                  : 'Voltar',
+              onPressed: isWorkspaceScreen ? onToggleSidebar : onBack,
               icon: Icon(
-                isInitialScreen
+                isWorkspaceScreen
                     ? Icons.view_sidebar_outlined
                     : Icons.arrow_back,
                 size: 22,
@@ -1372,13 +1452,7 @@ class _WorkspaceHeader extends StatelessWidget {
                   child: const Center(child: Icon(Icons.more_horiz, size: 22)),
                 ),
               ),
-            if (isInitialScreen)
-              IconButton(
-                tooltip: 'Iniciar novo chat',
-                onPressed: onNewChat,
-                icon: const Icon(Icons.add, size: 24),
-              ),
-          ],
+            ],
         ),
       );
 }
@@ -1649,27 +1723,21 @@ class _ConversationView extends StatelessWidget {
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.controller,
+    required this.focusNode,
     required this.attachments,
-    required this.model,
-    required this.approvalMode,
     required this.isGenerating,
     required this.onAttach,
     required this.onRemoveAttachment,
-    required this.onModelChanged,
-    required this.onApprovalModeChanged,
     required this.onSend,
     required this.onStop,
   });
 
   final TextEditingController controller;
+  final FocusNode focusNode;
   final List<String> attachments;
-  final String model;
-  final String approvalMode;
   final bool isGenerating;
   final VoidCallback onAttach;
   final ValueChanged<String> onRemoveAttachment;
-  final ValueChanged<String> onModelChanged;
-  final ValueChanged<String> onApprovalModeChanged;
   final VoidCallback onSend;
   final VoidCallback onStop;
 
@@ -1679,30 +1747,33 @@ class _Composer extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 760),
           child: Container(
             margin: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
+            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
             decoration: BoxDecoration(
               color: OrbitAppleTokens.homeSurface,
               border: Border.all(color: OrbitAppleTokens.homeOutline),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(OrbitAppleTokens.sheetRadius),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (attachments.isNotEmpty)
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final name in attachments)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: InputChip(
-                              label: Text(name, overflow: TextOverflow.ellipsis),
-                              avatar: const Icon(Icons.attach_file, size: 18),
-                              onDeleted: () => onRemoveAttachment(name),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final name in attachments)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: InputChip(
+                                label: Text(name, overflow: TextOverflow.ellipsis),
+                                avatar: const Icon(Icons.attach_file, size: 18),
+                                onDeleted: () => onRemoveAttachment(name),
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 Semantics(
@@ -1711,63 +1782,56 @@ class _Composer extends StatelessWidget {
                   child: TextField(
                     key: const Key('composer-input'),
                     controller: controller,
+                    focusNode: focusNode,
                     enabled: !isGenerating,
                     minLines: 1,
-                    maxLines: 5,
+                    maxLines: 6,
                     textCapitalization: TextCapitalization.sentences,
-                    style: OrbitAppleTokens.body.copyWith(height: 1.3),
+                    style: OrbitAppleTokens.body.copyWith(height: 1.35),
                     decoration: InputDecoration(
-                      hintText: 'Descreva o que você quer criar…',
+                      hintText: 'Escreva uma mensagem…',
                       filled: false,
-                      hintStyle: OrbitAppleTokens.secondaryBody.copyWith(
-                        fontSize: 17,
-                      ),
+                      hintStyle: OrbitAppleTokens.secondaryBody,
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(
+                      contentPadding: const EdgeInsets.symmetric(
                         horizontal: 4,
                         vertical: 10,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Wrap(
-                  alignment: WrapAlignment.start,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
+                const SizedBox(height: 2),
+                Row(
                   children: [
                     IconButton(
                       tooltip: 'Adicionar arquivos',
                       onPressed: isGenerating ? null : onAttach,
                       icon: const Icon(Icons.add, size: 22),
                     ),
-                    _SmallPicker(
-                      value: approvalMode,
-                      icon: Icons.verified_user_outlined,
-                      options: const ['Aprovar por mim', 'Perguntar antes', 'Somente leitura'],
-                      onChanged: isGenerating ? null : onApprovalModeChanged,
-                    ),
-                    _SmallPicker(
-                      value: model,
-                      icon: Icons.auto_awesome_outlined,
-                      options: const ['Orbit 1.0', 'Orbit 1.0 Leve', 'Orbit 1.0 Pro'],
-                      onChanged: isGenerating ? null : onModelChanged,
-                    ),
-                    if (isGenerating)
-                      IconButton.filled(
-                        key: const Key('send-button'),
-                        tooltip: 'Parar resposta',
-                        onPressed: onStop,
-                        icon: const Icon(Icons.stop, size: 18),
-                      )
-                    else
-                      IconButton.filled(
-                        key: const Key('send-button'),
-                        tooltip: 'Enviar mensagem',
-                        onPressed: onSend,
-                        icon: const Icon(Icons.arrow_upward, size: 18),
+                    const Spacer(),
+                    if (isGenerating) ...[
+                      Semantics(
+                        liveRegion: true,
+                        label: 'Gerando resposta',
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
                       ),
+                      const SizedBox(width: 8),
+                      const Text('Gerando', style: OrbitAppleTokens.footnote),
+                      const SizedBox(width: 8),
+                    ],
+                    IconButton.filled(
+                      key: const Key('send-button'),
+                      tooltip: isGenerating ? 'Parar resposta' : 'Enviar mensagem',
+                      onPressed: isGenerating ? onStop : onSend,
+                      icon: Icon(
+                        isGenerating ? Icons.stop : Icons.arrow_upward,
+                        size: 18,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -1777,69 +1841,61 @@ class _Composer extends StatelessWidget {
       );
 }
 
-class _SmallPicker extends StatelessWidget {
-  const _SmallPicker({
-    required this.value,
-    required this.icon,
-    required this.options,
-    required this.onChanged,
+class _SidebarDragArea extends StatefulWidget {
+  const _SidebarDragArea({
+    required this.systemGestureInset,
+    required this.onOpen,
   });
 
-  final String value;
-  final IconData icon;
-  final List<String> options;
-  final ValueChanged<String>? onChanged;
+  final double systemGestureInset;
+  final VoidCallback onOpen;
+
+  @override
+  State<_SidebarDragArea> createState() => _SidebarDragAreaState();
+}
+
+class _SidebarDragAreaState extends State<_SidebarDragArea> {
+  static const _minimumDragDistance = 56.0;
+  static const _minimumFlingVelocity = 700.0;
+  double _dragDistance = 0;
+  bool _opened = false;
+
+  void _openIfNeeded() {
+    if (_opened) return;
+    _opened = true;
+    widget.onOpen();
+  }
+
+  void _resetDrag() {
+    _dragDistance = 0;
+    _opened = false;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final maxWidth = (MediaQuery.sizeOf(context).width - 88)
-        .clamp(160.0, 280.0)
-        .toDouble();
-
-    return Semantics(
-      button: true,
-      label: value,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minWidth: OrbitAppleTokens.controlMinSize,
-          minHeight: OrbitAppleTokens.controlMinSize,
-          maxWidth: maxWidth,
-        ),
-        child: PopupMenuButton<String>(
-          tooltip: value,
-          enabled: onChanged != null,
-          onSelected: onChanged,
-          itemBuilder: (context) => [
-            for (final option in options)
-              PopupMenuItem<String>(value: option, child: Text(option)),
-          ],
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    icon,
-                    size: 18,
-                    color: OrbitAppleTokens.secondaryLabel,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(value, style: OrbitAppleTokens.footnote),
-                ),
-                const ExcludeSemantics(
-                  child: Icon(
-                    Icons.expand_more,
-                    size: 18,
-                    color: OrbitAppleTokens.secondaryLabel,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    final leftInset = widget.systemGestureInset > 0
+        ? widget.systemGestureInset
+        : 24.0;
+    return Positioned(
+      top: 0,
+      bottom: 0,
+      left: leftInset,
+      width: 32,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
+        onHorizontalDragStart: (_) => _resetDrag(),
+        onHorizontalDragUpdate: (details) {
+          _dragDistance += details.primaryDelta ?? 0;
+          if (_dragDistance >= _minimumDragDistance) _openIfNeeded();
+        },
+        onHorizontalDragEnd: (details) {
+          if (details.velocity.pixelsPerSecond.dx >= _minimumFlingVelocity) {
+            _openIfNeeded();
+          }
+          _resetDrag();
+        },
+        onHorizontalDragCancel: _resetDrag,
       ),
     );
   }

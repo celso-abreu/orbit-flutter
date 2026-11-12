@@ -11,6 +11,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('O que devemos criar?'), findsOneWidget);
+    expect(find.byTooltip('Novo chat'), findsNothing);
     await tester.enterText(find.byKey(const Key('composer-input')), 'Revise meu projeto');
     await tester.tap(find.byKey(const Key('send-button')));
     for (var index = 0; index < 60; index++) {
@@ -21,8 +22,12 @@ void main() {
     expect(find.textContaining('Entendi o pedido sobre'), findsOneWidget);
     expect(store.conversations, hasLength(1));
     expect(store.conversations.single.turns.single.prompt, 'Revise meu projeto');
-    expect(find.byTooltip('Voltar para início'), findsOneWidget);
+    expect(find.byTooltip('Abrir navegação'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recentes'), findsOneWidget);
   });
 
   testWidgets('usa voltar e oculta novo chat nas páginas secundárias', (tester) async {
@@ -34,14 +39,77 @@ void main() {
     await tester.tap(find.text('Conectores'));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Voltar para início'), findsOneWidget);
+    expect(find.byTooltip('Voltar'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
     expect(find.text('Comunicação e agenda'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Voltar para início'));
+    await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
     expect(find.text('O que devemos criar?'), findsOneWidget);
+  });
+
+  testWidgets('a faixa lateral não abre a sidebar nas páginas secundárias', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conectores'));
+    await tester.pumpAndSettle();
+
+    await tester.dragFrom(const Offset(32, 300), const Offset(80, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Voltar'), findsOneWidget);
+    expect(find.text('Recentes'), findsNothing);
+  });
+
+  testWidgets('arrastar na faixa lateral abre a sidebar', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.dragFrom(const Offset(32, 300), const Offset(80, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recentes'), findsOneWidget);
+  });
+
+  testWidgets('voltar do sistema restaura a tela anterior', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conectores'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('O que devemos criar?'), findsOneWidget);
+  });
+
+  testWidgets('voltar do sistema retorna de um chat à área de trabalho', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('composer-input')),
+      'Planejamento semanal',
+    );
+    await tester.tap(find.byKey(const Key('send-button')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('send-button')));
+    await tester.pump(const Duration(milliseconds: 25));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+
+    expect(find.text('O que devemos criar?'), findsOneWidget);
+    expect(find.byTooltip('Abrir navegação'), findsOneWidget);
   });
 }
 
