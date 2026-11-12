@@ -47,8 +47,8 @@ Patterns to apply while implementing. Check the project's Flutter version first:
 
 - Pages: `CupertinoPageScaffold` + `CupertinoNavigationBar` for standard bars; `CupertinoSliverNavigationBar` inside a `CustomScrollView` for large titles that collapse on scroll.
 - Routes: `CupertinoPageRoute` (or `MaterialPageRoute` with `CupertinoPageTransitionsTheme` on iOS) so swipe-back works. Do not disable the back gesture.
-- Tabs: `CupertinoTabScaffold` + `CupertinoTabBar` (3 to 5 tabs, icon + short label). Keep each tab's navigation stack alive with `CupertinoTabView` or the project's router equivalent.
-- Lists: `CupertinoListSection.insetGrouped` with `CupertinoListTile` (or `CupertinoListTile.notched`); use `trailing: const CupertinoListTileChevron()` for drill-down rows. Rows stay at least 44 pt high.
+- Tabs: `CupertinoTabScaffold` + `CupertinoTabBar` (Apple sets no fixed maximum; 3 to 5 is a practical default; one-word label + icon). Keep each tab's navigation stack alive with `CupertinoTabView` or the project's router equivalent.
+- Lists: `CupertinoListSection.insetGrouped` with `CupertinoListTile` (or `CupertinoListTile.notched`); use `trailing: const CupertinoListTileChevron()` for drill-down rows. Rows stay at least 44 pt high (inferred from the 44 pt hit-region rule; Apple publishes no row-height number).
 - Search: `CupertinoSearchTextField`, or the sliver navigation bar's `bottom` / search integration.
 - Forms: `CupertinoTextField`, `CupertinoFormSection.insetGrouped` + `CupertinoFormRow`.
 - Pickers and segments: `CupertinoSlidingSegmentedControl`, `CupertinoPicker`, `CupertinoDatePicker`; `CupertinoSwitch` and `CupertinoSlider` for toggles and ranges.

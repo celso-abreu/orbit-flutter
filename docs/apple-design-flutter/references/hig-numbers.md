@@ -2,7 +2,7 @@
 
 Baseline values to apply. Verify against https://developer.apple.com/design/human-interface-guidelines/ when you can, because Apple revises these. Units are points (pt), which map 1:1 to Flutter logical pixels.
 
-Status tags: items marked **[read]** were read directly on Apple's HIG pages (Accessibility, Typography, Layout) on 2026-11-11. Items marked **[unconfirmed]** come from the source blog post or general practice and were not found on an Apple page I could read. Untagged items are conventions; see `verification-log.md`.
+Status tags: items marked **[read]** were read directly on Apple's HIG pages (Accessibility, Typography, Layout, Buttons, Tab bars, Lists and tables) on 2026-11-11. Items marked **[unconfirmed]** come from the source blog post or general practice and were not found on an Apple page I could read. Untagged items are conventions; see `verification-log.md`.
 
 ## Contents
 - Accessibility basics
@@ -70,19 +70,23 @@ All sizes and leading values above **[read, Typography page]**; default body is 
 
 ## Buttons and actions
 
-- At most 1 or 2 prominent (filled) buttons per screen **[unconfirmed: from the source post; Apple's Buttons page was not read]**. Everything else is secondary (tinted, plain text, or bordered).
-- Labels start with a verb: "Add to cart", "Save changes", "Send message" **[unconfirmed]**.
+- Prominent buttons **[read, Buttons page]**: keep them to one or two per view. Everything else is secondary (tinted, plain text, or bordered); Apple's page does not publish a table of filled/tinted/plain styles, it describes style by size, color, and shape **[read]**.
+- Labels **[read, Buttons page]**: Apple says to "consider" starting the label with a verb (example: "Add to Cart"). Treat it as a strong default, not an absolute rule.
+- Custom buttons **[read]**: always include a press state. Hit region at least 44 x 44 pt.
+- Destructive actions **[read]**: use the destructive role (system red); never give a destructive action the primary role.
 - Primary action placement: bottom of the content or in the trailing navigation bar position; destructive actions are separated and confirmed.
-- Disabled state must be visibly distinct but still legible.
+- Disabled state must be visibly distinct but still legible (convention; Apple's page has no universal state table).
 - Use action sheets for choices related to a tapped item, alerts only for important, short decisions.
 
 ## Navigation and containers
 
 - Hierarchical navigation: navigation bar with title, back button on the leading edge, swipe-from-left-edge to go back must work.
 - Large title at the top of top-level screens that collapses to a standard title on scroll.
-- Top-level sections of the app: a tab bar at the bottom (3 to 5 tabs, icon plus short label) **[unconfirmed: Tab bars page not read]**.
+- Top-level sections of the app: a tab bar at the bottom **[read, Tab bars page]**. Apple gives no fixed maximum for iOS: use the appropriate number and note that fewer tabs are easier to navigate; "five or fewer" is the default list for a customizable tab bar on iPadOS. Practical default: 3 to 5 tabs (convention).
+- Tab labels and icons **[read]**: include a label, one word when possible; icon above the label in compact widths, side by side in regular widths; prefer filled symbols. (Apple uses SF Symbols; in Flutter use `CupertinoIcons` or the project's own icon set, see guardrails.)
+- iOS 26 tab bar **[read]**: floats over the content at the bottom with a Liquid Glass background that lets content show through; can minimize when an accessory is attached; supports a dedicated search tab. Flutter's `CupertinoTabBar` follows the pre-iOS 26 look unless the project builds the new one itself.
 - Modal tasks: sheets (swipe to dismiss) with a clear Cancel/Done pair.
-- Lists: grouped or inset-grouped style with separators that start after the leading icon or text, rows at least 44 pt high **[unconfirmed: Lists and tables page not read]**, chevron for drill-down.
+- Lists **[read, Lists and tables page]**: the grouped style uses headers, footers, and extra space to separate groups. Use a disclosure indicator (chevron) to go to the next level of the hierarchy; the info button is for item details, not navigation. The page publishes NO minimum row height and NO rule on separator position **[read]**: rows of at least 44 pt follow from the 44 pt hit-region rule (inference), and separator insets are convention (start after the leading icon or text).
 - Settings-style screens: grouped lists with section headers and footers.
 - Search: a search field integrated into the navigation bar or list, not a custom box.
 

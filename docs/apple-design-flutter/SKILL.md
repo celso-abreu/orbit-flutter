@@ -120,7 +120,7 @@ If the user wants the report in Portuguese, write it in Portuguese. The skill in
 
 - Do not copy Apple's logos, product imagery, or proprietary icon sets (SF Symbols are licensed for Apple platforms; use `CupertinoIcons` or the project's own icon set unless the user confirms a license-compliant alternative).
 - Do not turn a non-iOS concept into a pixel copy of an iPhone screen. Use the principles that fit the product.
-- At most one or two prominent buttons per screen; labels start with a verb ("Save changes", not "Changes").
+- At most one or two prominent buttons per view (Apple's wording); labels should usually start with a verb ("Save changes", not "Changes"; Apple says "consider"). Custom buttons always get a press state; destructive actions use the destructive role, never the primary one.
 - Everything touchable reacts immediately on press.
 - Animation only when it helps comprehension, and always honoring reduce motion.
 - The app must still work with larger text, high contrast, and a screen reader.
