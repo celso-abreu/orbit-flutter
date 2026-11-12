@@ -39,19 +39,89 @@ void main() {
     await tester.tap(find.text('Conectores'));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Voltar para início'), findsOneWidget);
+    expect(find.byTooltip('Voltar'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
     expect(find.text('Comunicação e agenda'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Voltar para início'));
+    await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
     expect(find.text('O que devemos criar?'), findsOneWidget);
   });
+
+  testWidgets('a faixa lateral não abre a sidebar nas páginas secundárias', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conectores'));
+    await tester.pumpAndSettle();
+
+    await tester.dragFrom(const Offset(32, 300), const Offset(80, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Voltar'), findsOneWidget);
+    expect(find.text('Recentes'), findsNothing);
+  });
+
+  testWidgets('arrastar na faixa lateral abre a sidebar', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.dragFrom(const Offset(32, 300), const Offset(80, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recentes'), findsOneWidget);
+  });
+
+  testWidgets('voltar do sistema restaura a tela anterior', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Conectores'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('O que devemos criar?'), findsOneWidget);
+  });
+
+  testWidgets('voltar do sistema retorna da conversa à área de trabalho', (tester) async {
+    final createdAt = DateTime(2026, 1, 1);
+    final store = _MemoryConversationStore([
+      Conversation(
+        id: 'planejamento',
+        title: 'Planejamento semanal',
+        createdAt: createdAt,
+        updatedAt: createdAt,
+        turns: const [],
+      ),
+    ]);
+    await tester.pumpWidget(OrbitApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Planejamento semanal'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.text('O que devemos criar?'), findsOneWidget);
+    expect(find.byTooltip('Abrir navegação'), findsOneWidget);
+  });
 }
 
 class _MemoryConversationStore implements ConversationStore {
-  List<Conversation> conversations = [];
+  _MemoryConversationStore([List<Conversation>? initialConversations])
+      : conversations = List.of(initialConversations ?? const []);
+
+  List<Conversation> conversations;
 
   @override
   Future<List<Conversation>> load() async => conversations;
