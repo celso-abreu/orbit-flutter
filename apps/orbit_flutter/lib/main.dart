@@ -327,24 +327,24 @@ class _OrbitShellState extends State<OrbitShell> {
     });
   }
 
-  Future<bool> _handleSystemBack() async {
+  void _handleSystemBack() {
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       _scaffoldKey.currentState?.closeDrawer();
-      return false;
+      return;
     }
 
     if (_composerFocusNode.hasFocus) {
       _composerFocusNode.unfocus();
-      return false;
+      return;
     }
 
     if (_navigationHistory.isNotEmpty ||
         _page != _Page.home ||
         _selectedConversationId != null) {
       _goBackOrHome();
-      return false;
+      return;
     }
-    return true;
+    unawaited(SystemNavigator.pop());
   }
 
   void _selectPrompt(String prompt) {
@@ -746,8 +746,13 @@ class _OrbitShellState extends State<OrbitShell> {
           onConversationAction: _handleConversationAction,
         );
 
-        return WillPopScope(
-          onWillPop: _handleSystemBack,
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) {
+              _handleSystemBack();
+            }
+          },
           child: Scaffold(
             key: _scaffoldKey,
             drawerEnableOpenDragGesture: false,
@@ -1805,7 +1810,7 @@ class _Composer extends StatelessWidget {
                     ),
                     const Spacer(),
                     if (isGenerating) ...[
-                      const Semantics(
+                      Semantics(
                         liveRegion: true,
                         label: 'Gerando resposta',
                         child: SizedBox(
