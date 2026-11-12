@@ -96,6 +96,12 @@ class OrbitApp extends StatelessWidget {
           brightness: Brightness.dark,
           surface: OrbitAppleTokens.groupedSurface,
           error: OrbitAppleTokens.destructive,
+        ).copyWith(
+          primary: OrbitAppleTokens.accent,
+          onPrimary: OrbitAppleTokens.pageBackground,
+          secondary: OrbitAppleTokens.secondaryLabel,
+          onSecondary: OrbitAppleTokens.pageBackground,
+          onSurface: OrbitAppleTokens.primaryLabel,
         ),
         splashFactory: NoSplash.splashFactory,
         dividerColor: OrbitAppleTokens.separator,
@@ -136,6 +142,8 @@ class OrbitApp extends StatelessWidget {
               OrbitAppleTokens.controlMinSize,
               OrbitAppleTokens.controlMinSize,
             ),
+            backgroundColor: OrbitAppleTokens.primaryLabel,
+            foregroundColor: OrbitAppleTokens.pageBackground,
             textStyle: OrbitAppleTokens.headline,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
@@ -148,7 +156,13 @@ class OrbitApp extends StatelessWidget {
               OrbitAppleTokens.controlMinSize,
               OrbitAppleTokens.controlMinSize,
             ),
+            foregroundColor: OrbitAppleTokens.primaryLabel,
             textStyle: OrbitAppleTokens.headline,
+          ),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            foregroundColor: OrbitAppleTokens.secondaryLabel,
           ),
         ),
         popupMenuTheme: PopupMenuThemeData(
@@ -1888,62 +1902,140 @@ class _ConnectorsPage extends StatelessWidget {
   final VoidCallback onDisconnect;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 780),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
-            children: [
-              const _PageIntro(
-                title: 'Conectores Google',
-                description:
-                    'Autorize apenas os serviços que deseja consultar. Cada conexão solicita acesso somente de leitura.',
+  Widget build(BuildContext context) {
+    const communicationConnectorIds = {'gmail', 'calendar', 'contacts', 'tasks'};
+    final communicationConnectors = connectors
+        .where((connector) => communicationConnectorIds.contains(connector.id))
+        .toList();
+    final contentConnectors = connectors
+        .where((connector) => !communicationConnectorIds.contains(connector.id))
+        .toList();
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 780),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
+          children: [
+            const _PageIntro(
+              title: 'Serviços Google',
+              description:
+                  'Conecte apenas o que deseja consultar. Todas as permissões são somente leitura.',
+            ),
+            if (accountEmail != null) ...[
+              _ConnectedAccountCard(
+                email: accountEmail!,
+                enabled: connectingServiceId == null,
+                onDisconnect: onDisconnect,
               ),
-              if (accountEmail != null) ...[
-                _ConnectedAccountCard(
-                  email: accountEmail!,
-                  enabled: connectingServiceId == null,
-                  onDisconnect: onDisconnect,
-                ),
-                const SizedBox(height: 28),
-              ],
-              Semantics(
-                header: true,
-                child: const Text(
-                  'Serviços',
-                  style: OrbitAppleTokens.sectionHeader,
-                ),
-              ),
-              const SizedBox(height: 8),
-              for (final connector in connectors) ...[
-                _ConnectorServiceRow(
-                  connector: connector,
-                  connected: connectedServices.contains(connector.id),
-                  connecting: connectingServiceId == connector.id,
-                  enabled: connectingServiceId == null,
-                  onConnect: () => onConnect(connector),
-                ),
-                const SizedBox(height: 8),
-              ],
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: OrbitAppleTokens.groupedSurface,
-                  borderRadius:
-                      BorderRadius.circular(OrbitAppleTokens.controlRadius),
-                  border: Border.all(
-                    color: OrbitAppleTokens.separatorFor(context),
-                  ),
-                ),
-                child: const Text(
-                  'Os conectores ainda não são usados pelas respostas demonstrativas do chat.',
-                  style: OrbitAppleTokens.footnote,
-                ),
-              ),
+              const SizedBox(height: 28),
             ],
-          ),
+            _ConnectorSection(
+              title: 'Comunicação e agenda',
+              connectors: communicationConnectors,
+              connectedServices: connectedServices,
+              connectingServiceId: connectingServiceId,
+              onConnect: onConnect,
+            ),
+            const SizedBox(height: 24),
+            _ConnectorSection(
+              title: 'Arquivos e conteúdo',
+              connectors: contentConnectors,
+              connectedServices: connectedServices,
+              connectingServiceId: connectingServiceId,
+              onConnect: onConnect,
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: OrbitAppleTokens.elevatedSurface,
+                borderRadius:
+                    BorderRadius.circular(OrbitAppleTokens.controlRadius),
+                border: Border.all(
+                  color: OrbitAppleTokens.separatorFor(context),
+                ),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.lock_outline,
+                      size: 18,
+                      color: OrbitAppleTokens.secondaryLabel,
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'As conexões são apenas para consulta. Os dados ainda não são usados pelas respostas demonstrativas do chat.',
+                      style: OrbitAppleTokens.footnote,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _ConnectorSection extends StatelessWidget {
+  const _ConnectorSection({
+    required this.title,
+    required this.connectors,
+    required this.connectedServices,
+    required this.connectingServiceId,
+    required this.onConnect,
+  });
+
+  final String title;
+  final List<_GoogleConnector> connectors;
+  final Set<String> connectedServices;
+  final String? connectingServiceId;
+  final ValueChanged<_GoogleConnector> onConnect;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title, style: OrbitAppleTokens.sectionHeader),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: OrbitAppleTokens.groupedSurface,
+              borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+              border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+            ),
+            child: Column(
+              children: [
+                for (var index = 0; index < connectors.length; index++) ...[
+                  _ConnectorServiceRow(
+                    connector: connectors[index],
+                    connected: connectedServices.contains(connectors[index].id),
+                    connecting: connectingServiceId == connectors[index].id,
+                    enabled: connectingServiceId == null,
+                    onConnect: () => onConnect(connectors[index]),
+                  ),
+                  if (index < connectors.length - 1)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 74,
+                      endIndent: 16,
+                      color: OrbitAppleTokens.separatorFor(context),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ],
       );
 }
 
@@ -2058,11 +2150,6 @@ class _ConnectorServiceRow extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: OrbitAppleTokens.listRowMinHeight),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: OrbitAppleTokens.groupedSurface,
-          borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
-          border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
-        ),
         child: isLargeText
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2160,14 +2247,18 @@ class _ConnectorAction extends StatelessWidget {
       return Semantics(
         label: 'Conectado',
         child: SizedBox(
-          width: OrbitAppleTokens.controlMinSize,
           height: OrbitAppleTokens.controlMinSize,
-          child: Center(
-            child: Icon(
-              Icons.check_circle,
-              color: OrbitAppleTokens.success,
-              size: 24,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.check_circle,
+                color: OrbitAppleTokens.success,
+                size: 20,
+              ),
+              const SizedBox(width: 6),
+              const Text('Conectado', style: OrbitAppleTokens.footnote),
+            ],
           ),
         ),
       );
@@ -2175,7 +2266,7 @@ class _ConnectorAction extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Conectar $connectorName',
-      child: FilledButton(
+      child: TextButton(
         onPressed: enabled ? onConnect : null,
         child: const Text('Conectar'),
       ),
@@ -2195,41 +2286,64 @@ class _ArchivePage extends StatelessWidget {
   final ValueChanged<Conversation> onDelete;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 780),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
-            children: [
-              const _PageIntro(
-                title: 'Conversas arquivadas',
-                description:
-                    'Guarde conversas fora da lista principal e restaure-as quando precisar.',
-              ),
-              if (conversations.isEmpty)
-                const _ArchiveEmptyState()
-              else ...[
-                Semantics(
-                  header: true,
-                  child: const Text(
-                    'Arquivadas',
-                    style: OrbitAppleTokens.sectionHeader,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                for (final conversation in conversations) ...[
-                  _ArchiveConversationRow(
-                    conversation: conversation,
-                    onRestore: () => onRestore(conversation),
-                    onDelete: () => onDelete(conversation),
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateUtils.dateOnly(now);
+    final sevenDaysAgo = today.subtract(const Duration(days: 7));
+    final groups = <String, List<Conversation>>{
+      'Hoje': [],
+      'Últimos 7 dias': [],
+      'Anteriores': [],
+    };
+    for (final conversation in conversations) {
+      final updatedDate = DateUtils.dateOnly(conversation.updatedAt);
+      final title = updatedDate == today
+          ? 'Hoje'
+          : updatedDate.isAfter(sevenDaysAgo)
+              ? 'Últimos 7 dias'
+              : 'Anteriores';
+      groups[title]!.add(conversation);
+    }
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 780),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
+          children: [
+            const _PageIntro(
+              title: 'Conversas arquivadas',
+              description:
+                  'Guarde conversas fora da lista principal e restaure-as quando precisar.',
+            ),
+            if (conversations.isEmpty)
+              const _ArchiveEmptyState()
+            else
+              for (final entry in groups.entries)
+                if (entry.value.isNotEmpty) ...[
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      entry.key,
+                      style: OrbitAppleTokens.sectionHeader,
+                    ),
                   ),
                   const SizedBox(height: 8),
+                  for (final conversation in entry.value) ...[
+                    _ArchiveConversationRow(
+                      conversation: conversation,
+                      onRestore: () => onRestore(conversation),
+                      onDelete: () => onDelete(conversation),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  const SizedBox(height: 12),
                 ],
-              ],
-            ],
-          ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _ArchiveEmptyState extends StatelessWidget {

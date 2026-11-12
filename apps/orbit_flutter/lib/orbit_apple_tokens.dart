@@ -2,32 +2,32 @@ import 'package:flutter/material.dart';
 
 /// Semantic visual tokens for Orbit's Apple-inspired dark appearance.
 ///
-/// Orbit currently ships with a deliberate dark theme. These values keep the
-/// brand blue while providing the label, grouped-surface and control hierarchy
-/// needed across mobile and desktop views.
+/// The neutral palette comes from the supplied reference: near-black #0B0B0B,
+/// layered charcoal surfaces, #D9D9D9 labels and white emphasis. Destructive
+/// red is the intentional semantic exception required for destructive actions.
 abstract final class OrbitAppleTokens {
-  static const accent = Color(0xFF6BA9FF);
-  static const accentPressed = Color(0xFF3E77BE);
+  static const accent = Color(0xFFFFFFFF);
+  static const accentPressed = Color(0xFFD9D9D9);
   static const destructive = Color(0xFFFF6B6B);
-  static const success = Color(0xFF63D297);
+  static const success = Color(0xFFD9D9D9);
 
-  static const pageBackground = Color(0xFF111113);
-  static const sidebarBackground = Color(0xFF1C1C1E);
-  static const groupedSurface = Color(0xFF222225);
-  static const elevatedSurface = Color(0xFF2A2A2E);
-  static const controlSurface = Color(0xFF303036);
+  static const pageBackground = Color(0xFF0B0B0B);
+  static const sidebarBackground = Color(0xFF1A1A1A);
+  static const groupedSurface = Color(0xFF1A1A1A);
+  static const elevatedSurface = Color(0xFF333333);
+  static const controlSurface = Color(0xFF333333);
   static const homeSurface = groupedSurface;
-  static const homeSurfacePressed = Color(0xFF2B3C50);
-  static const homeOutline = Color(0xFF414147);
-  static const sidebarSurface = Color(0xFF27272A);
-  static const sidebarSurfacePressed = Color(0xFF35353B);
-  static const sidebarSelected = Color(0xFF29496E);
-  static const sidebarSelectedBorder = Color(0xFF7CADFF);
-  static const separator = Color(0xFF44444A);
+  static const homeSurfacePressed = Color(0xFF333333);
+  static const homeOutline = Color(0xFF6B6B6B);
+  static const sidebarSurface = Color(0xFF1A1A1A);
+  static const sidebarSurfacePressed = Color(0xFF333333);
+  static const sidebarSelected = Color(0xFF0B0B0B);
+  static const sidebarSelectedBorder = Color(0xFF6B6B6B);
+  static const separator = Color(0xFF6B6B6B);
 
-  static const primaryLabel = Color(0xFFF5F5F7);
-  static const secondaryLabel = Color(0xFFB8BAC0);
-  static const tertiaryLabel = Color(0xFF8E9098);
+  static const primaryLabel = Color(0xFFFFFFFF);
+  static const secondaryLabel = Color(0xFFD9D9D9);
+  static const tertiaryLabel = Color(0xFFD9D9D9);
 
   static const screenMargin = 20.0;
   static const compactScreenMargin = 16.0;
@@ -121,9 +121,7 @@ abstract final class OrbitAppleTokens {
   );
 
   static Color separatorFor(BuildContext context) {
-    return MediaQuery.highContrastOf(context)
-        ? const Color(0xFF767680)
-        : separator;
+    return MediaQuery.highContrastOf(context) ? primaryLabel : separator;
   }
 
   static bool usesLargeText(BuildContext context) {
