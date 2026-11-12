@@ -101,7 +101,7 @@ void main() {
         turns: const [],
       ),
     ]);
-    await tester.pumpWidget(OrbitApp(store: store));
+    await tester.pumpWidget(OrbitApp(key: UniqueKey(), store: store));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Abrir navegação'));
