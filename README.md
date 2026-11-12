@@ -4,7 +4,11 @@ Recriação do Orbit Native em Flutter, com interface adaptável para Android e 
 
 ## Builds pelo GitHub Actions
 
-O Actions instala o Flutter nos runners. Abra **Actions → Flutter CI and builds → último run bem-sucedido → Artifacts** e baixe `orbit-android-apk`. Por enquanto, o workflow publica somente o APK Android; ele também executa análise e testes.
+O Actions instala o Flutter nos runners e compila o APK Android.
+
+- **Releases do GitHub**: Acesse **Releases** no repositório (`https://github.com/celso-abreu/orbit-flutter/releases`) e baixe `orbit-flutter.apk`.
+- **Branch release-apk**: O APK atualizado também fica disponível diretamente no branch `release-apk`.
+- **Artifacts**: Abra **Actions → builds → último run bem-sucedido → Artifacts** e baixe `orbit-android-apk` (quando houver cota de armazenamento de artefatos disponível).
 
 ## Conectores Google
 
