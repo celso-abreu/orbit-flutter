@@ -353,6 +353,14 @@ class _OrbitShellState extends State<OrbitShell> {
       ..selection = TextSelection.collapsed(offset: prompt.length);
   }
 
+  void _showVoiceInputComingSoon() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('A entrada por voz estará disponível em breve.'),
+      ),
+    );
+  }
+
   void _upsertConversation(Conversation updated) {
     final index = _conversations.indexWhere((item) => item.id == updated.id);
     if (index == -1) {
@@ -834,6 +842,8 @@ class _OrbitShellState extends State<OrbitShell> {
                               attachments: _pendingAttachments,
                               isGenerating: _isGenerating,
                               onAttach: _attachFiles,
+                              onVoiceInput: _showVoiceInputComingSoon,
+                              onOpenConnectors: () => _selectPage(_Page.connectors),
                               onRemoveAttachment: (name) => setState(
                                 () => _pendingAttachments.remove(name),
                               ),
@@ -1720,13 +1730,17 @@ class _ConversationView extends StatelessWidget {
       );
 }
 
-class _Composer extends StatelessWidget {
+enum _ComposerAddAction { camera, gallery, files, skills, connectors }
+
+class _Composer extends StatefulWidget {
   const _Composer({
     required this.controller,
     required this.focusNode,
     required this.attachments,
     required this.isGenerating,
     required this.onAttach,
+    required this.onVoiceInput,
+    required this.onOpenConnectors,
     required this.onRemoveAttachment,
     required this.onSend,
     required this.onStop,
@@ -1737,106 +1751,298 @@ class _Composer extends StatelessWidget {
   final List<String> attachments;
   final bool isGenerating;
   final VoidCallback onAttach;
+  final VoidCallback onVoiceInput;
+  final VoidCallback onOpenConnectors;
   final ValueChanged<String> onRemoveAttachment;
   final VoidCallback onSend;
   final VoidCallback onStop;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-            decoration: BoxDecoration(
-              color: OrbitAppleTokens.homeSurface,
-              border: Border.all(color: OrbitAppleTokens.homeOutline),
-              borderRadius: BorderRadius.circular(OrbitAppleTokens.sheetRadius),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (attachments.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final name in attachments)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: InputChip(
-                                label: Text(name, overflow: TextOverflow.ellipsis),
-                                avatar: const Icon(Icons.attach_file, size: 18),
-                                onDeleted: () => onRemoveAttachment(name),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                Semantics(
-                  textField: true,
-                  label: 'Mensagem para o Orbit',
-                  child: TextField(
-                    key: const Key('composer-input'),
-                    controller: controller,
-                    focusNode: focusNode,
-                    enabled: !isGenerating,
-                    minLines: 1,
-                    maxLines: 6,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: OrbitAppleTokens.body.copyWith(height: 1.35),
-                    decoration: InputDecoration(
-                      hintText: 'Escreva uma mensagem…',
-                      filled: false,
-                      hintStyle: OrbitAppleTokens.secondaryBody,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 10,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Adicionar arquivos',
-                      onPressed: isGenerating ? null : onAttach,
-                      icon: const Icon(Icons.add, size: 22),
-                    ),
-                    const Spacer(),
-                    if (isGenerating) ...[
-                      Semantics(
-                        liveRegion: true,
-                        label: 'Gerando resposta',
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text('Gerando', style: OrbitAppleTokens.footnote),
-                      const SizedBox(width: 8),
-                    ],
-                    IconButton.filled(
-                      key: const Key('send-button'),
-                      tooltip: isGenerating ? 'Parar resposta' : 'Enviar mensagem',
-                      onPressed: isGenerating ? onStop : onSend,
-                      icon: Icon(
-                        isGenerating ? Icons.stop : Icons.arrow_upward,
-                        size: 18,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+  State<_Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<_Composer> {
+  void _handleAddAction(_ComposerAddAction action) {
+    switch (action) {
+      case _ComposerAddAction.files:
+        widget.onAttach();
+        return;
+      case _ComposerAddAction.connectors:
+        widget.onOpenConnectors();
+        return;
+      case _ComposerAddAction.camera:
+        _showUnavailable('A captura pela câmera estará disponível em breve.');
+        return;
+      case _ComposerAddAction.gallery:
+        _showUnavailable('A seleção pela galeria estará disponível em breve.');
+        return;
+      case _ComposerAddAction.skills:
+        _showUnavailable('As habilidades estarão disponíveis em breve.');
+        return;
+    }
+  }
+
+  void _showUnavailable(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _buildMessageField({required bool compact}) => Semantics(
+        textField: true,
+        label: 'Mensagem para o Orbit',
+        child: TextField(
+          key: const Key('composer-input'),
+          controller: widget.controller,
+          focusNode: widget.focusNode,
+          enabled: !widget.isGenerating,
+          minLines: 1,
+          maxLines: compact ? 1 : 6,
+          keyboardType: TextInputType.multiline,
+          textCapitalization: TextCapitalization.sentences,
+          style: OrbitAppleTokens.body.copyWith(height: 1.35),
+          decoration: InputDecoration(
+            hintText: compact ? 'Fazer uma pergunta…' : 'Escreva sua mensagem…',
+            filled: false,
+            hintStyle: OrbitAppleTokens.secondaryBody,
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: compact ? 8 : 10,
             ),
           ),
+        ),
+      );
+
+  Widget _buildRoundButton({
+    Key? key,
+    required String tooltip,
+    required Widget icon,
+    required VoidCallback? onPressed,
+    bool emphasized = false,
+  }) =>
+      IconButton(
+        key: key,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          minimumSize: const Size(
+            OrbitAppleTokens.controlMinSize,
+            OrbitAppleTokens.controlMinSize,
+          ),
+          padding: EdgeInsets.zero,
+          backgroundColor: emphasized
+              ? OrbitAppleTokens.accent
+              : OrbitAppleTokens.controlSurface,
+          foregroundColor: emphasized
+              ? OrbitAppleTokens.pageBackground
+              : OrbitAppleTokens.primaryLabel,
+          disabledBackgroundColor: OrbitAppleTokens.controlSurface,
+          disabledForegroundColor: OrbitAppleTokens.tertiaryLabel,
+          shape: const CircleBorder(),
+        ),
+        icon: icon,
+      );
+
+  Widget _buildAddMenu() => PopupMenuButton<_ComposerAddAction>(
+        key: const Key('composer-add-menu'),
+        tooltip: 'Adicionar conteúdo',
+        enabled: !widget.isGenerating,
+        onSelected: _handleAddAction,
+        itemBuilder: (context) => const [
+          PopupMenuItem(
+            value: _ComposerAddAction.camera,
+            child: _ComposerAddMenuItem(
+              icon: Icons.camera_alt_outlined,
+              label: 'Câmera',
+            ),
+          ),
+          PopupMenuItem(
+            value: _ComposerAddAction.gallery,
+            child: _ComposerAddMenuItem(
+              icon: Icons.image_outlined,
+              label: 'Galeria',
+            ),
+          ),
+          PopupMenuItem(
+            value: _ComposerAddAction.files,
+            child: _ComposerAddMenuItem(
+              icon: Icons.insert_drive_file_outlined,
+              label: 'Arquivos',
+            ),
+          ),
+          PopupMenuDivider(),
+          PopupMenuItem(
+            value: _ComposerAddAction.skills,
+            child: _ComposerAddMenuItem(
+              icon: Icons.auto_awesome_mosaic_outlined,
+              label: 'Habilidades',
+            ),
+          ),
+          PopupMenuItem(
+            value: _ComposerAddAction.connectors,
+            child: _ComposerAddMenuItem(
+              icon: Icons.hub_outlined,
+              label: 'Conectores',
+            ),
+          ),
+        ],
+        child: Container(
+          width: OrbitAppleTokens.controlMinSize,
+          height: OrbitAppleTokens.controlMinSize,
+          decoration: const BoxDecoration(
+            color: OrbitAppleTokens.controlSurface,
+            shape: BoxShape.circle,
+          ),
+          child: const ExcludeSemantics(
+            child: Icon(Icons.add, size: 26),
+          ),
+        ),
+      );
+
+  Widget _buildActionRail({required bool compact, required bool canSend}) {
+    final sendAction = widget.isGenerating
+        ? widget.onStop
+        : canSend
+            ? widget.onSend
+            : null;
+    return Row(
+      key: Key(compact ? 'composer-inline-actions' : 'composer-bottom-actions'),
+      children: [
+        _buildAddMenu(),
+        const Spacer(),
+        if (widget.isGenerating) ...[
+          Semantics(
+            liveRegion: true,
+            label: 'Gerando resposta',
+            child: SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+          const SizedBox(width: 12),
+        ],
+        _buildRoundButton(
+          tooltip: 'Entrada por voz em breve',
+          onPressed: widget.isGenerating ? null : widget.onVoiceInput,
+          icon: const Icon(Icons.mic_none_rounded, size: 22),
+        ),
+        const SizedBox(width: 6),
+        _buildRoundButton(
+          key: const Key('send-button'),
+          tooltip: widget.isGenerating ? 'Parar resposta' : 'Enviar mensagem',
+          onPressed: sendAction,
+          emphasized: sendAction != null,
+          icon: Icon(
+            widget.isGenerating ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+            size: 20,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAttachmentChips() => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final name in widget.attachments)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: InputChip(
+                    label: Text(name, overflow: TextOverflow.ellipsis),
+                    avatar: const Icon(Icons.attach_file, size: 18),
+                    onDeleted: () => widget.onRemoveAttachment(name),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _buildCompactComposer({required bool canSend}) => Row(
+        children: [
+          Expanded(child: _buildMessageField(compact: true)),
+          const SizedBox(width: 4),
+          SizedBox(
+            width: 148,
+            child: _buildActionRail(compact: true, canSend: canSend),
+          ),
+        ],
+      );
+
+  Widget _buildExpandedComposer({required bool canSend}) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.attachments.isNotEmpty) _buildAttachmentChips(),
+          _buildMessageField(compact: false),
+          const SizedBox(height: 6),
+          _buildActionRail(compact: false, canSend: canSend),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 920),
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: widget.controller,
+            builder: (context, value, child) {
+              final hasDraft = value.text.trim().isNotEmpty;
+              final isExpanded =
+                  hasDraft || widget.attachments.isNotEmpty || widget.isGenerating;
+              final canSend = hasDraft || widget.attachments.isNotEmpty;
+              final duration = OrbitAppleTokens.motionDuration(
+                context,
+                const Duration(milliseconds: 180),
+              );
+              return Container(
+                key: const Key('composer'),
+                margin: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+                padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF202020),
+                  border: Border.all(color: const Color(0xFF3A3A3A)),
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: AnimatedSize(
+                  duration: duration,
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.bottomCenter,
+                  clipBehavior: Clip.none,
+                  child: isExpanded
+                      ? _buildExpandedComposer(canSend: canSend)
+                      : _buildCompactComposer(canSend: canSend),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+}
+
+class _ComposerAddMenuItem extends StatelessWidget {
+  const _ComposerAddMenuItem({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 44,
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: Icon(
+                icon,
+                size: 22,
+                color: OrbitAppleTokens.secondaryLabel,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Text(label, style: OrbitAppleTokens.body),
+          ],
         ),
       );
 }

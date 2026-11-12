@@ -13,6 +13,7 @@ void main() {
     expect(find.text('O que devemos criar?'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
     await tester.enterText(find.byKey(const Key('composer-input')), 'Revise meu projeto');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send-button')));
     for (var index = 0; index < 60; index++) {
       await tester.pump(const Duration(milliseconds: 25));
@@ -28,6 +29,37 @@ void main() {
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();
     expect(find.text('Recentes'), findsOneWidget);
+  });
+
+  testWidgets('composer compacto move as ações para baixo ao escrever', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('composer-inline-actions')), findsOneWidget);
+    expect(find.byKey(const Key('composer-bottom-actions')), findsNothing);
+    expect(find.byTooltip('Adicionar conteúdo'), findsOneWidget);
+    expect(find.byTooltip('Entrada por voz em breve'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('composer-input')), 'Olá, Orbit');
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('composer-inline-actions')), findsNothing);
+    expect(find.byKey(const Key('composer-bottom-actions')), findsOneWidget);
+    expect(find.byTooltip('Enviar mensagem'), findsOneWidget);
+  });
+
+  testWidgets('menu do compositor oferece fontes de conteúdo', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Adicionar conteúdo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Câmera'), findsOneWidget);
+    expect(find.text('Galeria'), findsOneWidget);
+    expect(find.text('Arquivos'), findsOneWidget);
+    expect(find.text('Habilidades'), findsOneWidget);
+    expect(find.text('Conectores'), findsOneWidget);
   });
 
   testWidgets('usa voltar e oculta novo chat nas páginas secundárias', (tester) async {
@@ -98,6 +130,7 @@ void main() {
       find.byKey(const Key('composer-input')),
       'Planejamento semanal',
     );
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send-button')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('send-button')));
