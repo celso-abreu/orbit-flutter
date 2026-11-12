@@ -13,6 +13,7 @@ void main() {
     expect(find.text('O que devemos criar?'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
     await tester.enterText(find.byKey(const Key('composer-input')), 'Revise meu projeto');
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send-button')));
     for (var index = 0; index < 60; index++) {
       await tester.pump(const Duration(milliseconds: 25));
@@ -129,6 +130,7 @@ void main() {
       find.byKey(const Key('composer-input')),
       'Planejamento semanal',
     );
+    await tester.pump();
     await tester.tap(find.byKey(const Key('send-button')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('send-button')));
