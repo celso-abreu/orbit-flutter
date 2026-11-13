@@ -19,3 +19,8 @@ Thumbs.db
 
 # Build outputs
 *.apk
+
+# Firebase configuration and local signing secrets
+google-services.json
+GoogleService-Info.plist
+key.properties

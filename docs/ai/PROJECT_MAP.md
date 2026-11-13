@@ -25,11 +25,15 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
     ├── THIRD_PARTY_NOTICES.md        créditos dos ícones SVG
     ├── assets/google_2026/           SVGs dos conectores Google
     ├── lib/
-    │   ├── main.dart                 app inteiro: tema, shell, telas, widgets (~100 KB)
+    │   ├── main.dart                 app: tema, autenticação, shell, telas e widgets
     │   ├── orbit_apple_tokens.dart   tokens visuais (cores, tipografia, medidas)
     │   ├── models/conversation.dart  Conversation, ChatTurn e JSON
-    │   └── services/conversation_store.dart  persistência local
+    │   └── services/
+    │       ├── conversation_store.dart  persistência local por UID
+    │       └── orbit_auth_service.dart  Firebase Auth + Google Sign-In
     └── test/
+        ├── auth_gate_test.dart              login, configuração e modo convidado
+        ├── conversation_store_test.dart      isolamento local por UID
         ├── widget_test.dart                  testes de widget da interface
         └── google_connector_icons_test.dart  carregamento dos SVGs
 ```
@@ -42,8 +46,9 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 
 | Área | Símbolos |
 |---|---|
-| Entrada e tema | `main`, `OrbitApp` |
-| Dados dos conectores | `_googleServices`, `_GoogleConnector`, `_googleServerClientId` |
+| Entrada, tema e autenticação | `main`, `OrbitApp`, `_OrbitAuthGate`, `_GoogleSignInScreen`, `_AuthLoadingScreen`, `_AuthMessage`, `_AccountMenu` |
+| Login/registro Firebase | `OrbitAuthService`, `FirebaseOrbitAuthService`, `GoogleSignInClient`, `OrbitAuthUser` em `services/orbit_auth_service.dart` |
+| Dados dos conectores | `_googleServices`, `_GoogleConnector` |
 | Estado e navegação | `OrbitShell`, `_OrbitShellState`, `_Page`, `_NavigationSnapshot` |
 | Barra lateral | `OrbitSidebar`, `_SidebarNavButton`, `_ConversationSidebarRow`, `_SidebarDragArea` |
 | Cabeçalho desktop | `_WorkspaceHeader` |
@@ -61,6 +66,7 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Enviar mensagem, resposta demonstrativa, parar geração | `_OrbitShellState._sendMessage`, `_stopGeneration` |
 | Renomear, arquivar, restaurar, excluir | `_OrbitShellState._renameConversation` e vizinhos |
 | Navegação e botão voltar | `_rememberCurrentScreen`, `_goBackOrHome`, `_handleSystemBack` |
+| Login/registro, sessão e logout | `services/orbit_auth_service.dart`, `_OrbitAuthGate`, `_GoogleSignInScreen` |
 | Adicionar/remover conector Google | `_googleServices`, `_connectGoogleService`, `_disconnectGoogle` |
 | Campo de mensagem e anexos | `_Composer`, `_attachFiles` |
 | Formato salvo no histórico | `models/conversation.dart` (+ chave de versão em `conversation_store.dart`) |
