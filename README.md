@@ -51,3 +51,4 @@ flutter run
 
 - `apps/orbit_flutter/lib/` — app Flutter, modelos e armazenamento local.
 - `.github/workflows/flutter.yml` — análise, testes e geração do APK Android.
+- `AGENTS.md` e `docs/ai/` — instruções e mapa do projeto para agentes de IA (`PROJECT_MAP.md`, `ARCHITECTURE.md`, `DEPENDENCIES.md`).
