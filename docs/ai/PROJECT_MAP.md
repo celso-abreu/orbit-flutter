@@ -1,0 +1,68 @@
+# Mapa do projeto
+
+Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funciona, veja `ARCHITECTURE.md`.
+
+## Estrutura
+
+```
+.
+├── AGENTS.md, CLAUDE.md, GEMINI.md   instruções para agentes
+├── .geminiignore                     exclusões de contexto do Gemini CLI
+├── .claude/settings.json             exclusões de leitura do Claude Code
+├── README.md                         uso, Actions, configuração Google/Firebase
+├── tools/
+│   ├── gen_project_map.py            índice de símbolos Dart com linhas (--stdout, --check)
+│   └── check_docs.py                 valida links, caminhos e símbolos da documentação
+├── .github/
+│   ├── copilot-instructions.md       ponteiro para o Copilot
+│   └── workflows/flutter.yml         CI: verify (format, analyze, test) + APK Android + releases
+├── docs/
+│   ├── ai/                           documentação para agentes (este diretório)
+│   └── apple-design-flutter/         guia de design Apple-like (SKILL.md + references/)
+└── apps/orbit_flutter/
+    ├── pubspec.yaml                  dependências e assets
+    ├── analysis_options.yaml         flutter_lints + avoid_print + prefer_const_*
+    ├── THIRD_PARTY_NOTICES.md        créditos dos ícones SVG
+    ├── assets/google_2026/           SVGs dos conectores Google
+    ├── lib/
+    │   ├── main.dart                 app inteiro: tema, shell, telas, widgets (~100 KB)
+    │   ├── orbit_apple_tokens.dart   tokens visuais (cores, tipografia, medidas)
+    │   ├── models/conversation.dart  Conversation, ChatTurn e JSON
+    │   └── services/conversation_store.dart  persistência local
+    └── test/
+        ├── widget_test.dart                  testes de widget da interface
+        └── google_connector_icons_test.dart  carregamento dos SVGs
+```
+
+Não versionados (gerados no CI ou localmente): `apps/orbit_flutter/android/`, `.ci_scaffold/`, `build/`, `.dart_tool/`.
+
+## Componentes de `lib/main.dart`
+
+Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --stdout`.
+
+| Área | Símbolos |
+|---|---|
+| Entrada e tema | `main`, `OrbitApp` |
+| Dados dos conectores | `_googleServices`, `_GoogleConnector`, `_googleServerClientId` |
+| Estado e navegação | `OrbitShell`, `_OrbitShellState`, `_Page`, `_NavigationSnapshot` |
+| Barra lateral | `OrbitSidebar`, `_SidebarNavButton`, `_ConversationSidebarRow`, `_SidebarDragArea` |
+| Cabeçalho desktop | `_WorkspaceHeader` |
+| Conversa | `_WelcomePanel`, `_ConversationView`, `_Composer`, `_ComposerAddMenuItem` |
+| Conectores | `_ConnectorsPage`, `_ConnectorSection`, `_ConnectorServiceRow`, `_ConnectorAction`, `_ConnectedAccountCard`, `_ServiceIcon`, `_ConnectorFilter` |
+| Arquivadas | `_ArchivePage`, `_ArchiveConversationRow`, `_ArchiveConversationDetails`, `_ArchiveEmptyState` |
+| Comum | `_PageIntro` |
+
+## Onde mexer
+
+| Tarefa | Arquivo / símbolo |
+|---|---|
+| Cor, fonte, raio, tamanho | `orbit_apple_tokens.dart` |
+| Tema global | `OrbitApp.build` em `main.dart` |
+| Enviar mensagem, resposta demonstrativa, parar geração | `_OrbitShellState._sendMessage`, `_stopGeneration` |
+| Renomear, arquivar, restaurar, excluir | `_OrbitShellState._renameConversation` e vizinhos |
+| Navegação e botão voltar | `_rememberCurrentScreen`, `_goBackOrHome`, `_handleSystemBack` |
+| Adicionar/remover conector Google | `_googleServices`, `_connectGoogleService`, `_disconnectGoogle` |
+| Campo de mensagem e anexos | `_Composer`, `_attachFiles` |
+| Formato salvo no histórico | `models/conversation.dart` (+ chave de versão em `conversation_store.dart`) |
+| Build/APK, assinatura, secrets | `.github/workflows/flutter.yml` |
+| Ferramentas de documentação | `tools/` |

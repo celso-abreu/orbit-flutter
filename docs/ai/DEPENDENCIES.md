@@ -1,0 +1,31 @@
+# Dependências
+
+Responsabilidade deste arquivo: inventário e finalidade. Fonte da verdade das versões: `apps/orbit_flutter/pubspec.yaml`.
+
+SDK Dart: `>=3.6.0 <4.0.0`.
+
+## Runtime
+
+| Pacote | Versão | Uso | Onde |
+|---|---|---|---|
+| `file_picker` | ^8.1.7 | Seleção de anexos (guarda só os nomes) | `_attachFiles` em `main.dart` |
+| `flutter_svg` | ^2.0.17 | Ícones SVG dos conectores Google | `_ServiceIcon`; `test/google_connector_icons_test.dart` |
+| `google_sign_in` | ^7.2.0 | Login e autorização OAuth (escopos somente leitura) | `_connectGoogleService`, `_disconnectGoogle` |
+| `shared_preferences` | ^2.5.3 | Histórico local de conversas | `services/conversation_store.dart` |
+
+## Desenvolvimento
+
+| Pacote | Versão | Uso |
+|---|---|---|
+| `flutter_test` | SDK | Testes de widget |
+| `flutter_lints` | ^5.0.0 | Regras base de `analysis_options.yaml` |
+
+## Assets
+
+`assets/google_2026/` (SVGs). Créditos em `apps/orbit_flutter/THIRD_PARTY_NOTICES.md`.
+
+## Notas
+
+- Todos os pacotes de runtime são importados no código; nenhum não utilizado foi encontrado.
+- O CI altera o `compileSdk` do `file_picker` para 36 por `sed` no cache do pub. Atualizar a versão do `file_picker` pode exigir ajustar esse passo em `flutter.yml`.
+- Ao adicionar ou remover uma dependência, atualize este arquivo.

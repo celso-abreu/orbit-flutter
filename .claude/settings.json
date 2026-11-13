@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./apps/orbit_flutter/build/**)",
+      "Read(./apps/orbit_flutter/.dart_tool/**)",
+      "Read(./apps/orbit_flutter/.ci_scaffold/**)",
+      "Read(./**/google-services.json)",
+      "Read(./**/*.keystore)",
+      "Read(./**/key.properties)"
+    ]
+  }
+}

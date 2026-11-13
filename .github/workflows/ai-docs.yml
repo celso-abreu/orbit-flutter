@@ -1,0 +1,22 @@
+name: ai-docs
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate-docs:
+    name: Validate AI documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Check documentation integrity
+        run: python3 tools/check_docs.py
+      - name: Check symbol index is up to date
+        run: python3 tools/gen_project_map.py --check

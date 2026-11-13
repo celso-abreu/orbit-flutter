@@ -1,0 +1,12 @@
+# Exclui do contexto do Gemini CLI o que nao ajuda a entender ou editar o codigo.
+build/
+.dart_tool/
+.ci_scaffold/
+.pub-cache/
+*.apk
+*.aab
+*.keystore
+*.jks
+google-services.json
+key.properties
+apps/orbit_flutter/assets/**/*.svg
