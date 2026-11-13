@@ -14,24 +14,32 @@ As respostas do chat são **demonstrativas** (não há backend de IA).
 
 ## Onde ler primeiro
 
-| Preciso de... | Leia |
+| Preciso de... | Leia / rode |
 |---|---|
 | Localizar arquivos e módulos | `docs/ai/PROJECT_MAP.md` |
+| Achar um símbolo com número de linha | `python3 tools/gen_project_map.py --stdout \| grep <nome>` |
 | Entender fluxo, estado e decisões | `docs/ai/ARCHITECTURE.md` |
 | Saber para que serve cada dependência | `docs/ai/DEPENDENCIES.md` |
 | Regras visuais (UI Apple-like) | `docs/apple-design-flutter/SKILL.md` (só ao mexer em UI) |
 
-`apps/orbit_flutter/lib/main.dart` tem ~100 KB. **Não leia o arquivo inteiro.** Use o mapa para achar o widget e leia apenas o trecho necessário.
+`apps/orbit_flutter/lib/main.dart` tem ~100 KB. **Não leia o arquivo inteiro.** Ache o símbolo com o comando acima e leia só o intervalo de linhas necessário.
 
 ## Comandos
 
-Todos a partir de `apps/orbit_flutter/`:
+Do app, a partir de `apps/orbit_flutter/`:
 
 ```sh
 flutter pub get
 flutter analyze --no-fatal-infos   # mesmo comando do CI
 flutter test
 dart format lib test
+```
+
+Da raiz do repositório (Python 3, sem dependências):
+
+```sh
+python3 tools/gen_project_map.py --stdout   # índice de símbolos com linhas
+python3 tools/check_docs.py                 # valida links, caminhos e símbolos da documentação
 ```
 
 - O diretório `android/` **não é versionado**: o CI gera o runner com `flutter create`. Para rodar localmente, veja a seção "Desenvolvimento local" do `README.md`.
@@ -41,13 +49,15 @@ dart format lib test
 ## Protocolo de trabalho
 
 1. Identifique o objetivo da tarefa.
-2. Localize apenas os módulos envolvidos (`PROJECT_MAP.md`).
+2. Localize apenas os módulos envolvidos (`PROJECT_MAP.md` e índice de símbolos).
 3. Consulte as instruções relevantes (tabela acima).
 4. Analise dependências e impactos antes de editar.
 5. Faça a alteração mínima necessária. Não reescreva arquivos ou módulos inteiros.
 6. Valide: `flutter analyze` e os testes pertinentes.
 7. Registre mudanças arquiteturais relevantes em `docs/ai/ARCHITECTURE.md` (seção "Registro de decisões").
-8. Atualize a documentação afetada (mapa, dependências).
+8. Atualize a documentação afetada e rode `python3 tools/check_docs.py`.
+
+Para focar no que mudou recentemente, use `git diff --stat` e `git log --oneline -n 10` em vez de reler o projeto.
 
 ## Convenções do código
 
@@ -70,4 +80,4 @@ dart format lib test
 - Não altere `.github/workflows/flutter.yml` sem necessidade: ele contém lógica de assinatura e de patch de `compileSdk` sensível.
 - Não apague arquivos sem verificar o uso (`grep` no repositório).
 - Não mude comportamento ou identidade visual em tarefas de documentação ou organização.
-- Ignore ao analisar: `build/`, `.dart_tool/`, `.ci_scaffold/`, `assets/google_2026/*.svg`.
+- Contexto excluído da análise: `build/`, `.dart_tool/`, `.ci_scaffold/`, `assets/google_2026/*.svg` (ver `.geminiignore` e `.claude/settings.json`).
