@@ -7,7 +7,12 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
 ```
 .
 ├── AGENTS.md, CLAUDE.md, GEMINI.md   instruções para agentes
+├── .geminiignore                     exclusões de contexto do Gemini CLI
+├── .claude/settings.json             exclusões de leitura do Claude Code
 ├── README.md                         uso, Actions, configuração Google/Firebase
+├── tools/
+│   ├── gen_project_map.py            índice de símbolos Dart com linhas (--stdout, --check)
+│   └── check_docs.py                 valida links, caminhos e símbolos da documentação
 ├── .github/
 │   ├── copilot-instructions.md       ponteiro para o Copilot
 │   └── workflows/flutter.yml         CI: verify (format, analyze, test) + APK Android + releases
@@ -32,6 +37,8 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
 Não versionados (gerados no CI ou localmente): `apps/orbit_flutter/android/`, `.ci_scaffold/`, `build/`, `.dart_tool/`.
 
 ## Componentes de `lib/main.dart`
+
+Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --stdout`.
 
 | Área | Símbolos |
 |---|---|
@@ -58,3 +65,4 @@ Não versionados (gerados no CI ou localmente): `apps/orbit_flutter/android/`, `
 | Campo de mensagem e anexos | `_Composer`, `_attachFiles` |
 | Formato salvo no histórico | `models/conversation.dart` (+ chave de versão em `conversation_store.dart`) |
 | Build/APK, assinatura, secrets | `.github/workflows/flutter.yml` |
+| Ferramentas de documentação | `tools/` |
