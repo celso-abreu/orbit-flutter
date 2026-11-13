@@ -10,7 +10,13 @@ abstract interface class ConversationStore {
 }
 
 class SharedPreferencesConversationStore implements ConversationStore {
-  static const _storageKey = 'orbit.conversation-history.v1';
+  SharedPreferencesConversationStore({String? userId})
+      : _storageKey = userId == null
+            ? _baseStorageKey
+            : '$_baseStorageKey.user.$userId';
+
+  static const _baseStorageKey = 'orbit.conversation-history.v1';
+  final String _storageKey;
 
   @override
   Future<List<Conversation>> load() async {

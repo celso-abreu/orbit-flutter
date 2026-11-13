@@ -70,7 +70,7 @@ Para focar no que mudou recentemente, use `git diff --stat` e `git log --oneline
 
 ## Segurança e segredos
 
-- Nunca versionar `google-services.json`, keystores, senhas ou tokens. Eles vêm de GitHub Secrets (`GOOGLE_SERVICES_JSON_BASE64`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`).
+- Nunca versionar `google-services.json`, `GoogleService-Info.plist`, `key.properties`, keystores, senhas ou tokens. Eles vêm de GitHub Secrets (`GOOGLE_SERVICES_JSON_BASE64`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`).
 - Escopos Google são somente leitura. Não adicione escopos de escrita.
 - Tokens de autorização não podem ir para o histórico local nem para as respostas.
 

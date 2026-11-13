@@ -28,12 +28,16 @@ AGENTS_MAX_LINES = 150
 # Caminhos que nao sao versionados (gerados no CI ou localmente).
 UNTRACKED = ("android", ".ci_scaffold", "build", ".dart_tool", "ios", "macos", "windows", "linux")
 # Arquivos citados na documentacao que, por seguranca, nunca ficam no repositorio.
-NEVER_VERSIONED = {"google-services.json", "key.properties"}
+NEVER_VERSIONED = {
+    "google-services.json",
+    "GoogleService-Info.plist",
+    "key.properties",
+}
 SKIP_DIRS = {".git", "build", ".dart_tool", ".ci_scaffold"}
 # Bases para resolver caminhos curtos usados nos documentos.
 BASES = [ROOT, APP, LIB, ROOT / "docs" / "ai"]
 PATH_RE = re.compile(r"^[\w.\-/]+$")
-PATH_EXT = (".md", ".dart", ".yaml", ".yml", ".py", ".json", ".svg", ".txt")
+PATH_EXT = (".md", ".dart", ".yaml", ".yml", ".py", ".json", ".plist", ".svg", ".txt")
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 TICK_RE = re.compile(r"`([^`\n]+)`")
 

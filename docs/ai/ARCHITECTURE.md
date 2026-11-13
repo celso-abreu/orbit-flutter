@@ -8,7 +8,9 @@ App Flutter de camada única, sem pacote de gerenciamento de estado. A interface
 
 ```
 OrbitApp (tema escuro Material 3 + OrbitAppleTokens)
-  └── OrbitShell / _OrbitShellState   (estado, navegação, ações)
+  └── _OrbitAuthGate                  (sessão Firebase e modo convidado em desenvolvimento)
+        ├── _GoogleSignInScreen        (login/registro)
+        └── OrbitShell / _OrbitShellState   (estado, navegação, ações)
         ├── OrbitSidebar               (conversas, páginas)
         ├── _Page.home        → _WelcomePanel | _ConversationView + _Composer
         ├── _Page.connectors  → _ConnectorsPage
@@ -19,8 +21,9 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 
 ## Estado
 
-- Todo o estado de tela fica em `_OrbitShellState` com `setState`: lista de conversas, página atual, conversa selecionada, anexos pendentes, estado de geração, conta Google e conectores autorizados.
-- `OrbitApp` recebe um `ConversationStore` por injeção. Isso permite trocar a persistência em testes.
+- O estado do shell fica em `_OrbitShellState` com `setState`: lista de conversas, página atual, conversa selecionada, anexos pendentes, estado de geração, identidade Firebase e conectores autorizados.
+- `_OrbitAuthGate` observa `authStateChanges`; em debug/profile permite continuar como convidado. Em release não há bypass.
+- `OrbitApp` recebe `ConversationStore` e `OrbitAuthService` por injeção. Isso permite testar a interface sem Firebase e trocar a persistência.
 
 ## Navegação
 
@@ -31,7 +34,7 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 ## Conversas e persistência
 
 - Modelos: `Conversation` e `ChatTurn` (imutáveis, `copyWith`, `toJson`/`fromJson` com validação).
-- Persistência: `SharedPreferencesConversationStore` grava a lista inteira como JSON na chave `orbit.conversation-history.v1`. Ao carregar, lê no máximo 100 conversas.
+- Persistência: `SharedPreferencesConversationStore` grava a lista inteira como JSON local, lendo no máximo 100 conversas. Convidados mantêm a chave legada `orbit.conversation-history.v1`; contas autenticadas usam uma chave com o UID, isolando o histórico por conta. Não há sincronização em nuvem nem migração automática do histórico legado.
 - Chat anônimo: conversas com id iniciado em `anon-` ficam só em memória e são filtradas antes de salvar e nas listas.
 - Mudar o formato do JSON exige nova chave de versão ou migração, para não quebrar históricos existentes.
 
@@ -39,10 +42,18 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 
 `_sendMessage` cria o turno, salva o histórico e simula uma resposta palavra por palavra. `_generationToken` cancela a geração em andamento (parar ou nova geração). Não há chamada de rede nem integração de IA.
 
+## Login Google
+
+- `createOrbitAuthService` inicializa Firebase; `FirebaseOrbitAuthService` troca o ID token Google por uma credencial Firebase (`signInWithCredential`). O Firebase persiste a sessão e cria o usuário no primeiro login; não existe uma tela de registro separada.
+- `GoogleSignInClient.authenticate()` obtém a identidade sem pedir escopos de Gmail/Drive. Esses escopos continuam exclusivos dos conectores.
+- `_OrbitAuthGate` exige sessão em release; debug/profile oferecem o caminho de convidado. A falha de configuração não abre acesso em release.
+- O login Google é suportado no Android, iOS e macOS. Sem configuração nativa Firebase, a tela informa o problema; Windows/Linux não podem autenticar nesta implementação.
+- Sair encerra a sessão Firebase e a sessão do plugin Google. O histórico continua local e é separado pelo UID, sem sincronização.
+
 ## Conectores Google
 
 - Lista fixa em `_googleServices`, cada item com `scopes` somente leitura.
-- Fluxo: `GoogleSignIn.instance.initialize` → `authenticate` → `authorizeScopes`. Cada serviço é autorizado separadamente; a conta é reutilizada.
+- Fluxo: `GoogleSignInClient` inicializa o plugin uma vez, reutiliza a conta autenticada e chama `authorizeScopes` por serviço. Cada autorização é separada e somente leitura.
 - Disponível em Android, iOS e macOS. No Android exige `GOOGLE_SERVER_CLIENT_ID` (via `--dart-define`), extraído pelo CI do `google-services.json` (client OAuth Web, `client_type: 3`).
 - A autorização ainda não alimenta o chat.
 
@@ -67,3 +78,4 @@ Padrões repetidos nos widgets: `Semantics` com rótulos, `ExcludeSemantics` em 
 Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão, motivo).
 
 - 2026-11: documentação para agentes criada em `docs/ai/`; `AGENTS.md` é a fonte única de instruções.
+- 2026-11: login/registro com Firebase Authentication e Google; login obrigatório em release e modo convidado só em desenvolvimento, mantendo o histórico local separado por UID.

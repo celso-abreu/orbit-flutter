@@ -42,7 +42,7 @@ jobs:
           cache: true
       - name: Generate Android runner
         run: |
-          flutter create --no-pub --project-name orbit_flutter --org com.celsoabreu --platforms android .ci_scaffold
+          flutter create --no-pub --project-name orbit_flutter --org com.orbitapp --platforms android .ci_scaffold
           cp -R .ci_scaffold/android ./android
       - name: Set Android compile SDK
         run: |
