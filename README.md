@@ -20,7 +20,7 @@ A tela **Conectores** mantém autorizações Google separadas, somente de leitur
 
 Para habilitar o login Google no APK:
 
-1. Crie um projeto no Firebase, adicione um app Android com o ID `com.celsoabreu.orbit_flutter` e habilite **Google** em **Authentication → Sign-in method**.
+1. Crie um projeto no Firebase, adicione um app Android com o ID `com.orbitapp.orbit_flutter` e habilite **Google** em **Authentication → Sign-in method**.
 2. Registre no Firebase a impressão digital SHA-1 do certificado que assina o APK e baixe o `google-services.json` correspondente. No repositório, configure o secret `GOOGLE_SERVICES_JSON_BASE64` com o conteúdo do arquivo codificado em Base64. Ele precisa conter um OAuth client Web (`client_type: 3`); o workflow extrai esse ID e o passa ao plugin.
 3. Ative no Google Cloud as APIs dos serviços que pretende conectar e configure a tela de consentimento OAuth. Enquanto o app estiver em testes, adicione sua conta como usuária de teste. O Google pode exigir verificação antes de liberar escopos sensíveis.
 4. Para manter a mesma assinatura entre builds, configure também `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD` e `ANDROID_KEY_ALIAS`. Sem esses secrets, o runner usa uma chave de depuração temporária e o login Google não funcionará de forma estável no APK.
@@ -46,7 +46,7 @@ Com Flutter instalado, gere os runners nativos uma vez e inicie o app:
 
 ```sh
 cd apps/orbit_flutter
-flutter create --no-pub --project-name orbit_flutter --org com.celsoabreu --platforms android,ios,windows,macos,linux .
+flutter create --no-pub --project-name orbit_flutter --org com.orbitapp --platforms android,ios,windows,macos,linux .
 flutter pub get
 flutter test
 flutter run
