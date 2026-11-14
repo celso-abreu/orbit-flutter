@@ -84,11 +84,24 @@ Conversation _sampleConversation() {
   );
 }
 
+/// Toca no texto; se não existir, falha listando os textos na tela.
+Future<void> _tapText(WidgetTester tester, String text) async {
+  final finder = find.text(text);
+  if (finder.evaluate().isEmpty) {
+    final visible = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '')
+        .join(' | ');
+    throw TestFailure('"$text" não encontrado. Na tela: $visible');
+  }
+  await tester.tap(finder.last);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _openSample(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Abrir navegação'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Revisão do projeto').last);
-  await tester.pumpAndSettle();
+  await _tapText(tester, 'Revisão do projeto');
 }
 
 Future<void> _finishGeneration(WidgetTester tester) async {
@@ -196,8 +209,7 @@ void main() {
     _device(tester, _desktop, dpr: 1.5, top: 0, bottom: 0);
     await tester.pumpWidget(_app(_MemoryStore([_sampleConversation()])));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Revisão do projeto').first);
-    await tester.pumpAndSettle();
+    await _tapText(tester, 'Revisão do projeto');
     await _shot(tester, '08_conversa_desktop');
   });
 

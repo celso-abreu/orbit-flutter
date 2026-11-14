@@ -39,7 +39,7 @@ jobs:
           else
             grep -E '\[E\]$' /tmp/s.txt | sed 's#.*/test/#test/#' | sort -u \
               | while IFS= read -r l; do echo "::warning title=failed::$l"; done
-            grep -E 'overflowed by|screenshots_test.dart:[0-9]+|file:///.*lib/|Error:|Expected:|Which:' /tmp/s.txt \
+            grep -E 'overflowed by|screenshots_test.dart:[0-9]+|file:///.*lib/|Error:|Expected:|Which:|TestFailure|não encontrado' /tmp/s.txt \
               | sed 's#file:///home/runner/work/orbit-flutter/orbit-flutter/apps/orbit_flutter/##' \
               | awk '!seen[$0]++' | head -40 \
               | while IFS= read -r l; do echo "::warning title=shot::$l"; done
@@ -48,11 +48,12 @@ jobs:
             exit 1
           fi
       - name: Publica no branch
+        if: always()
         working-directory: .
         run: |
           dest=docs/design/screenshots/etapa6
           mkdir -p "$dest"
-          cp apps/orbit_flutter/test/screenshots/goldens/*.png "$dest/"
+          cp apps/orbit_flutter/test/screenshots/goldens/*.png "$dest/" || exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add "$dest"
