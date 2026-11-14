@@ -54,6 +54,12 @@ A barra e o rail pintam por baixo da barra de status. Só o conteúdo recua.
   - com movimento reduzido, o indicador fica parado e a árvore assenta;
   - no app inteiro, a resposta aparece completa aos 200 ms (sem revelação palavra por palavra), sem indicador, e nada continua animando depois de 1 s.
 
+### Bug real encontrado pelo teste de "Reduzir movimento"
+
+Com movimento reduzido, `OrbitMotion.of` zera as durações. Com `Duration.zero`, o `AnimatedSize` do Flutter dispara a asserção "RenderAnimatedSize was mutated in its own performLayout" no composer, ao enviar uma mensagem. Quem usa "Remover animações" no Android caía nesse caminho.
+
+Correção: `OrbitAnimatedSize` (`lib/ui/components/`). Com duração zero, ele mostra o filho direto, no tamanho final. Agora é usado no composer e no aviso anônimo. O teste do app inteiro cobre o caso.
+
 ### Ajustes feitos depois de ver as capturas
 
 1. **"Conectar" em âmbar ×8 → botão tonal neutro.**

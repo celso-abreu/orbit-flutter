@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/orbit_theme.dart';
 import 'orbit_dashed.dart';
+import 'orbit_animated_size.dart';
 
 enum _AddAction { files, connectors }
 
@@ -277,7 +278,7 @@ class _OrbitComposerState extends State<OrbitComposer> {
                     radius: OrbitRadius.xl - OrbitSpace.xs / 2,
                   )
                 : null,
-            child: AnimatedSize(
+            child: OrbitAnimatedSize(
               duration: base,
               curve: OrbitMotion.emphasized,
               alignment: Alignment.bottomCenter,

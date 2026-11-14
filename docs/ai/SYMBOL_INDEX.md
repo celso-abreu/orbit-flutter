@@ -5,63 +5,63 @@ Gerado por `tools/gen_project_map.py`. **Nao edite a mao.** Atualize com:
 
 Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo inteiro.
 
-## `apps/orbit_flutter/lib/main.dart` (1486 linhas, 48.8 KB)
+## `apps/orbit_flutter/lib/main.dart` (1487 linhas, 48.9 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `main` | func | 32-43 |
-| `OrbitApp` | class | 45-73 |
-| `_OrbitAuthGate` | class | 75-88 |
-| `_OrbitAuthGateState` | class | 90-135 |
-|   `._storeForUser` | method | 100 |
-|   `._workspace` | method | 104 |
-| `_AuthLoadingScreen` | class | 137-150 |
-| `_GoogleSignInScreen` | class | 152-165 |
-| `_GoogleSignInScreenState` | class | 167-305 |
-|   `._signIn` | method | 171 |
-|   `._loginErrorMessage` | method | 190 |
-| `_AuthMessage` | class | 307-334 |
-| `_NavigationSnapshot` | class | 337-345 |
-| `OrbitShell` | class | 347-363 |
-| `_OrbitShellState` | class | 365-1338 |
-|   `._loadConversations` | method | 399 |
-|   `._saveHistory` | method | 412 |
-|   `._rememberCurrentScreen` | method | 435 |
-|   `._newChat` | method | 447 |
-|   `._selectConversation` | method | 459 |
-|   `._selectPage` | method | 469 |
-|   `._goBackOrHome` | method | 476 |
-|   `._handleSystemBack` | method | 491 |
-|   `._applyStarter` | method | 512 |
-|   `._toggleAnonymous` | method | 520 |
-|   `._upsertConversation` | method | 523 |
-|   `._sendMessage` | method | 534 |
-|   `._replaceTurnResponse` | method | 613 |
-|   `._stopGeneration` | method | 625 |
-|   `._showGoogleUnavailable` | method | 635 |
-|   `._connectGoogleService` | method | 646 |
-|   `._disconnectGoogle` | method | 696 |
-|   `._signInToOrbit` | method | 731 |
-|   `._signOutOfOrbit` | method | 748 |
-|   `._renameConversation` | method | 767 |
-|   `._uniqueTitle` | method | 804 |
-|   `._archiveConversation` | method | 818 |
-|   `._restoreConversation` | method | 836 |
-|   `._restoreAndOpen` | method | 850 |
-|   `._setArchived` | method | 858 |
-|   `._showUndoableSnackBar` | method | 867 |
-|   `._deleteConversation` | method | 883 |
-|   `._handleConversationAction` | method | 918 |
-|   `._loadingView` | method | 935 |
-|   `._errorView` | method | 941 |
-|   `._conversationActions` | method | 985 |
-|   `._buildContent` | method | 1275 |
-|   `._attachFiles` | method | 1308 |
-| `_WorkspaceHeader` | class | 1339-1429 |
-| `_SidebarDragArea` | class | 1431-1442 |
-| `_SidebarDragAreaState` | class | 1444-1486 |
-|   `._openIfNeeded` | method | 1450 |
-|   `._resetDrag` | method | 1456 |
+| `main` | func | 33-44 |
+| `OrbitApp` | class | 46-74 |
+| `_OrbitAuthGate` | class | 76-89 |
+| `_OrbitAuthGateState` | class | 91-136 |
+|   `._storeForUser` | method | 101 |
+|   `._workspace` | method | 105 |
+| `_AuthLoadingScreen` | class | 138-151 |
+| `_GoogleSignInScreen` | class | 153-166 |
+| `_GoogleSignInScreenState` | class | 168-306 |
+|   `._signIn` | method | 172 |
+|   `._loginErrorMessage` | method | 191 |
+| `_AuthMessage` | class | 308-335 |
+| `_NavigationSnapshot` | class | 338-346 |
+| `OrbitShell` | class | 348-364 |
+| `_OrbitShellState` | class | 366-1339 |
+|   `._loadConversations` | method | 400 |
+|   `._saveHistory` | method | 413 |
+|   `._rememberCurrentScreen` | method | 436 |
+|   `._newChat` | method | 448 |
+|   `._selectConversation` | method | 460 |
+|   `._selectPage` | method | 470 |
+|   `._goBackOrHome` | method | 477 |
+|   `._handleSystemBack` | method | 492 |
+|   `._applyStarter` | method | 513 |
+|   `._toggleAnonymous` | method | 521 |
+|   `._upsertConversation` | method | 524 |
+|   `._sendMessage` | method | 535 |
+|   `._replaceTurnResponse` | method | 614 |
+|   `._stopGeneration` | method | 626 |
+|   `._showGoogleUnavailable` | method | 636 |
+|   `._connectGoogleService` | method | 647 |
+|   `._disconnectGoogle` | method | 697 |
+|   `._signInToOrbit` | method | 732 |
+|   `._signOutOfOrbit` | method | 749 |
+|   `._renameConversation` | method | 768 |
+|   `._uniqueTitle` | method | 805 |
+|   `._archiveConversation` | method | 819 |
+|   `._restoreConversation` | method | 837 |
+|   `._restoreAndOpen` | method | 851 |
+|   `._setArchived` | method | 859 |
+|   `._showUndoableSnackBar` | method | 868 |
+|   `._deleteConversation` | method | 884 |
+|   `._handleConversationAction` | method | 919 |
+|   `._loadingView` | method | 936 |
+|   `._errorView` | method | 942 |
+|   `._conversationActions` | method | 986 |
+|   `._buildContent` | method | 1276 |
+|   `._attachFiles` | method | 1309 |
+| `_WorkspaceHeader` | class | 1340-1430 |
+| `_SidebarDragArea` | class | 1432-1443 |
+| `_SidebarDragAreaState` | class | 1445-1487 |
+|   `._openIfNeeded` | method | 1451 |
+|   `._resetDrag` | method | 1457 |
 
 ## `apps/orbit_flutter/lib/models/conversation.dart` (117 linhas, 3.4 KB)
 
@@ -114,25 +114,31 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `_AccountAction` | enum | 5-8 |
 | `OrbitAccountMenu` | class | 9-111 |
 
-## `apps/orbit_flutter/lib/ui/components/orbit_composer.dart` (400 linhas, 12.4 KB)
+## `apps/orbit_flutter/lib/ui/components/orbit_animated_size.dart` (38 linhas, 1.1 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `_AddAction` | enum | 6-15 |
-| `OrbitComposer` | class | 16-44 |
-| `_OrbitComposerState` | class | 46-293 |
-|   `._handleFocus` | method | 71 |
-|   `._handleAddAction` | method | 73 |
-|   `._buildField` | method | 82 |
-|   `._buildAddMenu` | method | 118 |
-|   `._buildSendButton` | method | 142 |
-|   `._buildAttachments` | method | 152 |
-|   `._buildCompact` | method | 188 |
-|   `._buildExpanded` | method | 207 |
-| `_AddMenuItem` | class | 295-323 |
-| `OrbitSendButton` | class | 324-336 |
-| `_OrbitSendButtonState` | class | 338-400 |
-|   `._setPressed` | method | 341 |
+| `OrbitAnimatedSize` | class | 12-38 |
+
+## `apps/orbit_flutter/lib/ui/components/orbit_composer.dart` (401 linhas, 12.4 KB)
+
+| Simbolo | Tipo | Linhas |
+|---|---|---|
+| `_AddAction` | enum | 7-16 |
+| `OrbitComposer` | class | 17-45 |
+| `_OrbitComposerState` | class | 47-294 |
+|   `._handleFocus` | method | 72 |
+|   `._handleAddAction` | method | 74 |
+|   `._buildField` | method | 83 |
+|   `._buildAddMenu` | method | 119 |
+|   `._buildSendButton` | method | 143 |
+|   `._buildAttachments` | method | 153 |
+|   `._buildCompact` | method | 189 |
+|   `._buildExpanded` | method | 208 |
+| `_AddMenuItem` | class | 296-324 |
+| `OrbitSendButton` | class | 325-337 |
+| `_OrbitSendButtonState` | class | 339-401 |
+|   `._setPressed` | method | 342 |
 
 ## `apps/orbit_flutter/lib/ui/components/orbit_dashed.dart` (58 linhas, 1.6 KB)
 

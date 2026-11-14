@@ -12,6 +12,7 @@ import 'orbit_apple_tokens.dart';
 import 'services/conversation_store.dart';
 import 'services/orbit_auth_service.dart';
 import 'ui/components/orbit_account_menu.dart';
+import 'ui/components/orbit_animated_size.dart';
 import 'ui/components/orbit_composer.dart';
 import 'ui/components/orbit_mark.dart';
 import 'ui/components/orbit_starter_list.dart';
@@ -1096,7 +1097,7 @@ class _OrbitShellState extends State<OrbitShell> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    AnimatedSize(
+                    OrbitAnimatedSize(
                       duration: OrbitMotion.of(context, OrbitMotion.base),
                       curve: OrbitMotion.emphasized,
                       child: anonymousContext
