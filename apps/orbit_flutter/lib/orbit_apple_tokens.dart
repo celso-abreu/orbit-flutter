@@ -1,33 +1,37 @@
 import 'package:flutter/material.dart';
 
-/// Semantic visual tokens for Orbit's Apple-inspired dark appearance.
+/// **Legado.** Ponte temporária para as telas que ainda não migraram para
+/// `lib/ui/` (barra lateral, conectores, arquivadas, login).
 ///
-/// The neutral palette comes from the supplied reference: near-black #0B0B0B,
-/// layered charcoal surfaces, #D9D9D9 labels and white emphasis. Destructive
-/// red is the intentional semantic exception required for destructive actions.
+/// Os valores agora apontam para a paleta "Órbita Privada" (`OrbitColors.dark`)
+/// para que essas telas não destoem do Início/Conversa enquanto são
+/// redesenhadas uma a uma. Código novo deve usar `OrbitColors`, `OrbitType`
+/// e `OrbitSpace`; esta classe será removida ao fim da migração.
 abstract final class OrbitAppleTokens {
-  static const accent = Color(0xFFFFFFFF);
-  static const accentPressed = Color(0xFFD9D9D9);
-  static const destructive = Color(0xFFFF6B6B);
-  static const success = Color(0xFFD9D9D9);
+  // Ênfase neutra (não âmbar): o âmbar só entra nas telas já revisadas.
+  static const accent = Color(0xFFF2F0ED);
+  static const accentPressed = Color(0xFFBAB7B3);
+  static const destructive = Color(0xFFF47B74);
+  static const success = Color(0xFFBAB7B3);
 
-  static const pageBackground = Color(0xFF0B0B0B);
-  static const sidebarBackground = Color(0xFF1A1A1A);
-  static const groupedSurface = Color(0xFF1A1A1A);
-  static const elevatedSurface = Color(0xFF333333);
-  static const controlSurface = Color(0xFF333333);
+  static const pageBackground = Color(0xFF100E0C);
+  static const sidebarBackground = Color(0xFF191714);
+  static const groupedSurface = Color(0xFF191714);
+  static const elevatedSurface = Color(0xFF22201D);
+  static const controlSurface = Color(0xFF2C2A27);
   static const homeSurface = groupedSurface;
-  static const homeSurfacePressed = Color(0xFF333333);
-  static const homeOutline = Color(0xFF6B6B6B);
-  static const sidebarSurface = Color(0xFF1A1A1A);
-  static const sidebarSurfacePressed = Color(0xFF333333);
-  static const sidebarSelected = Color(0xFF0B0B0B);
-  static const sidebarSelectedBorder = Color(0xFF6B6B6B);
-  static const separator = Color(0xFF6B6B6B);
+  static const homeSurfacePressed = Color(0xFF2C2A27);
+  static const homeOutline = Color(0xFF716E6B);
+  static const sidebarSurface = Color(0xFF191714);
+  static const sidebarSurfacePressed = Color(0xFF2C2A27);
+  static const sidebarSelected = Color(0xFF100E0C);
+  static const sidebarSelectedBorder = Color(0xFF716E6B);
+  // Linha decorativa: separação por tom, não por borda forte.
+  static const separator = Color(0xFF32302D);
 
-  static const primaryLabel = Color(0xFFFFFFFF);
-  static const secondaryLabel = Color(0xFFD9D9D9);
-  static const tertiaryLabel = Color(0xFFD9D9D9);
+  static const primaryLabel = Color(0xFFF2F0ED);
+  static const secondaryLabel = Color(0xFFBAB7B3);
+  static const tertiaryLabel = Color(0xFF95928E);
 
   static const screenMargin = 20.0;
   static const compactScreenMargin = 16.0;

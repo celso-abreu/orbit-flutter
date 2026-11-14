@@ -67,7 +67,7 @@ Para focar no que mudou recentemente, use `git diff --stat` e `git log --oneline
 - Nenhuma cor, tamanho de fonte, raio, espaçamento ou duração solta em widget: use os tokens do tema. `OrbitAppleTokens` (`lib/orbit_apple_tokens.dart`) é **legado** e só vale para as telas ainda não migradas.
 - A Apple HIG e o Material 3 são régua de qualidade (alvos de toque ≥ 48 dp, contraste, texto escalável), não a identidade visual. Plataforma principal: Android; apenas tema escuro por enquanto, com tokens preparados para tema claro.
 - Modelos em `lib/models/`, persistência em `lib/services/`.
-- Acessibilidade é parte do contrato: mantenha `Semantics`, `OrbitAppleTokens.usesLargeText` e `OrbitAppleTokens.motionDuration` ao alterar widgets.
+- Acessibilidade é parte do contrato: mantenha `Semantics`, `OrbitAppleTokens.usesLargeText` e a redução de movimento (`OrbitMotion.of`/`OrbitMotion.reduced` no código novo, `OrbitAppleTokens.motionDuration` no legado) ao alterar widgets.
 - Não renomeie as `Key(...)` usadas pelos testes (ex.: `composer-input`, `send-button`, `anonymous-chat-button`, `composer-add-menu`, `connectors-search-field`).
 - Sem `print` (regra `avoid_print`); prefira `const` onde possível.
 

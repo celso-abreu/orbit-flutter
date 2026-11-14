@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+
+import '../../components/orbit_mark.dart';
+import '../../components/orbit_starter_list.dart';
+import '../../components/orbit_status.dart';
+import '../../theme/orbit_theme.dart';
+
+/// Pontos de partida padrão do início. Só preenchem o composer.
+const orbitDefaultStarters = <OrbitStarter>[
+  OrbitStarter(
+    label: 'Resumir um texto longo',
+    prompt: 'Resuma o texto a seguir em tópicos curtos: ',
+  ),
+  OrbitStarter(
+    label: 'Planejar minha semana',
+    prompt: 'Ajude-me a planejar minha semana. Minhas prioridades são: ',
+  ),
+  OrbitStarter(
+    label: 'Explicar um conceito',
+    prompt: 'Explique de forma simples, com um exemplo, o conceito de ',
+  ),
+];
+
+/// Estado vazio do Início.
+///
+/// Composição alinhada à esquerda e ancorada embaixo, perto do polegar e do
+/// composer. Mostra onde a conversa fica (leitura de estado com dados reais)
+/// e, fora do modo anônimo, os pontos de partida.
+class OrbitWelcome extends StatelessWidget {
+  const OrbitWelcome({
+    super.key,
+    required this.anonymous,
+    required this.connectedServices,
+    required this.onStarter,
+    this.starters = orbitDefaultStarters,
+  });
+
+  final bool anonymous;
+  final int connectedServices;
+  final ValueChanged<OrbitStarter> onStarter;
+  final List<OrbitStarter> starters;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = OrbitColors.of(context);
+    final connectors = switch (connectedServices) {
+      0 => 'Nenhum conector',
+      1 => '1 conector · leitura',
+      _ => '$connectedServices conectores · leitura',
+    };
+
+    final readout = anonymous
+        ? OrbitReadout(
+            items: [
+              OrbitReadoutItem('Não salva', color: colors.eclipse),
+              const OrbitReadoutItem('Some ao fechar o app'),
+            ],
+            semanticsLabel: 'Esta conversa não será salva e some ao '
+                'fechar o app.',
+          )
+        : OrbitReadout(
+            items: [
+              const OrbitReadoutItem('Histórico local', dot: true),
+              OrbitReadoutItem(connectors),
+            ],
+            semanticsLabel: 'Histórico salvo neste aparelho. '
+                '${connectedServices == 0 ? 'Nenhum conector' : connectors}.',
+          );
+
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        OrbitMark(eclipse: anonymous),
+        const SizedBox(height: OrbitSpace.xl),
+        Semantics(
+          header: true,
+          child: Text(
+            anonymous ? 'Conversa anônima.' : 'O que devemos criar?',
+            style: OrbitType.display.copyWith(color: colors.contentPrimary),
+          ),
+        ),
+        Text(
+          anonymous
+              ? 'Nada será salvo no histórico.'
+              : 'O histórico fica salvo neste aparelho.',
+          style: OrbitType.display.copyWith(color: colors.contentTertiary),
+        ),
+        const SizedBox(height: OrbitSpace.lg),
+        readout,
+        if (!anonymous && starters.isNotEmpty) ...[
+          const SizedBox(height: OrbitSpace.xxl),
+          OrbitStarterList(starters: starters, onSelected: onStarter),
+        ],
+      ],
+    );
+
+    const padding = EdgeInsets.fromLTRB(
+      OrbitSpace.xl,
+      OrbitSpace.xxl,
+      OrbitSpace.xl,
+      OrbitSpace.xl,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: padding,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: (constraints.maxHeight - padding.vertical)
+                .clamp(0.0, double.infinity),
+          ),
+          // Ancorado embaixo; coluna de no máximo 720 dp, centrada, com
+          // conteúdo alinhado à esquerda.
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: OrbitSize.contentMax),
+              child: SizedBox(width: double.infinity, child: content),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

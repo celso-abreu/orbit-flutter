@@ -38,7 +38,8 @@ void main() {
     expect(find.byKey(const Key('composer-inline-actions')), findsOneWidget);
     expect(find.byKey(const Key('composer-bottom-actions')), findsNothing);
     expect(find.byTooltip('Adicionar conteúdo'), findsOneWidget);
-    expect(find.byTooltip('Entrada por voz em breve'), findsOneWidget);
+    // Microfone oculto até a entrada por voz existir de verdade.
+    expect(find.byTooltip('Entrada por voz em breve'), findsNothing);
 
     await tester.enterText(find.byKey(const Key('composer-input')), 'Olá, Orbit');
     await tester.pumpAndSettle();
@@ -67,8 +68,9 @@ void main() {
     await tester.tap(find.byTooltip('Adicionar conteúdo'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Câmera'), findsOneWidget);
-    expect(find.text('Galeria'), findsOneWidget);
+    // Câmera e galeria ficam ocultas até serem implementadas.
+    expect(find.text('Câmera'), findsNothing);
+    expect(find.text('Galeria'), findsNothing);
     expect(find.text('Arquivos'), findsOneWidget);
     expect(find.text('Habilidades'), findsNothing);
     expect(find.text('Conectores'), findsOneWidget);
@@ -178,6 +180,71 @@ void main() {
 
     // Anonymous conversation should NOT be persisted to store
     expect(store.conversations, isEmpty);
+  });
+
+  testWidgets('ponto de partida só preenche o composer', (tester) async {
+    final store = _MemoryConversationStore();
+    await tester.pumpWidget(OrbitApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Planejar minha semana'));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('composer-input')),
+    );
+    expect(field.controller!.text, startsWith('Ajude-me a planejar'));
+    expect(store.conversations, isEmpty);
+    expect(find.text('O que devemos criar?'), findsOneWidget);
+  });
+
+  testWidgets('composer continua editável enquanto o Orbit responde', (
+    tester,
+  ) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('composer-input')), 'Oi');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('send-button')));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byTooltip('Parar resposta'), findsOneWidget);
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('composer-input')),
+    );
+    expect(field.enabled, isNot(false));
+    await tester.enterText(find.byKey(const Key('composer-input')), 'E mais');
+    await tester.pump();
+    expect(find.text('E mais'), findsOneWidget);
+    // Enquanto gera, o botão continua sendo "Parar", mesmo com rascunho.
+    expect(find.byTooltip('Parar resposta'), findsOneWidget);
+
+    for (var index = 0; index < 60; index++) {
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Enviar mensagem'), findsOneWidget);
+    expect(find.text('E mais'), findsOneWidget);
+  });
+
+  testWidgets('modo anônimo fica visível de forma persistente', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('anonymous-chat-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Conversa anônima.'), findsOneWidget);
+    expect(find.byTooltip('Desativar chat anônimo'), findsOneWidget);
+
+    // O aviso não some sozinho (não é um snackbar).
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.textContaining('Modo anônimo ativado'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('anonymous-chat-button')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Modo anônimo ativado'), findsNothing);
+    expect(find.text('O que devemos criar?'), findsOneWidget);
   });
 
   testWidgets('pesquisa e filtra conectores por categoria e texto', (tester) async {
