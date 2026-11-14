@@ -90,6 +90,9 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(const Key('send-button')));
+    // O cursor piscando do campo focado é uma animação do sistema, não do
+    // Orbit: tira o foco para medir só as animações do app.
+    FocusManager.instance.primaryFocus?.unfocus();
     // Só a entrada da mensagem (fade de 120 ms) pode rodar.
     await tester.pump(const Duration(milliseconds: 200));
 
