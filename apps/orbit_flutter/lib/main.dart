@@ -8,7 +8,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'models/conversation.dart';
 import 'models/google_connector.dart';
-import 'orbit_apple_tokens.dart';
 import 'services/conversation_store.dart';
 import 'services/orbit_auth_service.dart';
 import 'ui/components/orbit_account_menu.dart';
@@ -19,6 +18,7 @@ import 'ui/components/orbit_starter_list.dart';
 import 'ui/components/orbit_status.dart';
 import 'ui/navigation/orbit_page.dart';
 import 'ui/screens/archive/orbit_archive_page.dart';
+import 'ui/screens/auth/orbit_sign_in_screen.dart';
 import 'ui/screens/connectors/orbit_connectors_page.dart';
 import 'ui/screens/home/orbit_conversation_view.dart';
 import 'ui/screens/home/orbit_welcome.dart';
@@ -117,12 +117,12 @@ class _OrbitAuthGateState extends State<_OrbitAuthGate> {
           if (!_guestMode &&
               snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasError) {
-            return const _AuthLoadingScreen();
+            return const OrbitAuthLoadingScreen();
           }
           final user = snapshot.hasError ? null : snapshot.data;
           if (user != null) return _workspace(user);
           if (_guestMode) return _workspace(null);
-          return _GoogleSignInScreen(
+          return OrbitSignInScreen(
             authService: widget.authService,
             sessionError: snapshot.hasError
                 ? 'Não foi possível verificar a sessão. Tente entrar novamente.'
@@ -134,206 +134,6 @@ class _OrbitAuthGateState extends State<_OrbitAuthGate> {
         },
       );
 }
-
-class _AuthLoadingScreen extends StatelessWidget {
-  const _AuthLoadingScreen();
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Center(
-          child: Semantics(
-            liveRegion: true,
-            label: 'Verificando sessão',
-            child: const CircularProgressIndicator(),
-          ),
-        ),
-      );
-}
-
-class _GoogleSignInScreen extends StatefulWidget {
-  const _GoogleSignInScreen({
-    required this.authService,
-    required this.onContinueAsGuest,
-    this.sessionError,
-  });
-
-  final OrbitAuthService authService;
-  final VoidCallback? onContinueAsGuest;
-  final String? sessionError;
-
-  @override
-  State<_GoogleSignInScreen> createState() => _GoogleSignInScreenState();
-}
-
-class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
-  bool _isSigningIn = false;
-  String? _errorMessage;
-
-  Future<void> _signIn() async {
-    if (_isSigningIn || widget.authService.signInUnavailableReason != null) {
-      return;
-    }
-    setState(() {
-      _isSigningIn = true;
-      _errorMessage = null;
-    });
-    try {
-      await widget.authService.signInWithGoogle();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _errorMessage = _loginErrorMessage(error));
-    } finally {
-      if (mounted) setState(() => _isSigningIn = false);
-    }
-  }
-
-  /// Retorna `null` quando a pessoa cancelou o login: cancelar não é erro.
-  String? _loginErrorMessage(Object error) {
-    if (error is OrbitAuthException) return error.message;
-    if (error is GoogleSignInException) return googleSignInErrorMessage(error);
-    if (error is PlatformException) {
-      return error.message ?? 'Erro na autenticação Google: ${error.code}';
-    }
-    return 'Não foi possível entrar com Google. Tente novamente.';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final unavailableReason = widget.authService.signInUnavailableReason;
-    final message = _errorMessage ?? widget.sessionError;
-
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.all(OrbitAppleTokens.screenMargin),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight > 40
-                    ? constraints.maxHeight - 40
-                    : 0.0,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const ExcludeSemantics(
-                        child: Icon(
-                          Icons.blur_circular,
-                          color: OrbitAppleTokens.primaryLabel,
-                          size: 44,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Entrar no Orbit',
-                          textAlign: TextAlign.center,
-                          style: OrbitAppleTokens.largeTitle,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Continue com sua conta Google. No primeiro acesso, '
-                        'sua conta Orbit será criada automaticamente.',
-                        textAlign: TextAlign.center,
-                        style: OrbitAppleTokens.secondaryBody,
-                      ),
-                      const SizedBox(height: 28),
-                      FilledButton.icon(
-                        key: const Key('google-sign-in-button'),
-                        onPressed: _isSigningIn || unavailableReason != null
-                            ? null
-                            : _signIn,
-                        icon: _isSigningIn
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: OrbitAppleTokens.pageBackground,
-                                ),
-                              )
-                            : const Icon(Icons.account_circle_outlined),
-                        label: Text(
-                          _isSigningIn
-                              ? 'Conectando…'
-                              : 'Continuar com Google',
-                        ),
-                      ),
-                      if (unavailableReason != null) ...[
-                        const SizedBox(height: 16),
-                        _AuthMessage(unavailableReason),
-                      ],
-                      if (message != null) ...[
-                        const SizedBox(height: 12),
-                        _AuthMessage(message, isError: true),
-                      ],
-                      const SizedBox(height: 16),
-                      Text(
-                        'As permissões de Drive, Gmail e outros serviços são '
-                        'solicitadas separadamente, somente quando você conectar cada serviço.',
-                        textAlign: TextAlign.center,
-                        style: OrbitAppleTokens.footnote,
-                      ),
-                      if (widget.onContinueAsGuest != null) ...[
-                        const SizedBox(height: 20),
-                        TextButton(
-                          key: const Key('continue-as-guest-button'),
-                          onPressed: widget.onContinueAsGuest,
-                          child: const Text('Continuar como convidado'),
-                        ),
-                        Text(
-                          'Acesso de convidado disponível durante o desenvolvimento.',
-                          textAlign: TextAlign.center,
-                          style: OrbitAppleTokens.caption,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AuthMessage extends StatelessWidget {
-  const _AuthMessage(this.message, {this.isError = false});
-
-  final String message;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        liveRegion: true,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: OrbitAppleTokens.groupedSurface,
-            borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-            border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
-          ),
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: OrbitAppleTokens.subhead.copyWith(
-              color: isError
-                  ? OrbitAppleTokens.destructive
-                  : OrbitAppleTokens.secondaryLabel,
-            ),
-          ),
-        ),
-      );
-}
-
 
 class _NavigationSnapshot {
   const _NavigationSnapshot({
@@ -587,7 +387,9 @@ class _OrbitShellState extends State<OrbitShell> {
         'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
     final words = response.split(' ');
     final generated = StringBuffer();
-    final responseDelay = OrbitAppleTokens.motionDuration(
+    // Com "reduzir movimento", a resposta aparece inteira (sem revelação
+    // palavra por palavra).
+    final responseDelay = OrbitMotion.of(
       context,
       const Duration(milliseconds: 24),
     );

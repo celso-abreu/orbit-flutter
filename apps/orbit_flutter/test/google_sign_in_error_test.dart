@@ -19,11 +19,31 @@ void main() {
     expect(message, isNot(contains('raw platform detail')));
   });
 
-  test('erro desconhecido usa a descrição quando existir', () {
+  test('erro desconhecido não mostra a descrição técnica do SDK', () {
     const error = GoogleSignInException(
       code: GoogleSignInExceptionCode.unknownError,
       description: 'Detalhe informado pelo SDK.',
     );
-    expect(googleSignInErrorMessage(error), 'Detalhe informado pelo SDK.');
+    final message = googleSignInErrorMessage(error);
+    expect(message, isNotNull);
+    expect(message, isNot(contains('Detalhe informado pelo SDK.')));
+    expect(message, contains('Tente novamente'));
+  });
+
+  test('erros do Firebase viram frases simples, sem pedir configuração', () {
+    for (final code in [
+      'operation-not-allowed',
+      'internal-error',
+      'invalid-credential',
+      'qualquer-codigo-novo',
+    ]) {
+      final message = firebaseAuthErrorMessage(code);
+      expect(message, isNot(contains('Firebase')), reason: code);
+      expect(message, isNot(contains(code)), reason: code);
+    }
+    expect(
+      firebaseAuthErrorMessage('network-request-failed'),
+      contains('internet'),
+    );
   });
 }

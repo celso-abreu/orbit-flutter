@@ -4,6 +4,12 @@ The SVG files in this directory identify optional Google integrations. They are
 shown only to identify the corresponding service; their inclusion does not
 imply sponsorship or endorsement.
 
+## Google "G" (botão de login)
+
+- File: `google_g.svg`
+- Source: paths from [firebase/FirebaseUI-Flutter](https://github.com/firebase/FirebaseUI-Flutter) (`packages/firebase_ui_oauth_google/assets/google_icon.svg`), Apache License 2.0; background removed.
+- Used only on the "Continuar com o Google" button, following Google's sign-in branding guidelines; trademarked.
+
 ## Contacts
 
 - File: `contacts.svg`

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:orbit_flutter/main.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
 import 'package:orbit_flutter/services/orbit_auth_service.dart';
+import 'package:orbit_flutter/ui/screens/auth/orbit_sign_in_screen.dart';
 
 void main() {
   testWidgets('login Google explica que o primeiro acesso cria a conta', (tester) async {
@@ -54,12 +58,13 @@ void main() {
     expect(find.text('Sair da conta'), findsOneWidget);
   });
 
-  testWidgets('login indisponível mostra a configuração necessária', (tester) async {
-    const message = 'Firebase ainda não está configurado.';
+  testWidgets('login indisponível mostra aviso simples e o detalhe só em '
+      'desenvolvimento', (tester) async {
+    const reason = 'Firebase ainda não está configurado.';
     await tester.pumpWidget(
       OrbitApp(
         store: _MemoryConversationStore(),
-        authService: _FakeAuthService(signInUnavailableReason: message),
+        authService: _FakeAuthService(signInUnavailableReason: reason),
       ),
     );
     await tester.pumpAndSettle();
@@ -68,17 +73,89 @@ void main() {
       find.byKey(const Key('google-sign-in-button')),
     );
     expect(button.onPressed, isNull);
-    expect(find.text(message), findsOneWidget);
+    expect(find.text(orbitSignInUnavailableMessage), findsOneWidget);
+    // Testes rodam em modo debug: o motivo técnico aparece como detalhe de
+    // desenvolvimento, separado da frase principal.
+    expect(find.text('Para desenvolvimento'), findsOneWidget);
+    expect(find.text(reason), findsOneWidget);
+  });
+
+  testWidgets('enquanto conecta, o botão mostra progresso e não aceita toque',
+      (tester) async {
+    final pending = Completer<OrbitAuthUser>();
+    await tester.pumpWidget(
+      OrbitApp(
+        store: _MemoryConversationStore(),
+        authService: _FakeAuthService(signIn: () => pending.future),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('google-sign-in-button')));
+    await tester.pump();
+
+    expect(find.text('Conectando…'), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.byKey(const Key('google-sign-in-button')),
+    );
+    expect(button.onPressed, isNull);
+
+    pending.completeError(const OrbitAuthException('Falha de teste.'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Continuar com o Google'), findsOneWidget);
+    expect(find.text('Falha de teste.'), findsOneWidget);
+  });
+
+  testWidgets('falha inesperada vira frase simples, sem texto técnico',
+      (tester) async {
+    await tester.pumpWidget(
+      OrbitApp(
+        store: _MemoryConversationStore(),
+        authService: _FakeAuthService(
+          signIn: () async =>
+              throw StateError('PlatformException(sign_in_failed, 10)'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('google-sign-in-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('PlatformException'), findsNothing);
+    expect(find.textContaining('Verifique sua conexão'), findsOneWidget);
+  });
+
+  testWidgets('cancelar o login do Google não mostra erro', (tester) async {
+    await tester.pumpWidget(
+      OrbitApp(
+        store: _MemoryConversationStore(),
+        authService: _FakeAuthService(
+          signIn: () async => throw const GoogleSignInException(
+            code: GoogleSignInExceptionCode.canceled,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('google-sign-in-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Continuar com o Google'), findsOneWidget);
+    expect(find.textContaining('Não foi possível'), findsNothing);
   });
 }
 
 class _FakeAuthService implements OrbitAuthService {
-  _FakeAuthService({this.signInUnavailableReason, this.user});
+  _FakeAuthService({this.signInUnavailableReason, this.user, this.signIn});
 
   @override
   final String? signInUnavailableReason;
 
   final OrbitAuthUser? user;
+  final Future<OrbitAuthUser> Function()? signIn;
 
   @override
   Stream<OrbitAuthUser?> get authStateChanges =>
@@ -89,6 +166,8 @@ class _FakeAuthService implements OrbitAuthService {
 
   @override
   Future<OrbitAuthUser> signInWithGoogle() async {
+    final signIn = this.signIn;
+    if (signIn != null) return signIn();
     throw const OrbitAuthException('Falha de teste.');
   }
 

@@ -5,7 +5,7 @@ Gerado por `tools/gen_project_map.py`. **Nao edite a mao.** Atualize com:
 
 Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo inteiro.
 
-## `apps/orbit_flutter/lib/main.dart` (1487 linhas, 48.9 KB)
+## `apps/orbit_flutter/lib/main.dart` (1289 linhas, 41.9 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
@@ -15,53 +15,47 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `_OrbitAuthGateState` | class | 91-136 |
 |   `._storeForUser` | method | 101 |
 |   `._workspace` | method | 105 |
-| `_AuthLoadingScreen` | class | 138-151 |
-| `_GoogleSignInScreen` | class | 153-166 |
-| `_GoogleSignInScreenState` | class | 168-306 |
-|   `._signIn` | method | 172 |
-|   `._loginErrorMessage` | method | 191 |
-| `_AuthMessage` | class | 308-335 |
-| `_NavigationSnapshot` | class | 338-346 |
-| `OrbitShell` | class | 348-364 |
-| `_OrbitShellState` | class | 366-1339 |
-|   `._loadConversations` | method | 400 |
-|   `._saveHistory` | method | 413 |
-|   `._rememberCurrentScreen` | method | 436 |
-|   `._newChat` | method | 448 |
-|   `._selectConversation` | method | 460 |
-|   `._selectPage` | method | 470 |
-|   `._goBackOrHome` | method | 477 |
-|   `._handleSystemBack` | method | 492 |
-|   `._applyStarter` | method | 513 |
-|   `._toggleAnonymous` | method | 521 |
-|   `._upsertConversation` | method | 524 |
-|   `._sendMessage` | method | 535 |
-|   `._replaceTurnResponse` | method | 614 |
-|   `._stopGeneration` | method | 626 |
-|   `._showGoogleUnavailable` | method | 636 |
-|   `._connectGoogleService` | method | 647 |
-|   `._disconnectGoogle` | method | 697 |
-|   `._signInToOrbit` | method | 732 |
-|   `._signOutOfOrbit` | method | 749 |
-|   `._renameConversation` | method | 768 |
-|   `._uniqueTitle` | method | 805 |
-|   `._archiveConversation` | method | 819 |
-|   `._restoreConversation` | method | 837 |
-|   `._restoreAndOpen` | method | 851 |
-|   `._setArchived` | method | 859 |
-|   `._showUndoableSnackBar` | method | 868 |
-|   `._deleteConversation` | method | 884 |
-|   `._handleConversationAction` | method | 919 |
-|   `._loadingView` | method | 936 |
-|   `._errorView` | method | 942 |
-|   `._conversationActions` | method | 986 |
-|   `._buildContent` | method | 1276 |
-|   `._attachFiles` | method | 1309 |
-| `_WorkspaceHeader` | class | 1340-1430 |
-| `_SidebarDragArea` | class | 1432-1443 |
-| `_SidebarDragAreaState` | class | 1445-1487 |
-|   `._openIfNeeded` | method | 1451 |
-|   `._resetDrag` | method | 1457 |
+| `_NavigationSnapshot` | class | 138-146 |
+| `OrbitShell` | class | 148-164 |
+| `_OrbitShellState` | class | 166-1141 |
+|   `._loadConversations` | method | 200 |
+|   `._saveHistory` | method | 213 |
+|   `._rememberCurrentScreen` | method | 236 |
+|   `._newChat` | method | 248 |
+|   `._selectConversation` | method | 260 |
+|   `._selectPage` | method | 270 |
+|   `._goBackOrHome` | method | 277 |
+|   `._handleSystemBack` | method | 292 |
+|   `._applyStarter` | method | 313 |
+|   `._toggleAnonymous` | method | 321 |
+|   `._upsertConversation` | method | 324 |
+|   `._sendMessage` | method | 335 |
+|   `._replaceTurnResponse` | method | 416 |
+|   `._stopGeneration` | method | 428 |
+|   `._showGoogleUnavailable` | method | 438 |
+|   `._connectGoogleService` | method | 449 |
+|   `._disconnectGoogle` | method | 499 |
+|   `._signInToOrbit` | method | 534 |
+|   `._signOutOfOrbit` | method | 551 |
+|   `._renameConversation` | method | 570 |
+|   `._uniqueTitle` | method | 607 |
+|   `._archiveConversation` | method | 621 |
+|   `._restoreConversation` | method | 639 |
+|   `._restoreAndOpen` | method | 653 |
+|   `._setArchived` | method | 661 |
+|   `._showUndoableSnackBar` | method | 670 |
+|   `._deleteConversation` | method | 686 |
+|   `._handleConversationAction` | method | 721 |
+|   `._loadingView` | method | 738 |
+|   `._errorView` | method | 744 |
+|   `._conversationActions` | method | 788 |
+|   `._buildContent` | method | 1078 |
+|   `._attachFiles` | method | 1111 |
+| `_WorkspaceHeader` | class | 1142-1232 |
+| `_SidebarDragArea` | class | 1234-1245 |
+| `_SidebarDragAreaState` | class | 1247-1289 |
+|   `._openIfNeeded` | method | 1253 |
+|   `._resetDrag` | method | 1259 |
 
 ## `apps/orbit_flutter/lib/models/conversation.dart` (117 linhas, 3.4 KB)
 
@@ -92,7 +86,7 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `ConversationStore` | class | 7-10 |
 | `SharedPreferencesConversationStore` | class | 12-42 |
 
-## `apps/orbit_flutter/lib/services/orbit_auth_service.dart` (247 linhas, 7.9 KB)
+## `apps/orbit_flutter/lib/services/orbit_auth_service.dart` (254 linhas, 8.3 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
@@ -101,11 +95,11 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `OrbitAuthException` | class | 26-33 |
 | `GoogleSignInClient` | class | 35-103 |
 | `OrbitAuthService` | class | 105-112 |
-| `FirebaseOrbitAuthService` | class | 114-169 |
-| `UnavailableOrbitAuthService` | class | 171-197 |
-| `createOrbitAuthService` | func | 199-207 |
-| `_firebaseAuthErrorMessage` | func | 209-227 |
-| `googleSignInErrorMessage` | func | 228-247 |
+| `FirebaseOrbitAuthService` | class | 114-172 |
+| `UnavailableOrbitAuthService` | class | 174-200 |
+| `createOrbitAuthService` | func | 202-215 |
+| `firebaseAuthErrorMessage` | func | 216-235 |
+| `googleSignInErrorMessage` | func | 236-254 |
 
 ## `apps/orbit_flutter/lib/ui/components/orbit_account_menu.dart` (111 linhas, 3.2 KB)
 
@@ -210,6 +204,20 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `_details` | func | 105-109 |
 | `_ArchiveRow` | class | 111-144 |
 | `_ArchivePreview` | class | 145-236 |
+
+## `apps/orbit_flutter/lib/ui/screens/auth/orbit_sign_in_screen.dart` (313 linhas, 10.1 KB)
+
+| Simbolo | Tipo | Linhas |
+|---|---|---|
+| `orbitSignInErrorMessage` | func | 15-22 |
+| `orbitSignInUnavailableMessage` | const | 23-32 |
+| `OrbitSignInScreen` | class | 33-49 |
+| `_OrbitSignInScreenState` | class | 51-198 |
+|   `._signIn` | method | 55 |
+| `_GoogleBrand` | class | 199-202 |
+| `_GoogleButton` | class | 204-252 |
+| `_Notice` | class | 253-299 |
+| `OrbitAuthLoadingScreen` | class | 300-313 |
 
 ## `apps/orbit_flutter/lib/ui/screens/connectors/orbit_connectors_page.dart` (315 linhas, 10.7 KB)
 

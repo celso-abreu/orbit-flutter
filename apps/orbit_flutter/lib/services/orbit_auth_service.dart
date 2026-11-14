@@ -142,8 +142,9 @@ class FirebaseOrbitAuthService implements OrbitAuthService {
       final googleAuthentication = googleUser.authentication;
       final idToken = googleAuthentication.idToken;
       if (idToken == null || idToken.isEmpty) {
+        debugPrint('Login: Google não retornou idToken (confira o OAuth).');
         throw const OrbitAuthException(
-          'O Google não retornou um token de identidade. Confira a configuração OAuth.',
+          'Não foi possível confirmar sua conta Google. Tente novamente.',
         );
       }
 
@@ -151,13 +152,15 @@ class FirebaseOrbitAuthService implements OrbitAuthService {
       final result = await _firebaseAuth.signInWithCredential(credential);
       final user = result.user;
       if (user == null) {
+        debugPrint('Login: Firebase não retornou o usuário.');
         throw const OrbitAuthException(
-          'O Firebase não retornou os dados da conta. Tente novamente.',
+          'Não foi possível carregar os dados da sua conta. Tente novamente.',
         );
       }
       return OrbitAuthUser.fromFirebaseUser(user);
     } on FirebaseAuthException catch (error) {
-      throw OrbitAuthException(_firebaseAuthErrorMessage(error));
+      debugPrint('Login: FirebaseAuthException ${error.code}: ${error.message}');
+      throw OrbitAuthException(firebaseAuthErrorMessage(error.code));
     }
   }
 
@@ -206,18 +209,23 @@ Future<OrbitAuthService> createOrbitAuthService() async {
   }
 }
 
-String _firebaseAuthErrorMessage(FirebaseAuthException error) {
-  switch (error.code) {
+/// Mensagem legível para um código de `FirebaseAuthException`.
+///
+/// Recebe só o código: a mensagem do SDK (em inglês, técnica) vai para o log
+/// e nunca para a tela.
+String firebaseAuthErrorMessage(String code) {
+  switch (code) {
     case 'account-exists-with-different-credential':
       return 'Já existe uma conta com este e-mail usando outro método de acesso.';
     case 'network-request-failed':
       return 'Sem conexão com a internet. Verifique a rede e tente novamente.';
     case 'operation-not-allowed':
-      return 'Ative o provedor Google nas configurações do Firebase Authentication.';
+      // Provedor desligado no console: problema nosso, não da pessoa.
+      return 'O login com Google está indisponível no momento. Tente mais tarde.';
     case 'user-disabled':
       return 'Esta conta foi desativada. Entre em contato com o suporte.';
     default:
-      return error.message ?? 'Não foi possível entrar com Google. Tente novamente.';
+      return 'Não foi possível entrar com Google. Tente novamente.';
   }
 }
 
@@ -239,9 +247,8 @@ String? googleSignInErrorMessage(GoogleSignInException error) {
     case GoogleSignInExceptionCode.userMismatch:
       return 'A conta escolhida é diferente da conta conectada.';
     default:
-      final description = error.description;
-      return description == null || description.isEmpty
-          ? 'Não foi possível concluir a autenticação Google. Tente novamente.'
-          : description;
+      // A descrição do SDK é técnica e às vezes em inglês: só no log.
+      debugPrint('Google Sign-In ${error.code.name}: ${error.description}');
+      return 'Não foi possível concluir a autenticação Google. Tente novamente.';
   }
 }

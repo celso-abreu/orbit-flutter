@@ -1,10 +1,11 @@
-// Capturas de tela para revisão de design (Etapas 6 e 6b).
+// Capturas de tela para revisão de design (Etapas 6, 6b e 7).
 //
 // Não roda no `flutter test` normal. Para gerar:
 //   flutter test test/screenshots --update-goldens \
 //     --dart-define=ORBIT_SCREENSHOTS=true
 // As imagens vão para test/screenshots/goldens/ (ignorado pelo git); o
 // workflow temporário `design-screenshots` as copia para docs/design.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,6 +16,7 @@ import 'package:orbit_flutter/main.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/models/google_connector.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
+import 'package:orbit_flutter/services/orbit_auth_service.dart';
 import 'package:orbit_flutter/ui/components/orbit_composer.dart';
 import 'package:orbit_flutter/ui/screens/connectors/orbit_connectors_page.dart';
 import 'package:orbit_flutter/ui/theme/orbit_theme.dart';
@@ -59,6 +61,11 @@ final _root = GlobalKey();
 
 Widget _app(ConversationStore store) =>
     RepaintBoundary(key: _root, child: OrbitApp(store: store));
+
+Widget _loginApp(_LoginAuth auth) => RepaintBoundary(
+      key: _root,
+      child: OrbitApp(store: _MemoryStore(), authService: auth),
+    );
 
 Future<void> _shot(WidgetTester tester, String name) =>
     expectLater(find.byKey(_root), matchesGoldenFile('goldens/$name.png'));
@@ -512,6 +519,95 @@ void main() {
     await tester.pumpAndSettle();
     await _shot(tester, '23_desktop_rail');
   });
+
+  // ---- Etapa 7 · login ----------------------------------------------------
+
+  testWidgets('30 login · celular', skip: !_enabled, (tester) async {
+    _device(tester, _phone);
+    await tester.pumpWidget(_loginApp(_LoginAuth()));
+    await tester.pumpAndSettle();
+    await _shot(tester, '30_login_celular');
+  });
+
+  testWidgets('31 login · conectando', skip: !_enabled, (tester) async {
+    _device(tester, _phone);
+    await tester.pumpWidget(
+      _loginApp(_LoginAuth(signIn: () => Completer<OrbitAuthUser>().future)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('google-sign-in-button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await _shot(tester, '31_login_conectando');
+  });
+
+  testWidgets('32 login · erro de rede', skip: !_enabled, (tester) async {
+    _device(tester, _phone);
+    await tester.pumpWidget(
+      _loginApp(
+        _LoginAuth(
+          signIn: () async => throw OrbitAuthException(
+            firebaseAuthErrorMessage('network-request-failed'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('google-sign-in-button')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '32_login_erro');
+  });
+
+  testWidgets('33 login · indisponível (build de desenvolvimento)',
+      skip: !_enabled, (tester) async {
+    _device(tester, _phone);
+    await tester.pumpWidget(
+      _loginApp(
+        _LoginAuth(
+          unavailable: 'Firebase não configurado. Cadastre o app no Firebase, '
+              'ative o provedor Google e inclua a configuração nativa '
+              'correspondente.',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _shot(tester, '33_login_indisponivel');
+  });
+
+  testWidgets('34 login · texto grande (200%)', skip: !_enabled, (
+    tester,
+  ) async {
+    _device(tester, _phone);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_loginApp(_LoginAuth()));
+    await tester.pumpAndSettle();
+    await _shot(tester, '34_login_texto_grande');
+  });
+
+  testWidgets('35 login · tablet', skip: !_enabled, (tester) async {
+    _device(tester, _tablet);
+    await tester.pumpWidget(_loginApp(_LoginAuth()));
+    await tester.pumpAndSettle();
+    await _shot(tester, '35_login_tablet');
+  });
+
+  testWidgets('36 login · desktop', skip: !_enabled, (tester) async {
+    _device(tester, _desktop, dpr: 1.5, top: 0, bottom: 0);
+    await tester.pumpWidget(_loginApp(_LoginAuth()));
+    await tester.pumpAndSettle();
+    await _shot(tester, '36_login_desktop');
+  });
+
+  testWidgets('37 verificando sessão', skip: !_enabled, (tester) async {
+    _device(tester, _phone);
+    final session = StreamController<OrbitAuthUser?>();
+    addTearDown(session.close);
+    await tester.pumpWidget(_loginApp(_LoginAuth(session: session.stream)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await _shot(tester, '37_verificando_sessao');
+  });
 }
 
 class _MemoryStore implements ConversationStore {
@@ -527,4 +623,32 @@ class _MemoryStore implements ConversationStore {
   Future<void> save(List<Conversation> value) async {
     conversations = List.of(value);
   }
+}
+
+class _LoginAuth implements OrbitAuthService {
+  _LoginAuth({this.unavailable, this.signIn, this.session});
+
+  final String? unavailable;
+  final Future<OrbitAuthUser> Function()? signIn;
+  final Stream<OrbitAuthUser?>? session;
+
+  @override
+  Stream<OrbitAuthUser?> get authStateChanges =>
+      session ?? Stream<OrbitAuthUser?>.value(null);
+
+  @override
+  GoogleSignInClient? get googleSignIn => null;
+
+  @override
+  String? get signInUnavailableReason => unavailable;
+
+  @override
+  Future<OrbitAuthUser> signInWithGoogle() async {
+    final signIn = this.signIn;
+    if (signIn != null) return signIn();
+    throw const OrbitAuthException('Falha.');
+  }
+
+  @override
+  Future<void> signOut() async {}
 }

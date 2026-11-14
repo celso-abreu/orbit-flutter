@@ -1,7 +1,8 @@
-# TEMPORÁRIO (Etapas 6/6b): gera capturas de tela do redesign para aprovação.
-# Roda os testes de test/screenshots com --update-goldens e publica os PNGs
-# em docs/design/screenshots/etapa6b neste mesmo branch (etapa6 fica como
-# registro do que foi aprovado). Remover antes do merge.
+# TEMPORÁRIO (Etapas 6/6b/7): gera capturas de tela do redesign para aprovação.
+# Roda os testes de test/screenshots com --update-goldens e publica só as
+# capturas do login (30–37) em docs/design/screenshots/etapa7 neste mesmo
+# branch (etapa6 e etapa6b ficam como registro do que foi aprovado).
+# Remover antes do merge.
 name: design-screenshots
 on:
   push:
@@ -61,16 +62,16 @@ jobs:
           note() { echo "::notice title=publish::$*"; }
           fail() { echo "::error title=publish::$*"; exit 1; }
           src=apps/orbit_flutter/test/screenshots/goldens
-          dest=docs/design/screenshots/etapa6b
+          dest=docs/design/screenshots/etapa7
           [ -d "$src" ] || fail "sem pasta $src"
           note "geradas: $(ls "$src" | tr '\n' ' ')"
           mkdir -p "$dest"
-          cp "$src"/*.png "$dest/" || fail "cp falhou"
+          cp "$src"/3*.png "$dest/" || fail "cp falhou"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add "$dest" || fail "git add falhou"
           if git diff --cached --quiet; then note "sem mudanças"; exit 0; fi
-          git commit -q -m "docs(design): capturas da Etapa 6b (${GITHUB_SHA::7})" \
+          git commit -q -m "docs(design): capturas da Etapa 7 (${GITHUB_SHA::7})" \
             || fail "commit falhou"
           out=$(git pull -q --rebase --autostash origin "$GITHUB_REF_NAME" 2>&1) \
             || fail "pull: $(echo "$out" | tail -2 | tr '\n' ' ')"
