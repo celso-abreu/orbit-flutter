@@ -5,7 +5,7 @@ Gerado por `tools/gen_project_map.py`. **Nao edite a mao.** Atualize com:
 
 Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo inteiro.
 
-## `apps/orbit_flutter/lib/main.dart` (1475 linhas, 48.3 KB)
+## `apps/orbit_flutter/lib/main.dart` (1486 linhas, 48.8 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
@@ -23,7 +23,7 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `_AuthMessage` | class | 307-334 |
 | `_NavigationSnapshot` | class | 337-345 |
 | `OrbitShell` | class | 347-363 |
-| `_OrbitShellState` | class | 365-1327 |
+| `_OrbitShellState` | class | 365-1338 |
 |   `._loadConversations` | method | 399 |
 |   `._saveHistory` | method | 412 |
 |   `._rememberCurrentScreen` | method | 435 |
@@ -55,13 +55,13 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |   `._loadingView` | method | 935 |
 |   `._errorView` | method | 941 |
 |   `._conversationActions` | method | 985 |
-|   `._buildContent` | method | 1264 |
-|   `._attachFiles` | method | 1297 |
-| `_WorkspaceHeader` | class | 1328-1418 |
-| `_SidebarDragArea` | class | 1420-1431 |
-| `_SidebarDragAreaState` | class | 1433-1475 |
-|   `._openIfNeeded` | method | 1439 |
-|   `._resetDrag` | method | 1445 |
+|   `._buildContent` | method | 1275 |
+|   `._attachFiles` | method | 1308 |
+| `_WorkspaceHeader` | class | 1339-1429 |
+| `_SidebarDragArea` | class | 1431-1442 |
+| `_SidebarDragAreaState` | class | 1444-1486 |
+|   `._openIfNeeded` | method | 1450 |
+|   `._resetDrag` | method | 1456 |
 
 ## `apps/orbit_flutter/lib/models/conversation.dart` (117 linhas, 3.4 KB)
 
@@ -205,7 +205,7 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `_ArchiveRow` | class | 111-144 |
 | `_ArchivePreview` | class | 145-236 |
 
-## `apps/orbit_flutter/lib/ui/screens/connectors/orbit_connectors_page.dart` (288 linhas, 9.6 KB)
+## `apps/orbit_flutter/lib/ui/screens/connectors/orbit_connectors_page.dart` (315 linhas, 10.7 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
@@ -214,8 +214,8 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |   `._matches` | method | 50 |
 |   `._row` | method | 57 |
 |   `._section` | method | 65 |
-| `_ConnectorRow` | class | 188-253 |
-| `_ServiceIcon` | class | 255-288 |
+| `_ConnectorRow` | class | 188-280 |
+| `_ServiceIcon` | class | 282-315 |
 
 ## `apps/orbit_flutter/lib/ui/screens/home/orbit_conversation_view.dart` (297 linhas, 9.1 KB)
 

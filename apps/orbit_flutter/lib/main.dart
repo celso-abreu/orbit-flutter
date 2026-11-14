@@ -1219,16 +1219,21 @@ class _OrbitShellState extends State<OrbitShell> {
                 : null,
             body: Stack(
               children: [
-                SafeArea(
-                  top: !isCompact,
-                  bottom: false,
-                  child: Row(
+                // Barra e rail pintam por baixo da barra de status (cada um
+                // aplica o próprio SafeArea); só o conteúdo recua.
+                Row(
                     children: [
                       // Separação por tom (surfaceRaised × base), sem linha.
                       if (showSidebarPanel)
-                        SizedBox(
-                          width: OrbitSize.sidebarWidth,
-                          child: sidebar,
+                        ColoredBox(
+                          color: OrbitColors.of(context).surfaceRaised,
+                          child: SafeArea(
+                            right: false,
+                            child: SizedBox(
+                              width: OrbitSize.sidebarWidth,
+                              child: sidebar,
+                            ),
+                          ),
                         ),
                       if (showRail)
                         OrbitRail(
@@ -1243,10 +1248,16 @@ class _OrbitShellState extends State<OrbitShell> {
                           onSelectPage: _selectPage,
                           account: account(compact: true),
                         ),
-                      Expanded(child: content),
+                      Expanded(
+                        child: SafeArea(
+                          top: !isCompact,
+                          bottom: false,
+                          left: !showRail && !showSidebarPanel,
+                          child: content,
+                        ),
+                      ),
                     ],
                   ),
-                ),
                 if (isCompact && isWorkspaceScreen)
                   _SidebarDragArea(
                     systemGestureInset:

@@ -220,20 +220,47 @@ class _ConnectorRow extends StatelessWidget {
         ),
       );
     } else if (connected) {
-      // Texto, não ícone: o estado não depende de cor nem de símbolo.
+      // Status, não botão: cor de sucesso (9,67:1) + ponto + texto; o estado
+      // não depende só da cor e não se confunde com um "Conectar" desabilitado.
       trailing = ExcludeSemantics(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: OrbitSpace.sm),
-          child: Text(
-            'Conectado',
-            style: OrbitType.label.copyWith(color: colors.contentSecondary),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: colors.success,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: OrbitSpace.sm),
+              Text(
+                'Conectado',
+                style: OrbitType.label.copyWith(color: colors.success),
+              ),
+            ],
           ),
         ),
       );
     } else {
+      // Botão tonal neutro: 8 "Conectar" em âmbar diluíam o acento. Texto
+      // 12,58:1; desabilitado continua pílula (4,62:1), então segue legível
+      // como botão.
       trailing = TextButton(
         onPressed: enabled ? onConnect : null,
-        style: TextButton.styleFrom(foregroundColor: colors.accent),
+        style: TextButton.styleFrom(
+          backgroundColor: colors.surfacePressed,
+          foregroundColor: colors.contentPrimary,
+          disabledBackgroundColor: colors.surfacePressed,
+          disabledForegroundColor: colors.contentTertiary,
+          minimumSize: const Size(64, 40),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          padding: const EdgeInsets.symmetric(horizontal: OrbitSpace.lg),
+          shape: const StadiumBorder(),
+        ),
         child: Text(
           'Conectar',
           semanticsLabel: 'Conectar ${connector.name}',
