@@ -272,12 +272,12 @@ class _AuthLoadingScreen extends StatelessWidget {
   const _AuthLoadingScreen();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         body: Center(
           child: Semantics(
             liveRegion: true,
             label: 'Verificando sessão',
-            child: CircularProgressIndicator(),
+            child: const CircularProgressIndicator(),
           ),
         ),
       );
@@ -320,11 +320,10 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
     }
   }
 
-  String _loginErrorMessage(Object error) {
+  /// Retorna `null` quando a pessoa cancelou o login: cancelar não é erro.
+  String? _loginErrorMessage(Object error) {
     if (error is OrbitAuthException) return error.message;
-    if (error is GoogleSignInException) {
-      return error.message ?? 'Erro na autenticação Google: ${error.code}';
-    }
+    if (error is GoogleSignInException) return googleSignInErrorMessage(error);
     if (error is PlatformException) {
       return error.message ?? 'Erro na autenticação Google: ${error.code}';
     }
@@ -787,8 +786,10 @@ class _OrbitShellState extends State<OrbitShell> {
       });
     } on GoogleSignInException catch (error) {
       if (!mounted) return;
+      final message = googleSignInErrorMessage(error);
+      if (message == null) return; // Consentimento cancelado: não é erro.
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não foi possível conectar ${connector.name}: $error')),
+        SnackBar(content: Text('Não foi possível conectar ${connector.name}. $message')),
       );
     } on PlatformException catch (error) {
       if (!mounted) return;
@@ -819,7 +820,12 @@ class _OrbitShellState extends State<OrbitShell> {
     } on GoogleSignInException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não foi possível desconectar a conta Google: $error')),
+        SnackBar(
+          content: Text(
+            'Não foi possível desconectar a conta Google. '
+            '${googleSignInErrorMessage(error) ?? ''}',
+          ),
+        ),
       );
     } on PlatformException catch (error) {
       if (!mounted) return;

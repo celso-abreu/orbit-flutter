@@ -220,3 +220,28 @@ String _firebaseAuthErrorMessage(FirebaseAuthException error) {
       return error.message ?? 'Não foi possível entrar com Google. Tente novamente.';
   }
 }
+
+/// Mensagem legível para falhas do Google Sign-In.
+///
+/// Retorna `null` quando a pessoa cancelou o fluxo: cancelar não é um erro e
+/// não deve gerar aviso. Nunca expõe o `toString()` técnico da exceção.
+String? googleSignInErrorMessage(GoogleSignInException error) {
+  switch (error.code) {
+    case GoogleSignInExceptionCode.canceled:
+      return null;
+    case GoogleSignInExceptionCode.interrupted:
+      return 'A autenticação foi interrompida. Tente novamente.';
+    case GoogleSignInExceptionCode.clientConfigurationError:
+    case GoogleSignInExceptionCode.providerConfigurationError:
+      return 'O login Google não está configurado corretamente neste aparelho.';
+    case GoogleSignInExceptionCode.uiUnavailable:
+      return 'Não foi possível abrir a tela de login do Google.';
+    case GoogleSignInExceptionCode.userMismatch:
+      return 'A conta escolhida é diferente da conta conectada.';
+    default:
+      final description = error.description;
+      return description == null || description.isEmpty
+          ? 'Não foi possível concluir a autenticação Google. Tente novamente.'
+          : description;
+  }
+}
