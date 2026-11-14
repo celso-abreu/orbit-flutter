@@ -23,8 +23,9 @@ const orbitDefaultStarters = <OrbitStarter>[
 
 /// Estado vazio do Início.
 ///
-/// Composição alinhada à esquerda e ancorada embaixo, perto do polegar e do
-/// composer. Mostra onde a conversa fica (leitura de estado com dados reais)
+/// Composição alinhada à esquerda. No celular fica ancorada embaixo, perto do
+/// polegar e do composer; a partir de 600 dp (tablet/desktop) fica centrada na
+/// vertical, porque ancorar embaixo deixava um vazio grande no topo. Mostra onde a conversa fica (leitura de estado com dados reais)
 /// e, fora do modo anônimo, os pontos de partida.
 class OrbitWelcome extends StatelessWidget {
   const OrbitWelcome({
@@ -84,7 +85,7 @@ class OrbitWelcome extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              anonymous ? 'Conversa anônima.' : 'O que devemos criar?',
+              anonymous ? 'Conversa anônima.' : 'Pergunte o que quiser.',
               style: OrbitType.display.copyWith(color: colors.contentPrimary),
             ),
           ),
@@ -112,6 +113,8 @@ class OrbitWelcome extends StatelessWidget {
       OrbitSpace.xl,
       OrbitSpace.xl,
     );
+    final centered =
+        OrbitBreakpoints.of(context) != OrbitWindowClass.compact;
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         padding: padding,
@@ -120,10 +123,11 @@ class OrbitWelcome extends StatelessWidget {
             minHeight: (constraints.maxHeight - padding.vertical)
                 .clamp(0.0, double.infinity),
           ),
-          // Ancorado embaixo; coluna de no máximo 720 dp, centrada, com
-          // conteúdo alinhado à esquerda.
+          // Coluna de no máximo 720 dp, centrada na horizontal, com conteúdo
+          // alinhado à esquerda.
           child: Align(
-            alignment: Alignment.bottomCenter,
+            alignment:
+                centered ? Alignment.center : Alignment.bottomCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: OrbitSize.contentMax),
               child: SizedBox(width: double.infinity, child: content),

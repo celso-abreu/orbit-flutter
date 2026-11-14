@@ -250,8 +250,10 @@ class _OrbitComposerState extends State<OrbitComposer> {
         if (widget.anonymous) {
           border = null; // O tracejado é pintado por cima.
         } else {
+          // Em repouso: lineStrong (3,80:1 sobre a base, WCAG 1.4.11). O
+          // hairline (1,46:1) deixava o limite do campo abaixo de 3:1.
           border = Border.all(
-            color: focused ? colors.focusRing : colors.lineHairline,
+            color: focused ? colors.focusRing : colors.lineStrong,
             width: focused ? 1.5 : 1,
           );
         }

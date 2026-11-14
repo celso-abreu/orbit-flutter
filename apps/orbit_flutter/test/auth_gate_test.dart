@@ -34,7 +34,7 @@ void main() {
     await tester.tap(find.byKey(const Key('continue-as-guest-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('O que devemos criar?'), findsOneWidget);
+    expect(find.text('Pergunte o que quiser.'), findsOneWidget);
     expect(find.byKey(const Key('account-menu')), findsOneWidget);
   });
 
@@ -48,7 +48,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('O que devemos criar?'), findsOneWidget);
+    expect(find.text('Pergunte o que quiser.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('account-menu')));
     await tester.pumpAndSettle();
     expect(find.text('Sair da conta'), findsOneWidget);

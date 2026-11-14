@@ -9,6 +9,11 @@ import 'orbit_colors.dart';
 /// (no máximo uma por tela). Os estilos aqui não têm cor: a cor vem do papel
 /// em [OrbitType.textTheme] ou de [OrbitColors] no widget.
 abstract final class OrbitType {
+  /// `true` quando a escala de fonte do sistema pede layouts empilhados
+  /// (mesma regra de `OrbitAppleTokens.usesLargeText`: 17pt > 24pt, ~1,41×).
+  static bool usesLargeText(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(17) > 24;
+
   static const sansFamily = 'InstrumentSans';
   static const displayFamily = 'InstrumentSansDisplay';
   static const monoFamily = 'JetBrainsMono';

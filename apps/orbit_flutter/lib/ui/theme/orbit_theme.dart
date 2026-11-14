@@ -159,6 +159,19 @@ ThemeData buildOrbitTheme([OrbitColors c = OrbitColors.dark]) {
         borderRadius: BorderRadius.circular(OrbitRadius.xl),
       ),
     ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.surfaceOverlay,
+      modalBackgroundColor: c.surfaceOverlay,
+      surfaceTintColor: Colors.transparent,
+      dragHandleColor: c.lineStrong,
+      elevation: 0,
+      modalElevation: 0,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(OrbitRadius.xl),
+        ),
+      ),
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: c.surfacePressed,

@@ -1,6 +1,7 @@
-# TEMPORÁRIO (Etapa 6): gera capturas de tela do redesign para aprovação.
+# TEMPORÁRIO (Etapas 6/6b): gera capturas de tela do redesign para aprovação.
 # Roda os testes de test/screenshots com --update-goldens e publica os PNGs
-# em docs/design/screenshots/etapa6 neste mesmo branch. Remover antes do merge.
+# em docs/design/screenshots/etapa6b neste mesmo branch (etapa6 fica como
+# registro do que foi aprovado). Remover antes do merge.
 name: design-screenshots
 on:
   push:
@@ -41,7 +42,7 @@ jobs:
               | while IFS= read -r l; do echo "::warning title=failed::$l"; done
             grep -E 'overflowed by|screenshots_test.dart:[0-9]+|file:///.*lib/|Error:|Expected:|Which:|TestFailure|não encontrado' /tmp/s.txt \
               | sed 's#file:///home/runner/work/orbit-flutter/orbit-flutter/apps/orbit_flutter/##' \
-              | awk '!seen[$0]++' | head -40 \
+              | awk '!seen[$0]++' | head -60 \
               | while IFS= read -r l; do echo "::warning title=shot::$l"; done
             tail -5 /tmp/s.txt | tr '\n' ' ' | sed 's/^/::warning title=tail::/'
             echo
@@ -60,7 +61,7 @@ jobs:
           note() { echo "::notice title=publish::$*"; }
           fail() { echo "::error title=publish::$*"; exit 1; }
           src=apps/orbit_flutter/test/screenshots/goldens
-          dest=docs/design/screenshots/etapa6
+          dest=docs/design/screenshots/etapa6b
           [ -d "$src" ] || fail "sem pasta $src"
           note "geradas: $(ls "$src" | tr '\n' ' ')"
           mkdir -p "$dest"
@@ -69,7 +70,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add "$dest" || fail "git add falhou"
           if git diff --cached --quiet; then note "sem mudanças"; exit 0; fi
-          git commit -q -m "docs(design): capturas da Etapa 6 (${GITHUB_SHA::7})" \
+          git commit -q -m "docs(design): capturas da Etapa 6b (${GITHUB_SHA::7})" \
             || fail "commit falhou"
           out=$(git pull -q --rebase --autostash origin "$GITHUB_REF_NAME" 2>&1) \
             || fail "pull: $(echo "$out" | tail -2 | tr '\n' ' ')"

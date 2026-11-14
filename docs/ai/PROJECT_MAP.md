@@ -51,16 +51,16 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 
 | Área | Símbolos |
 |---|---|
-| Entrada, tema e autenticação | `main`, `OrbitApp`, `_OrbitAuthGate`, `_GoogleSignInScreen`, `_AuthLoadingScreen`, `_AuthMessage`, `_AccountMenu` |
+| Entrada, tema e autenticação | `main`, `OrbitApp`, `_OrbitAuthGate`, `_GoogleSignInScreen`, `_AuthLoadingScreen`, `_AuthMessage` |
 | Login/registro Firebase | `OrbitAuthService`, `FirebaseOrbitAuthService`, `GoogleSignInClient`, `OrbitAuthUser` em `services/orbit_auth_service.dart` |
-| Dados dos conectores | `_googleServices`, `_GoogleConnector` |
-| Estado e navegação | `OrbitShell`, `_OrbitShellState`, `_Page`, `_NavigationSnapshot` |
-| Barra lateral | `OrbitSidebar`, `_SidebarNavButton`, `_ConversationSidebarRow`, `_SidebarDragArea` |
-| Cabeçalho desktop | `_WorkspaceHeader` |
+| Dados dos conectores | `googleConnectors`, `GoogleConnector` em `models/google_connector.dart` |
+| Estado e navegação | `OrbitShell`, `_OrbitShellState`, `_NavigationSnapshot`; `OrbitPage` em `lib/ui/navigation/` |
+| Barra lateral e rail | em `lib/ui/screens/shell/`: `OrbitSidebar`, `OrbitRail`; conta: `OrbitAccountMenu`; no shell: `_SidebarDragArea` |
+| Cabeçalho tablet/desktop | `_WorkspaceHeader` |
 | Conversa | em `lib/ui`: `OrbitWelcome`, `OrbitConversationView`, `OrbitComposer`; no shell: `_applyStarter`, `_toggleAnonymous` |
-| Conectores | `_ConnectorsPage`, `_ConnectorSection`, `_ConnectorServiceRow`, `_ConnectorAction`, `_ConnectedAccountCard`, `_ServiceIcon`, `_ConnectorFilter` |
-| Arquivadas | `_ArchivePage`, `_ArchiveConversationRow`, `_ArchiveConversationDetails`, `_ArchiveEmptyState` |
-| Comum | `_PageIntro` |
+| Conectores | `OrbitConnectorsPage` em `lib/ui/screens/connectors/`; no shell: `_connectGoogleService` |
+| Arquivadas | `OrbitArchivePage` em `lib/ui/screens/archive/`; no shell: `_restoreConversation`, `_restoreAndOpen` |
+| Listas | `OrbitListRow`, `OrbitListGroup`, `groupByRecency` em `lib/ui/components/` |
 
 ## Onde mexer
 
@@ -72,7 +72,7 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Renomear, arquivar, restaurar, excluir | `_OrbitShellState._renameConversation` e vizinhos |
 | Navegação e botão voltar | `_rememberCurrentScreen`, `_goBackOrHome`, `_handleSystemBack` |
 | Login/registro, sessão e logout | `services/orbit_auth_service.dart`, `_OrbitAuthGate`, `_GoogleSignInScreen` |
-| Adicionar/remover conector Google | `_googleServices`, `_connectGoogleService`, `_disconnectGoogle` |
+| Adicionar/remover conector Google | `googleConnectors`, `_connectGoogleService`, `_disconnectGoogle` |
 | Campo de mensagem e anexos | `OrbitComposer`, `_attachFiles` |
 | Formato salvo no histórico | `models/conversation.dart` (+ chave de versão em `conversation_store.dart`) |
 | Build/APK, assinatura, secrets | `.github/workflows/flutter.yml` |
