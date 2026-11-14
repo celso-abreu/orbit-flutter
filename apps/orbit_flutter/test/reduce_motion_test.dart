@@ -90,17 +90,20 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(const Key('send-button')));
-    // O cursor piscando do campo focado é uma animação do sistema, não do
-    // Orbit: tira o foco para medir só as animações do app.
     FocusManager.instance.primaryFocus?.unfocus();
-    // Só a entrada da mensagem (fade de 120 ms) pode rodar.
     await tester.pump(const Duration(milliseconds: 200));
 
-    // Sem revelação palavra por palavra: a resposta já está completa, o
-    // indicador saiu e nada continua animando.
-    expect(find.textContaining('Entendi o pedido sobre'), findsOneWidget);
+    // Sem revelação palavra por palavra: aos 200 ms a resposta já está
+    // completa (com streaming, só ~8 palavras teriam aparecido) e o indicador
+    // de atividade já saiu.
+    expect(find.textContaining('inteligência artificial.'), findsOneWidget);
     expect(find.byTooltip('Parar resposta'), findsNothing);
     expect(find.byType(OrbitActivity), findsNothing);
+
+    // Ripple do toque e cursor são animações do Material (não seguem
+    // disableAnimations) e duram < 1 s. Uma animação contínua do Orbit ainda
+    // estaria rodando aqui.
+    await tester.pump(const Duration(seconds: 1));
     expect(tester.hasRunningAnimations, isFalse);
   });
 }
