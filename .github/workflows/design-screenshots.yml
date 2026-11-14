@@ -37,8 +37,12 @@ jobs:
               > /tmp/s.txt 2>&1; then
             echo "::notice title=screenshots::OK $(ls test/screenshots/goldens | wc -l) arquivos"
           else
-            grep -E -A4 'EXCEPTION CAUGHT|Expected:|Error:|error:' /tmp/s.txt \
-              | head -40 | while IFS= read -r l; do echo "::warning title=shot::$l"; done
+            grep -E '\[E\]$' /tmp/s.txt | sed 's#.*/test/#test/#' | sort -u \
+              | while IFS= read -r l; do echo "::warning title=failed::$l"; done
+            grep -E 'overflowed by|screenshots_test.dart:[0-9]+|file:///.*lib/|Error:|Expected:|Which:' /tmp/s.txt \
+              | sed 's#file:///home/runner/work/orbit-flutter/orbit-flutter/apps/orbit_flutter/##' \
+              | awk '!seen[$0]++' | head -40 \
+              | while IFS= read -r l; do echo "::warning title=shot::$l"; done
             tail -5 /tmp/s.txt | tr '\n' ' ' | sed 's/^/::warning title=tail::/'
             echo
             exit 1

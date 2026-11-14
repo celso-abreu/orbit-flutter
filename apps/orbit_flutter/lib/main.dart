@@ -1068,7 +1068,8 @@ class _OrbitShellState extends State<OrbitShell> {
             drawer: isDesktop
                 ? null
                 : Drawer(
-                    width: width < 380 ? width * .92 : OrbitSize.sidebarWidth,
+                    // 352 até a barra lateral migrar (Etapa 6b).
+                    width: width < 380 ? width * .92 : 352,
                     child: SafeArea(child: sidebar),
                   ),
             appBar: isDesktop
