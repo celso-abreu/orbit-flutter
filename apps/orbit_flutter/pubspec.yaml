@@ -25,3 +25,23 @@ flutter:
   uses-material-design: true
   assets:
     - assets/google_2026/
+    - assets/fonts/OFL-InstrumentSans.txt
+    - assets/fonts/OFL-JetBrainsMono.txt
+  # Fontes da identidade "Órbita Privada" (SIL OFL 1.1; licenças em assets/fonts/).
+  # Instâncias estáticas geradas a partir das fontes variáveis do google/fonts.
+  fonts:
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Regular.ttf
+        - asset: assets/fonts/InstrumentSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InstrumentSans-SemiBold.ttf
+          weight: 600
+    - family: InstrumentSansDisplay
+      fonts:
+        - asset: assets/fonts/InstrumentSansDisplay-SemiBold.ttf
+          weight: 600
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500

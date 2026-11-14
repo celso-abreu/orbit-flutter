@@ -173,6 +173,8 @@ jobs:
           path: apps/orbit_flutter/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: ignore
       - name: Publish Android APK Release
+        # Só publica a partir do main; PRs e outros branches apenas compilam.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         working-directory: .
         env:
@@ -188,6 +190,8 @@ jobs:
               --notes "APK Android atualizado gerado a partir do commit $GITHUB_SHA."
           fi
       - name: Publish APK to release branch
+        # Só publica a partir do main; PRs e outros branches apenas compilam.
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         working-directory: .
         run: |

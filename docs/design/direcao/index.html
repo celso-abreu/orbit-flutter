@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit · Etapa 4 · Três direções visuais</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,75..100,400..700;1,75..100,400..700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,300..800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..500,0..1,0&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   Página de apresentação (neutra, para não competir com os conceitos)
+   ------------------------------------------------------------------ */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#161616;color:#e8e8e8;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.page{max-width:1280px;margin:0 auto;padding:40px 24px 80px}
+.page>header h1{font-size:28px;font-weight:650;letter-spacing:-.01em}
+.page>header p{color:#a8a8a8;max-width:780px;margin-top:6px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:#9a9a9a}
+.legend b{color:#e8e8e8;font-weight:600}
+section.concept{margin-top:56px;border-top:1px solid #2a2a2a;padding-top:28px}
+.c-head{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
+.c-head h2{font-size:22px;font-weight:650}
+.c-head .tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;margin-left:8px;vertical-align:3px}
+.tag.rec{background:#3C2A13;color:#F7D19C}.tag.no{background:#262626;color:#9a9a9a}
+.c-head p.lead{color:#b4b4b4;max-width:640px;margin-top:6px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px}
+.meta .box{background:#1d1d1d;border-radius:10px;padding:14px 16px;font-size:13.5px;color:#c4c4c4}
+.meta .box h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8a8a8a;font-weight:600;margin-bottom:8px}
+.meta .box ul{padding-left:16px}.meta .box li{margin:3px 0}
+.swatches{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.sw{width:56px;font-size:10.5px;color:#9a9a9a;line-height:1.25}
+.sw i{display:block;height:34px;border-radius:6px;margin-bottom:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.phones{display:flex;gap:28px;flex-wrap:wrap;margin-top:26px;align-items:flex-start}
+.phone-wrap figcaption{font-size:12.5px;color:#8f8f8f;margin-top:10px;max-width:360px}
+.phone{width:360px;height:760px;border-radius:34px;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 0 0 10px #0a0a0a,0 0 0 11px #2b2b2b}
+.status{height:28px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;opacity:.75}
+.icon{font-family:"Material Symbols Outlined";font-weight:300;font-style:normal;font-size:24px;line-height:1;display:inline-block;font-variation-settings:"opsz" 24}
+.hit{width:48px;height:48px;display:grid;place-items:center;border-radius:999px;flex:none}
+.notes{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.notes div{background:#1d1d1d;border-radius:10px;padding:14px 16px;font-size:13.5px;color:#c4c4c4}
+.notes h4{font-size:13px;margin-bottom:6px;color:#e8e8e8}
+@media (max-width:760px){.notes{grid-template-columns:1fr}}
+
+/* ==================================================================
+   A · ÓRBITA PRIVADA (instrumento de precisão)
+   Tokens propostos. Mesmos nomes que irão para o Flutter (OrbitColors).
+   ================================================================== */
+.A{
+  --base:#100E0C; --raised:#191714; --overlay:#22201D; --pressed:#2C2A27;
+  --hairline:#32302D; --outline:#716E6B;
+  --c1:#F2F0ED; --c2:#BAB7B3; --c3:#95928E;
+  --accent:#F3AE51; --on-accent:#100E0C; --accent-ct:#3C2A13; --on-accent-ct:#F7D19C;
+  --eclipse:#9CC4DD; --eclipse-ct:#172933;
+  --danger:#F47B74;
+  background:var(--base); color:var(--c1);
+  font-family:"Instrument Sans",sans-serif; font-variation-settings:"wdth" 100;
+}
+.A .mono{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--c3)}
+.A .bar{height:56px;flex:none;display:flex;align-items:center;padding:0 4px;gap:2px}
+.A .bar .title{flex:1;font-size:17px;font-weight:600;letter-spacing:-.005em;padding-left:4px}
+.A .bar .icon{color:var(--c2)}
+.A .body{flex:1;overflow:hidden;padding:0 20px;display:flex;flex-direction:column}
+.A .welcome{margin-top:auto;padding-bottom:20px}
+.A .mark{width:44px;height:44px;margin-bottom:22px}
+.A h3.display{font-size:30px;line-height:36px;font-weight:600;letter-spacing:-.02em;font-variation-settings:"wdth" 92}
+.A h3.display span{color:var(--c3)}
+.A .readout{display:flex;gap:14px;margin-top:18px;align-items:center}
+.A .readout .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:6px;vertical-align:1px}
+.A .starts{margin-top:26px;border-top:1px solid var(--hairline)}
+.A .starts div{min-height:52px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--hairline);font-size:15px;color:var(--c2)}
+.A .starts .icon{font-size:20px;color:var(--c3)}
+.A .composer-zone{padding:8px 12px 14px;flex:none}
+.A .composer{background:var(--raised);border-radius:26px;display:flex;align-items:center;padding:4px;gap:2px;box-shadow:inset 0 0 0 1px var(--hairline)}
+.A .composer.focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.A .composer .field{flex:1;font-size:16px;color:var(--c3);padding:0 4px}
+.A .composer .field.typed{color:var(--c1)}
+.A .composer .caret{display:inline-block;width:1.5px;height:19px;background:var(--accent);vertical-align:-4px;margin-left:1px}
+.A .send{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--pressed);color:var(--c3)}
+.A .send.on{background:var(--accent);color:var(--on-accent)}
+.A .send .icon{font-size:22px;font-weight:500}
+/* conversa */
+.A .thread{padding-top:8px;display:flex;flex-direction:column;gap:22px}
+.A .you{align-self:flex-end;max-width:84%;background:var(--overlay);border-radius:20px 20px 6px 20px;padding:11px 15px;font-size:16px;line-height:23px}
+.A .ans{font-size:16px;line-height:25px;color:var(--c1)}
+.A .ans p+p{margin-top:10px}
+.A .ans .meta-line{margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.A .orbit-spin{width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-left:4px}
+.A .actions{display:flex;gap:0;margin-top:6px;margin-left:-14px}
+.A .actions .icon{font-size:19px;color:var(--c3)}
+/* anônimo */
+.A .anon-banner{display:flex;align-items:center;gap:8px;color:var(--eclipse);font-size:13px;padding:0 6px 8px}
+.A .composer.anon{background:var(--eclipse-ct);box-shadow:none;outline:1.5px dashed var(--eclipse);outline-offset:-1.5px}
+.A .pill-anon{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 8px;border-radius:999px;background:var(--eclipse-ct);color:var(--eclipse);font-size:13px;font-weight:600}
+.A .pill-anon .icon{font-size:18px;color:var(--eclipse)}
+
+/* ==================================================================
+   B · CADERNO (editorial, leitura em primeiro lugar)
+   ================================================================== */
+.B{
+  --base:#130E0A; --raised:#1D1713; --overlay:#26201C; --hairline:#38322D;
+  --c1:#EFE7D8; --c2:#B8B0A3; --c3:#928B80; --accent:#86C9A5; --accent-ct:#1B3427;
+  background:var(--base); color:var(--c1); font-family:"Instrument Sans",sans-serif;
+}
+.B .serif{font-family:"Newsreader",serif;font-variation-settings:"opsz" 20}
+.B .bar{height:56px;flex:none;display:flex;align-items:center;padding:0 4px}
+.B .bar .title{flex:1;font-size:15px;font-weight:500;color:var(--c2);padding-left:4px}
+.B .bar .icon{color:var(--c2)}
+.B .body{flex:1;overflow:hidden;padding:0 24px;display:flex;flex-direction:column}
+.B .welcome{margin-top:72px}
+.B .kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.B h3.display{font-family:"Newsreader",serif;font-weight:400;font-size:40px;line-height:44px;letter-spacing:-.015em;margin-top:12px;font-variation-settings:"opsz" 60}
+.B h3.display em{color:var(--c3)}
+.B .lede{font-family:"Newsreader",serif;font-size:18px;line-height:27px;color:var(--c2);margin-top:14px}
+.B .composer-zone{padding:8px 20px 18px;flex:none}
+.B .composer{border-bottom:1px solid var(--c3);display:flex;align-items:center;min-height:52px;gap:4px}
+.B .composer .field{flex:1;font-size:16px;color:var(--c3)}
+.B .composer .field.typed{color:var(--c1)}
+.B .send{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--base)}
+.B .asked{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--c3);font-weight:600}
+.B .q{font-size:16px;line-height:23px;color:var(--c2);margin-top:4px;font-style:italic}
+.B .ans{font-family:"Newsreader",serif;font-size:18.5px;line-height:29px;margin-top:18px;font-variation-settings:"opsz" 16}
+.B .ans p+p{margin-top:12px}
+.B .rule{height:1px;background:var(--hairline);margin:22px 0}
+
+/* ==================================================================
+   C · EXPRESSIVO (Material 3 Expressive com cor de marca)
+   ================================================================== */
+.C{
+  --base:#0B1314; --raised:#132020; --overlay:#1C2C2D; --hairline:#2F3A3B;
+  --c1:#E4EDEE; --c2:#A9BCBC; --c3:#859697;
+  --primary:#50DDD5; --on-primary:#002927; --pct:#004845; --on-pct:#B7F2ED; --tertiary:#E6A4E0;
+  background:var(--base); color:var(--c1); font-family:"Roboto Flex",sans-serif;
+}
+.C .icon{font-family:"Material Symbols Rounded";font-weight:400}
+.C .bar{height:64px;flex:none;display:flex;align-items:center;padding:0 8px;gap:4px}
+.C .bar .title{flex:1;font-size:22px;font-weight:500;padding-left:4px;font-variation-settings:"wdth" 110}
+.C .body{flex:1;overflow:hidden;padding:0 16px;display:flex;flex-direction:column}
+.C h3.display{font-size:36px;line-height:42px;font-weight:600;margin-top:40px;font-variation-settings:"wdth" 120,"opsz" 48;letter-spacing:-.01em}
+.C h3.display span{color:var(--primary)}
+.C .chips{display:flex;flex-direction:column;gap:10px;margin-top:28px}
+.C .chip{background:var(--raised);border-radius:28px;min-height:64px;display:flex;align-items:center;gap:14px;padding:0 18px;font-size:16px}
+.C .chip .bubble{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--pct);color:var(--on-pct)}
+.C .chip:nth-child(2) .bubble{background:#5B2A57;color:#FFD6F8;border-radius:50%}
+.C .chip:nth-child(3) .bubble{background:#2D3F1E;color:#D6F2B8;border-radius:12px 20px 12px 20px}
+.C .composer-zone{padding:8px 12px 16px;flex:none;display:flex;gap:8px;align-items:flex-end}
+.C .composer{flex:1;background:var(--overlay);border-radius:28px;min-height:56px;display:flex;align-items:center;padding:0 6px 0 18px;font-size:16px;color:var(--c3)}
+.C .composer.typed{color:var(--c1)}
+.C .fab{width:56px;height:56px;border-radius:18px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;flex:none}
+.C .fab .icon{font-size:26px;font-weight:600}
+.C .you{align-self:flex-end;max-width:82%;background:var(--pct);color:var(--on-pct);border-radius:28px 28px 8px 28px;padding:14px 18px;font-size:16px;line-height:23px}
+.C .ans{background:var(--raised);border-radius:8px 28px 28px 28px;padding:16px 18px;font-size:16px;line-height:24px;max-width:94%}
+.C .thread{display:flex;flex-direction:column;gap:14px;padding-top:8px}
+.C .loader{display:flex;gap:6px;margin-top:10px}
+.C .loader i{width:10px;height:10px;border-radius:50%;background:var(--primary);display:block}
+.C .loader i:nth-child(2){border-radius:3px;background:var(--tertiary)}
+.C .loader i:nth-child(3){border-radius:50% 0 50% 0;background:var(--on-pct)}
+
+@media (prefers-reduced-motion: no-preference){
+  .A .orbit-spin{animation:spin 1.6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>Orbit · Três direções visuais para Início/Conversa</h1>
+  <p>Conceitos para avaliação (Etapa 4). Não são telas finais nem código de produção. O objetivo é comparar <b>linguagem</b>: cor, tipografia, composição e motivo visual. As cores são os valores propostos, com contraste calculado (ver <code>02-pesquisa-e-direcao.md</code>). As fontes vêm do Google Fonts (OFL) e podem ser empacotadas no app Flutter.</p>
+  <div class="legend"><span>Dials: <b>Variância 5</b> · <b>Movimento 4</b> · <b>Densidade 5</b></span><span>Tela: 360 × 760 dp (Android compacto)</span></div>
+</header>
+
+<!-- ============================ A ============================ -->
+<section class="concept">
+  <div class="c-head">
+    <div>
+      <h2>A · Órbita Privada <span class="tag rec">recomendada</span></h2>
+      <p class="lead">O Orbit como um <b>instrumento de precisão</b> que gira em torno de você. A base é grafite quente, quase silenciosa. Uma única cor <b>âmbar de sinal</b> indica o que é ação, foco ou atividade. Um anel orbital é a marca e também o indicador funcional de "gerando". Leituras discretas em mono mostram o estado de privacidade (local, somente leitura).</p>
+    </div>
+  </div>
+  <div class="meta">
+    <div class="box"><h4>Paleta</h4>
+      <div class="swatches">
+        <div class="sw"><i style="background:#100E0C"></i>base<br>#100E0C</div>
+        <div class="sw"><i style="background:#191714"></i>raised<br>#191714</div>
+        <div class="sw"><i style="background:#22201D"></i>overlay<br>#22201D</div>
+        <div class="sw"><i style="background:#BAB7B3"></i>texto 2<br>#BAB7B3</div>
+        <div class="sw"><i style="background:#F3AE51"></i>âmbar<br>#F3AE51</div>
+        <div class="sw"><i style="background:#9CC4DD"></i>eclipse<br>#9CC4DD</div>
+      </div>
+    </div>
+    <div class="box"><h4>Tipografia</h4><ul><li><b>Instrument Sans</b> (variável, wdth+wght): UI e leitura</li><li><b>JetBrains Mono</b>: só em leituras de estado e metadados</li><li>Display 30/36 com largura 92 (mais compacta)</li></ul></div>
+    <div class="box"><h4>Motivo e regras</h4><ul><li>Separar por tom e espaço; linha fina só em listas</li><li>Âmbar = ação/foco/atividade, nunca decoração</li><li>Anônimo = "eclipse": azul gelo + contorno tracejado (não depende só de cor)</li></ul></div>
+  </div>
+  <div class="phones">
+    <figure class="phone-wrap">
+      <div class="phone A">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="bar"><span class="hit"><span class="icon">menu</span></span><span class="title"></span><span class="hit"><span class="icon">contrast</span></span></div>
+        <div class="body">
+          <div class="welcome">
+            <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><ellipse cx="22" cy="22" rx="19" ry="9" fill="none" stroke="#716E6B" stroke-width="1.5" transform="rotate(-28 22 22)"/><circle cx="22" cy="22" r="6.5" fill="#F2F0ED"/><circle cx="37.2" cy="13.4" r="2.6" fill="#F3AE51"/></svg>
+            <h3 class="display">Pergunte o que quiser.<br><span>Sua conversa fica no seu aparelho.</span></h3>
+            <div class="readout mono"><span><i class="dot"></i>Local</span><span>Somente leitura</span><span>2 conectores</span></div>
+            <div class="starts">
+              <div>Resumir um texto longo <span class="icon">north_east</span></div>
+              <div>Planejar minha semana <span class="icon">north_east</span></div>
+              <div>Explicar um conceito <span class="icon">north_east</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="composer-zone">
+          <div class="composer"><span class="hit"><span class="icon">add</span></span><span class="field">Pergunte ao Orbit</span><span class="hit"><span class="send"><span class="icon">arrow_upward</span></span></span></div>
+        </div>
+      </div>
+      <figcaption>Início: composição alinhada à esquerda e ancorada embaixo, perto do polegar. Um título que comunica o diferencial. Os pontos de partida são linhas, não cards. Não há microfone até a função existir.</figcaption>
+    </figure>
+
+    <figure class="phone-wrap">
+      <div class="phone A">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="bar"><span class="hit"><span class="icon">menu</span></span><span class="title">Revisão do projeto</span><span class="hit"><span class="icon">more_horiz</span></span></div>
+        <div class="body">
+          <div class="thread">
+            <div class="you">Revise a estrutura do meu projeto e diga por onde começar.</div>
+            <div class="ans">
+              <div class="meta-line mono">Orbit · 14:32</div>
+              <p>Entendi o pedido sobre "revisar a estrutura do projeto". Esta é uma resposta progressiva de demonstração do Orbit.</p>
+              <p>O histórico foi salvo localmente e a interface está pronta para receber uma integração real<svg class="orbit-spin" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="#32302D" stroke-width="2"/><path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="#F3AE51" stroke-width="2" stroke-linecap="round"/></svg></p>
+            </div>
+          </div>
+        </div>
+        <div class="composer-zone">
+          <div class="composer focus"><span class="hit"><span class="icon">add</span></span><span class="field typed">E os testes?<span class="caret"></span></span><span class="hit"><span class="send" style="background:#F2F0ED;color:#100E0C"><span class="icon">stop</span></span></span></div>
+        </div>
+      </div>
+      <figcaption>Conversa durante a geração: o arco âmbar gira no fim do texto (indicador único). O composer continua <b>editável</b> e o botão vira "Parar". Foco = contorno âmbar. Sem avatar repetido; a resposta ocupa a largura toda para leitura.</figcaption>
+    </figure>
+
+    <figure class="phone-wrap">
+      <div class="phone A">
+        <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+        <div class="bar"><span class="hit"><span class="icon">menu</span></span><span class="title"></span><span class="pill-anon"><span class="icon">contrast</span>Anônimo</span><span style="width:8px"></span></div>
+        <div class="body">
+          <div class="welcome">
+            <svg class="mark" viewBox="0 0 44 44" aria-hidden="true"><ellipse cx="22" cy="22" rx="19" ry="9" fill="none" stroke="#9CC4DD" stroke-width="1.5" stroke-dasharray="3 3" transform="rotate(-28 22 22)"/><circle cx="22" cy="22" r="6.5" fill="none" stroke="#9CC4DD" stroke-width="1.5"/></svg>
+            <h3 class="display">Conversa anônima.<br><span>Nada será salvo no histórico.</span></h3>
+            <div class="readout mono"><span style="color:#9CC4DD">Não salva</span><span>Some ao sair</span></div>
+          </div>
+        </div>
+        <div class="composer-zone">
+          <div class="anon-banner"><span class="icon" style="font-size:18px">contrast</span>Anônimo · esta conversa não será salva</div>
+          <div class="composer anon"><span class="hit"><span class="icon">add</span></span><span class="field">Pergunte sem deixar rastro</span><span class="hit"><span class="send"><span class="icon">arrow_upward</span></span></span></div>
+        </div>
+      </div>
+      <figcaption>Modo anônimo ("eclipse"): o estado aparece em três lugares (barra, título e composer) e com três sinais (cor, contorno tracejado e texto). A marca vira órbita tracejada e vazia. É uma redundância intencional por se tratar de privacidade.</figcaption>
+    </figure>
+  </div>
+  <div class="notes">
+    <div><h4>Por que funciona</h4>Ancora a identidade no diferencial real (controle e privacidade). O motivo orbital tem <b>função</b>: progresso, estado anônimo e marca. Uma única cor de destaque cria hierarquia imediata. Respeita Variância 5 (estrutura familiar com assinatura própria), Movimento 4 (um único elemento animado, funcional) e Densidade 5.</div>
+    <div><h4>Riscos e mitigação</h4>O mono pode virar clichê de "app de dev": fica restrito a leituras de estado, no máximo uma linha por tela. O âmbar pode parecer "alerta": o tom é desaturado e não é usado em erros (erro = vermelho próprio). A base quente precisa ser validada em telas OLED reais.</div>
+  </div>
+</section>
+
+<!-- ============================ B ============================ -->
+<section class="concept">
+  <div class="c-head"><div>
+    <h2>B · Caderno <span class="tag no">descartada</span></h2>
+    <p class="lead">A conversa como <b>leitura</b>. As respostas usam serifa editorial, como uma página impressa. A pergunta do usuário aparece como uma nota curta. O composer é uma linha de escrita. A paleta é de papel escuro, marfim e verde-tinta.</p>
+  </div></div>
+  <div class="meta">
+    <div class="box"><h4>Paleta</h4><div class="swatches">
+      <div class="sw"><i style="background:#130E0A"></i>base</div><div class="sw"><i style="background:#1D1713"></i>raised</div><div class="sw"><i style="background:#EFE7D8"></i>marfim</div><div class="sw"><i style="background:#B8B0A3"></i>texto 2</div><div class="sw"><i style="background:#86C9A5"></i>tinta</div></div></div>
+    <div class="box"><h4>Tipografia</h4><ul><li><b>Newsreader</b> (serifa óptica): respostas e títulos</li><li><b>Instrument Sans</b>: interface</li></ul></div>
+    <div class="box"><h4>Motivo</h4><ul><li>Fios editoriais, kicker em versalete</li><li>Composer sublinhado</li></ul></div>
+  </div>
+  <div class="phones">
+    <figure class="phone-wrap"><div class="phone B">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="bar"><span class="hit"><span class="icon">menu</span></span><span class="title">Orbit</span><span class="hit"><span class="icon">edit_square</span></span></div>
+      <div class="body"><div class="welcome">
+        <div class="kicker">Sexta, 14 de novembro</div>
+        <h3 class="display">Por onde<br><em>começamos hoje?</em></h3>
+        <p class="lede">Escreva uma pergunta. O histórico fica guardado somente neste aparelho.</p>
+      </div></div>
+      <div class="composer-zone"><div class="composer"><span class="hit" style="margin-left:-12px"><span class="icon">add</span></span><span class="field">Escreva…</span><span class="hit"><span class="send"><span class="icon">arrow_upward</span></span></span></div></div>
+    </div><figcaption>Início: título serifado grande, data como kicker e composer em linha.</figcaption></figure>
+    <figure class="phone-wrap"><div class="phone B">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="bar"><span class="hit"><span class="icon">menu</span></span><span class="title">Revisão do projeto</span><span class="hit"><span class="icon">more_horiz</span></span></div>
+      <div class="body" style="padding-top:12px">
+        <div class="asked">Você perguntou</div>
+        <div class="q">Revise a estrutura do meu projeto e diga por onde começar.</div>
+        <div class="ans"><p>Entendi o pedido sobre "revisar a estrutura do projeto". Esta é uma resposta progressiva de demonstração do Orbit.</p><p>O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.</p></div>
+      </div>
+      <div class="composer-zone"><div class="composer"><span class="hit" style="margin-left:-12px"><span class="icon">add</span></span><span class="field">Continuar…</span><span class="hit"><span class="send"><span class="icon">arrow_upward</span></span></span></div></div>
+    </div><figcaption>Conversa: a resposta parece um texto de revista. A leitura longa é excelente.</figcaption></figure>
+  </div>
+  <div class="notes">
+    <div><h4>Pontos fortes</h4>A leitura de respostas longas é a melhor das três, e a identidade é forte e madura.</div>
+    <div><h4>Por que foi descartada</h4>(1) A serifa com papel quente está muito próxima da linguagem já associada a um assistente de IA conhecido, então a identidade não seria nossa. (2) A metáfora "caderno" não se liga ao conceito de órbita e privacidade. (3) O composer só com sublinhado tem baixa descoberta e área de toque ambígua no Android. (4) Com respostas ainda demonstrativas, otimizar a leitura longa é prematuro. <b>Aproveitamos:</b> medida de linha e entrelinha generosa nas respostas.</div>
+  </div>
+</section>
+
+<!-- ============================ C ============================ -->
+<section class="concept">
+  <div class="c-head"><div>
+    <h2>C · Expressivo <span class="tag no">descartada</span></h2>
+    <p class="lead">Adotar o <b>Material 3 Expressive</b> com uma cor de marca (turquesa + rosa terciário): formas grandes e variadas, containers tonais, FAB em forma de squircle e movimento com mola. É o mais "nativo Android 16".</p>
+  </div></div>
+  <div class="meta">
+    <div class="box"><h4>Paleta</h4><div class="swatches">
+      <div class="sw"><i style="background:#0B1314"></i>base</div><div class="sw"><i style="background:#132020"></i>raised</div><div class="sw"><i style="background:#004845"></i>container</div><div class="sw"><i style="background:#50DDD5"></i>primária</div><div class="sw"><i style="background:#E6A4E0"></i>terciária</div></div></div>
+    <div class="box"><h4>Tipografia</h4><ul><li><b>Roboto Flex</b> com largura expandida nos títulos</li></ul></div>
+    <div class="box"><h4>Motivo</h4><ul><li>Formas variadas (círculo, squircle, folha)</li><li>Mola com overshoot</li></ul></div>
+  </div>
+  <div class="phones">
+    <figure class="phone-wrap"><div class="phone C">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="bar"><span class="hit"><span class="icon">menu</span></span><span class="title">Orbit</span><span class="hit"><span class="icon">account_circle</span></span></div>
+      <div class="body">
+        <h3 class="display">Olá!<br><span>Como posso ajudar?</span></h3>
+        <div class="chips">
+          <div class="chip"><span class="bubble"><span class="icon">summarize</span></span>Resumir um texto</div>
+          <div class="chip"><span class="bubble"><span class="icon">calendar_month</span></span>Planejar a semana</div>
+          <div class="chip"><span class="bubble"><span class="icon">lightbulb</span></span>Explicar um conceito</div>
+        </div>
+      </div>
+      <div class="composer-zone"><div class="composer">Pergunte algo…</div><div class="fab"><span class="icon">arrow_upward</span></div></div>
+    </div><figcaption>Início: saudação grande, sugestões em containers tonais com formas variadas.</figcaption></figure>
+    <figure class="phone-wrap"><div class="phone C">
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="bar"><span class="hit"><span class="icon">arrow_back</span></span><span class="title" style="font-size:18px">Revisão do projeto</span><span class="hit"><span class="icon">more_vert</span></span></div>
+      <div class="body"><div class="thread">
+        <div class="you">Revise a estrutura do meu projeto e diga por onde começar.</div>
+        <div class="ans">Entendi o pedido sobre "revisar a estrutura do projeto". Esta é uma resposta progressiva de demonstração do Orbit.<div class="loader"><i></i><i></i><i></i></div></div>
+      </div></div>
+      <div class="composer-zone"><div class="composer typed">E os testes?</div><div class="fab" style="border-radius:50%"><span class="icon">stop</span></div></div>
+    </div><figcaption>Conversa: balões tonais para os dois lados e indicador de carregamento com formas que se transformam.</figcaption></figure>
+  </div>
+  <div class="notes">
+    <div><h4>Pontos fortes</h4>É familiar para quem usa Android 16, tem alvos de toque grandes, uma escada tonal de superfícies bem definida e boa parte vem pronta com os widgets Material.</div>
+    <div><h4>Por que foi descartada</h4>(1) O Orbit ficaria com cara de app do Google; a identidade viria da plataforma, não do produto. (2) A mola com overshoot e as formas variadas pedem Movimento ~7 e Variância ~7, acima dos dials. (3) O M3 Expressive é "Compose-first", e parte dos componentes ainda não existe no Flutter, o que exigiria muito código próprio para imitar a plataforma. (4) Os balões nos dois lados e os ícones nas sugestões repetem padrões de template. <b>Aproveitamos:</b> a escada de superfícies, os alvos de 48 dp, as window size classes e os state layers.</div>
+  </div>
+</section>
+</div>
+</body>
+</html>

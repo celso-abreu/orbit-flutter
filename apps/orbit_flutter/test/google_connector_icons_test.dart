@@ -11,6 +11,7 @@ void main() {
       'assets/google_2026/docs.svg',
       'assets/google_2026/sheets.svg',
       'assets/google_2026/tasks.svg',
+      'assets/google_2026/google_g.svg',
     ];
 
     for (final asset in assets) {

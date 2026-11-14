@@ -24,3 +24,7 @@ Thumbs.db
 google-services.json
 GoogleService-Info.plist
 key.properties
+
+# Capturas geradas pelo teste de screenshots (publicadas em docs/design pelo CI)
+apps/orbit_flutter/test/screenshots/goldens/
+apps/orbit_flutter/test/screenshots/failures/

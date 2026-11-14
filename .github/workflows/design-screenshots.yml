@@ -1,0 +1,80 @@
+# TEMPORÁRIO (Etapas 6/6b/7): gera capturas de tela do redesign para aprovação.
+# Roda os testes de test/screenshots com --update-goldens e publica só as
+# capturas do login (30–37) em docs/design/screenshots/etapa7 neste mesmo
+# branch (etapa6 e etapa6b ficam como registro do que foi aprovado).
+# Remover antes do merge.
+name: design-screenshots
+on:
+  push:
+    branches: ['arena/7e21f1e2-orbit-flutter']
+    paths:
+      - 'apps/orbit_flutter/**'
+      - '.github/workflows/design-screenshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: design-screenshots
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Gera capturas
+        run: |
+          if flutter test test/screenshots --update-goldens \
+              --dart-define=ORBIT_SCREENSHOTS=true --reporter expanded \
+              > /tmp/s.txt 2>&1; then
+            echo "::notice title=screenshots::OK $(ls test/screenshots/goldens | wc -l) arquivos"
+          else
+            grep -E '\[E\]$' /tmp/s.txt | sed 's#.*/test/#test/#' | sort -u \
+              | while IFS= read -r l; do echo "::warning title=failed::$l"; done
+            grep -E 'overflowed by|screenshots_test.dart:[0-9]+|file:///.*lib/|Error:|Expected:|Which:|TestFailure|não encontrado' /tmp/s.txt \
+              | sed 's#file:///home/runner/work/orbit-flutter/orbit-flutter/apps/orbit_flutter/##' \
+              | awk '!seen[$0]++' | head -60 \
+              | while IFS= read -r l; do echo "::warning title=shot::$l"; done
+            tail -5 /tmp/s.txt | tr '\n' ' ' | sed 's/^/::warning title=tail::/'
+            echo
+            exit 1
+          fi
+      - name: Diagnóstico
+        if: failure()
+        run: |
+          [ -f /tmp/shot-debug.txt ] || exit 0
+          msg=$(head -80 /tmp/shot-debug.txt | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice title=debug::$msg"
+      - name: Publica no branch
+        if: always()
+        working-directory: .
+        run: |
+          note() { echo "::notice title=publish::$*"; }
+          fail() { echo "::error title=publish::$*"; exit 1; }
+          src=apps/orbit_flutter/test/screenshots/goldens
+          dest=docs/design/screenshots/etapa7
+          [ -d "$src" ] || fail "sem pasta $src"
+          note "geradas: $(ls "$src" | tr '\n' ' ')"
+          mkdir -p "$dest"
+          cp "$src"/3*.png "$dest/" || fail "cp falhou"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$dest" || fail "git add falhou"
+          if git diff --cached --quiet; then note "sem mudanças"; exit 0; fi
+          git commit -q -m "docs(design): capturas da Etapa 7 (${GITHUB_SHA::7})" \
+            || fail "commit falhou"
+          out=$(git pull -q --rebase --autostash origin "$GITHUB_REF_NAME" 2>&1) \
+            || fail "pull: $(echo "$out" | tail -2 | tr '\n' ' ')"
+          out=$(git push -q origin "HEAD:$GITHUB_REF_NAME" 2>&1) \
+            || fail "push: $(echo "$out" | tail -3 | tr '\n' ' ')"
+          note "publicado $(git rev-parse --short HEAD)"

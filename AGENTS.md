@@ -20,7 +20,8 @@ As respostas do chat são **demonstrativas** (não há backend de IA).
 | Achar um símbolo com número de linha | `python3 tools/gen_project_map.py --stdout \| grep <nome>` |
 | Entender fluxo, estado e decisões | `docs/ai/ARCHITECTURE.md` |
 | Saber para que serve cada dependência | `docs/ai/DEPENDENCIES.md` |
-| Regras visuais (UI Apple-like) | `docs/apple-design-flutter/SKILL.md` (só ao mexer em UI) |
+| Direção visual, tokens e regras de UI | `docs/design/02-pesquisa-e-direcao.md` (só ao mexer em UI) |
+| Auditoria de design e pendências | `docs/design/01-auditoria.md` |
 
 `apps/orbit_flutter/lib/main.dart` tem ~100 KB. **Não leia o arquivo inteiro.** Ache o símbolo com o comando acima e leia só o intervalo de linhas necessário.
 
@@ -62,9 +63,11 @@ Para focar no que mudou recentemente, use `git diff --stat` e `git log --oneline
 ## Convenções do código
 
 - Strings de UI em português, aspas simples no Dart.
-- Cores, tipografia, raios e tamanhos vêm de `OrbitAppleTokens` (`lib/orbit_apple_tokens.dart`). Prefira tokens a valores soltos.
-- Widgets privados de tela ficam em `main.dart` com prefixo `_`. Modelos em `lib/models/`, persistência em `lib/services/`.
-- Acessibilidade é parte do contrato: mantenha `Semantics`, `OrbitAppleTokens.usesLargeText` e `OrbitAppleTokens.motionDuration` ao alterar widgets.
+- **Interface em migração para lib/ui** (aprovado em 2026-11): lib/ui/theme (tokens e `ThemeData`), lib/ui/components (widgets reutilizáveis) e lib/ui/screens (telas). Migre **uma tela por vez**, sem mudar regras de negócio. Código novo de UI não entra em `main.dart`.
+- Nenhuma cor, tamanho de fonte, raio, espaçamento ou duração solta em widget: use os tokens do tema. `OrbitAppleTokens` (`lib/orbit_apple_tokens.dart`) é **legado** e só vale para as telas ainda não migradas.
+- A Apple HIG e o Material 3 são régua de qualidade (alvos de toque ≥ 48 dp, contraste, texto escalável), não a identidade visual. Plataforma principal: Android; apenas tema escuro por enquanto, com tokens preparados para tema claro.
+- Modelos em `lib/models/`, persistência em `lib/services/`.
+- Acessibilidade é parte do contrato: mantenha `Semantics`, `OrbitAppleTokens.usesLargeText` e a redução de movimento (`OrbitMotion.of`/`OrbitMotion.reduced` no código novo, `OrbitAppleTokens.motionDuration` no legado) ao alterar widgets.
 - Não renomeie as `Key(...)` usadas pelos testes (ex.: `composer-input`, `send-button`, `anonymous-chat-button`, `composer-add-menu`, `connectors-search-field`).
 - Sem `print` (regra `avoid_print`); prefira `const` onde possível.
 
