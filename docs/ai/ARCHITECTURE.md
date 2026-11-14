@@ -79,3 +79,5 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 
 - 2026-11: documentação para agentes criada em `docs/ai/`; `AGENTS.md` é a fonte única de instruções.
 - 2026-11: login/registro com Firebase Authentication e Google; login obrigatório em release e modo convidado só em desenvolvimento, mantendo o histórico local separado por UID.
+- 2026-11: CI voltou a compilar no Flutter 3.50 (`Semantics` deixou de ser `const`; `GoogleSignInException` usa `description`). Erros do Google Sign-In passam por `googleSignInErrorMessage`; cancelar o fluxo não gera aviso.
+- 2026-11: redesign com identidade própria (direção "Órbita Privada", em `docs/design/`). A UI migra de forma incremental para lib/ui (theme, components, screens); `OrbitAppleTokens` vira legado.
