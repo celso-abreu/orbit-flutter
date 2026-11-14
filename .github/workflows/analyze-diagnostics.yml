@@ -37,5 +37,10 @@ jobs:
           else
             grep -E '\[E\]$' /tmp/t.txt | sed 's#.*/test/#test/#' | sort -u | head -12 | while IFS= read -r l; do echo "::warning title=failed::$l"; done
             grep -E 'overflowed by|file:///.*lib/|Expected:|Actual:|Which:' /tmp/t.txt | sed 's#file:///home/runner/work/orbit-flutter/orbit-flutter/apps/orbit_flutter/##' | awk '!seen[$0]++' | head -30 | while IFS= read -r l; do echo "::warning title=detail::$l"; done
+            blk=$(grep -n -m1 -E 'EXCEPTION CAUGHT|Test failed' /tmp/t.txt | cut -d: -f1)
+            if [ -n "$blk" ]; then
+              msg=$(sed -n "${blk},$((blk+45))p" /tmp/t.txt | sed 's#file:///home/runner/work/orbit-flutter/orbit-flutter/apps/orbit_flutter/##' | cut -c1-160 | sed ':a;N;$!ba;s/\n/%0A/g')
+              echo "::notice title=exception::$msg"
+            fi
             tail -3 /tmp/t.txt | tr '\n' ' ' | sed 's/^/::warning title=tail::/'; echo
           fi
