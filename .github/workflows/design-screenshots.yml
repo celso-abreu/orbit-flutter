@@ -43,12 +43,16 @@ jobs:
               | sed 's#file:///home/runner/work/orbit-flutter/orbit-flutter/apps/orbit_flutter/##' \
               | awk '!seen[$0]++' | head -40 \
               | while IFS= read -r l; do echo "::warning title=shot::$l"; done
-            [ -f /tmp/shot-debug.txt ] && head -60 /tmp/shot-debug.txt \
-              | while IFS= read -r l; do echo "::warning title=debug::$l"; done
             tail -5 /tmp/s.txt | tr '\n' ' ' | sed 's/^/::warning title=tail::/'
             echo
             exit 1
           fi
+      - name: Diagnóstico
+        if: failure()
+        run: |
+          [ -f /tmp/shot-debug.txt ] || exit 0
+          msg=$(head -80 /tmp/shot-debug.txt | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice title=debug::$msg"
       - name: Publica no branch
         if: always()
         working-directory: .
@@ -67,7 +71,7 @@ jobs:
           if git diff --cached --quiet; then note "sem mudanças"; exit 0; fi
           git commit -q -m "docs(design): capturas da Etapa 6 (${GITHUB_SHA::7})" \
             || fail "commit falhou"
-          out=$(git pull -q --rebase origin "$GITHUB_REF_NAME" 2>&1) \
+          out=$(git pull -q --rebase --autostash origin "$GITHUB_REF_NAME" 2>&1) \
             || fail "pull: $(echo "$out" | tail -2 | tr '\n' ' ')"
           out=$(git push -q origin "HEAD:$GITHUB_REF_NAME" 2>&1) \
             || fail "push: $(echo "$out" | tail -3 | tr '\n' ' ')"
