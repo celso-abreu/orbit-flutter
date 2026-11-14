@@ -5,7 +5,7 @@ Gerado por `tools/gen_project_map.py`. **Nao edite a mao.** Atualize com:
 
 Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo inteiro.
 
-## `apps/orbit_flutter/lib/main.dart` (2841 linhas, 94.2 KB)
+## `apps/orbit_flutter/lib/main.dart` (2845 linhas, 94.4 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
@@ -25,7 +25,7 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `_Page` | enum | 387 |
 | `_NavigationSnapshot` | class | 389-397 |
 | `OrbitShell` | class | 399-415 |
-| `_OrbitShellState` | class | 417-1304 |
+| `_OrbitShellState` | class | 417-1308 |
 |   `._loadConversations` | method | 451 |
 |   `._saveHistory` | method | 464 |
 |   `._rememberCurrentScreen` | method | 487 |
@@ -53,35 +53,35 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |   `._loadingView` | method | 936 |
 |   `._errorView` | method | 942 |
 |   `._conversationActions` | method | 986 |
-|   `._buildContent` | method | 1244 |
-|   `._attachFiles` | method | 1276 |
-| `OrbitSidebar` | class | 1306-1332 |
-| `_OrbitSidebarState` | class | 1334-1596 |
-|   `._closeDrawer` | method | 1344 |
-| `_SidebarNavButton` | class | 1598-1678 |
-| `_ConversationSidebarRow` | class | 1680-1783 |
-| `_AccountMenuAction` | enum | 1785 |
-| `_AccountMenu` | class | 1787-1852 |
-| `_WorkspaceHeader` | class | 1854-1944 |
-| `_SidebarDragArea` | class | 1946-1957 |
-| `_SidebarDragAreaState` | class | 1959-2001 |
-|   `._openIfNeeded` | method | 1965 |
-|   `._resetDrag` | method | 1971 |
-| `_GoogleConnector` | class | 2003-2017 |
-| `_PageIntro` | class | 2019-2040 |
-| `_ConnectorFilter` | enum | 2042-2050 |
-| `_ConnectorsPage` | class | 2052-2071 |
-| `_ConnectorsPageState` | class | 2073-2325 |
-|   `._buildFilterChip` | method | 2296 |
-| `_ConnectorSection` | class | 2327-2381 |
-| `_ConnectedAccountCard` | class | 2383-2446 |
-| `_ConnectorServiceRow` | class | 2448-2525 |
-| `_ServiceIcon` | class | 2527-2568 |
-| `_ConnectorAction` | class | 2570-2636 |
-| `_ArchivePage` | class | 2638-2708 |
-| `_ArchiveEmptyState` | class | 2710-2741 |
-| `_ArchiveConversationRow` | class | 2743-2813 |
-| `_ArchiveConversationDetails` | class | 2815-2841 |
+|   `._buildContent` | method | 1248 |
+|   `._attachFiles` | method | 1280 |
+| `OrbitSidebar` | class | 1310-1336 |
+| `_OrbitSidebarState` | class | 1338-1600 |
+|   `._closeDrawer` | method | 1348 |
+| `_SidebarNavButton` | class | 1602-1682 |
+| `_ConversationSidebarRow` | class | 1684-1787 |
+| `_AccountMenuAction` | enum | 1789 |
+| `_AccountMenu` | class | 1791-1856 |
+| `_WorkspaceHeader` | class | 1858-1948 |
+| `_SidebarDragArea` | class | 1950-1961 |
+| `_SidebarDragAreaState` | class | 1963-2005 |
+|   `._openIfNeeded` | method | 1969 |
+|   `._resetDrag` | method | 1975 |
+| `_GoogleConnector` | class | 2007-2021 |
+| `_PageIntro` | class | 2023-2044 |
+| `_ConnectorFilter` | enum | 2046-2054 |
+| `_ConnectorsPage` | class | 2056-2075 |
+| `_ConnectorsPageState` | class | 2077-2329 |
+|   `._buildFilterChip` | method | 2300 |
+| `_ConnectorSection` | class | 2331-2385 |
+| `_ConnectedAccountCard` | class | 2387-2450 |
+| `_ConnectorServiceRow` | class | 2452-2529 |
+| `_ServiceIcon` | class | 2531-2572 |
+| `_ConnectorAction` | class | 2574-2640 |
+| `_ArchivePage` | class | 2642-2712 |
+| `_ArchiveEmptyState` | class | 2714-2745 |
+| `_ArchiveConversationRow` | class | 2747-2817 |
+| `_ArchiveConversationDetails` | class | 2819-2845 |
 
 ## `apps/orbit_flutter/lib/models/conversation.dart` (117 linhas, 3.4 KB)
 
@@ -193,12 +193,12 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `_EnterTransition` | class | 196-220 |
 | `_JumpToEndButton` | class | 221-297 |
 
-## `apps/orbit_flutter/lib/ui/screens/home/orbit_welcome.dart` (125 linhas, 4.0 KB)
+## `apps/orbit_flutter/lib/ui/screens/home/orbit_welcome.dart` (136 linhas, 4.4 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
 | `orbitDefaultStarters` | const | 9-28 |
-| `OrbitWelcome` | class | 29-125 |
+| `OrbitWelcome` | class | 29-136 |
 
 ## `apps/orbit_flutter/lib/ui/theme/orbit_colors.dart` (167 linhas, 5.7 KB)
 

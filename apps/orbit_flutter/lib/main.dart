@@ -1001,15 +1001,6 @@ class _OrbitShellState extends State<OrbitShell> {
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = OrbitBreakpoints.classify(width) ==
         OrbitWindowClass.expanded;
-    final selected = _selectedConversation;
-    final activeConversations = _conversations
-        .where((item) => !item.isArchived && !item.id.startsWith('anon-'))
-        .toList()
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    final archivedConversations = _conversations
-        .where((item) => item.isArchived && !item.id.startsWith('anon-'))
-        .toList()
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
     return FutureBuilder<void>(
       future: _ready,
@@ -1020,6 +1011,19 @@ class _OrbitShellState extends State<OrbitShell> {
         if (snapshot.connectionState != ConnectionState.done) {
           return Scaffold(body: _loadingView());
         }
+
+        // Calculado aqui dentro: quando o histórico termina de carregar, só o
+        // builder do FutureBuilder roda de novo. Fora dele, as listas ficavam
+        // vazias até a próxima interação.
+        final selected = _selectedConversation;
+        final activeConversations = _conversations
+            .where((item) => !item.isArchived && !item.id.startsWith('anon-'))
+            .toList()
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+        final archivedConversations = _conversations
+            .where((item) => item.isArchived && !item.id.startsWith('anon-'))
+            .toList()
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
         final isWorkspaceScreen = _page == _Page.home;
         final showComposer = isWorkspaceScreen;

@@ -182,6 +182,29 @@ void main() {
     expect(store.conversations, isEmpty);
   });
 
+  testWidgets('histórico salvo aparece na barra lateral ao abrir o app', (
+    tester,
+  ) async {
+    final at = DateTime(2026, 11, 14, 9);
+    final store = _MemoryConversationStore()
+      ..conversations = [
+        Conversation(
+          id: 'salva',
+          title: 'Conversa salva',
+          createdAt: at,
+          updatedAt: at,
+          turns: const [],
+        ),
+      ];
+    await tester.pumpWidget(OrbitApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    expect(find.text('Conversa salva'), findsOneWidget);
+    expect(find.text('Seus chats aparecerão aqui'), findsNothing);
+  });
+
   testWidgets('ponto de partida só preenche o composer', (tester) async {
     final store = _MemoryConversationStore();
     await tester.pumpWidget(OrbitApp(store: store));

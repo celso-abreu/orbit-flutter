@@ -67,24 +67,35 @@ class OrbitWelcome extends StatelessWidget {
                 '${connectedServices == 0 ? 'Nenhum conector' : connectors}.',
           );
 
+    // Títulos já são grandes: limitamos a ampliação a 1,5× (como o
+    // escalonamento não linear do Android 14). O corpo segue livre.
+    Widget display(Widget child) => MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.5,
+          child: child,
+        );
+
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         OrbitMark(eclipse: anonymous),
         const SizedBox(height: OrbitSpace.xl),
-        Semantics(
-          header: true,
-          child: Text(
-            anonymous ? 'Conversa anônima.' : 'O que devemos criar?',
-            style: OrbitType.display.copyWith(color: colors.contentPrimary),
+        display(
+          Semantics(
+            header: true,
+            child: Text(
+              anonymous ? 'Conversa anônima.' : 'O que devemos criar?',
+              style: OrbitType.display.copyWith(color: colors.contentPrimary),
+            ),
           ),
         ),
-        Text(
-          anonymous
-              ? 'Nada será salvo no histórico.'
-              : 'O histórico fica salvo neste aparelho.',
-          style: OrbitType.display.copyWith(color: colors.contentTertiary),
+        display(
+          Text(
+            anonymous
+                ? 'Nada será salvo no histórico.'
+                : 'O histórico fica salvo neste aparelho.',
+            style: OrbitType.display.copyWith(color: colors.contentTertiary),
+          ),
         ),
         const SizedBox(height: OrbitSpace.lg),
         readout,

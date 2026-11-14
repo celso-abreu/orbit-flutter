@@ -101,7 +101,7 @@ class OrbitAnonymousBanner extends StatelessWidget {
             const SizedBox(width: OrbitSpace.sm),
             Expanded(
               child: Text(
-                'Modo anônimo ativado · esta conversa não será salva',
+                'Modo anônimo ativado · nada será salvo',
                 style: OrbitType.label.copyWith(color: colors.eclipse),
               ),
             ),
