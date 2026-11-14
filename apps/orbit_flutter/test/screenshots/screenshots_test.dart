@@ -6,6 +6,7 @@
 // As imagens vão para test/screenshots/goldens/ (ignorado pelo git); o
 // workflow temporário `design-screenshots` as copia para docs/design.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -88,11 +89,21 @@ Conversation _sampleConversation() {
 Future<void> _tapText(WidgetTester tester, String text) async {
   final finder = find.text(text);
   if (finder.evaluate().isEmpty) {
-    final visible = tester
-        .widgetList<Text>(find.byType(Text))
-        .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '')
-        .join(' | ');
-    throw TestFailure('"$text" não encontrado. Na tela: $visible');
+    final sidebars = tester.widgetList<OrbitSidebar>(
+      find.byType(OrbitSidebar, skipOffstage: false),
+    );
+    final facts = [
+      'alvo: $text',
+      'offstage: ${find.text(text, skipOffstage: false).evaluate().length}',
+      for (final s in sidebars) 'sidebar.conversas: ${s.conversations.length}',
+      for (final t in tester.widgetList<Text>(find.byType(Text)))
+        'texto: ${t.data ?? t.textSpan?.toPlainText()}',
+    ];
+    File('/tmp/shot-debug.txt').writeAsStringSync(
+      '${facts.join('\n')}\n',
+      mode: FileMode.append,
+    );
+    throw TestFailure('"$text" não encontrado (ver /tmp/shot-debug.txt)');
   }
   await tester.tap(finder.last);
   await tester.pumpAndSettle();
