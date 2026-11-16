@@ -1,0 +1,6 @@
+{
+  "name": "Orbit",
+  "description": "Orbit: app Android de chat com histórico local, login Google via Firebase e conectores Google somente leitura.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
