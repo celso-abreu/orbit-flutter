@@ -61,8 +61,9 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 
 - `OrbitIcons` em `orbit_icons.dart` centraliza constantes `IconData` geradas de `tools/orbit_icons.json`. Luminous é a base e Google Symbols complementa arquivar, restaurar e o fallback de planilhas.
 - Os dois subconjuntos TTF em `assets/fonts/` são registrados no pubspec. O app não lê as fontes do Drive nem depende de rede em runtime.
-- Os nomes são estáticos e compatíveis com tree shaking em release. Símbolo do Orbit, logos SVG dos conectores, tipografia, tooltips e callbacks foram preservados.
+- Os nomes são estáticos e compatíveis com tree shaking em release. Símbolo do Orbit, marcas dos conectores, tipografia, tooltips e callbacks foram preservados.
 - Proveniência, autorização e regeneração em [ICONOGRAPHY.md](ICONOGRAPHY.md).
+- `_ServiceIcon` usa `SvgPicture.asset` para SVG e `Image.asset` para PNG local. Contatos usa a arte com degradê de novembro/2026; o fallback da fonte não substitui o logo oficial.
 
 ## Acessibilidade e movimento
 

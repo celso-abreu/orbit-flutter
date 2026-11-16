@@ -5,7 +5,7 @@ Gerado por `tools/gen_project_map.py`. **Nao edite a mao.** Atualize com:
 
 Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo inteiro.
 
-## `apps/orbit_flutter/lib/main.dart` (3373 linhas, 111.9 KB)
+## `apps/orbit_flutter/lib/main.dart` (3377 linhas, 112.0 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
@@ -89,12 +89,12 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `_ConnectorSection` | class | 2859-2913 |
 | `_ConnectedAccountCard` | class | 2915-2978 |
 | `_ConnectorServiceRow` | class | 2980-3057 |
-| `_ServiceIcon` | class | 3059-3100 |
-| `_ConnectorAction` | class | 3102-3168 |
-| `_ArchivePage` | class | 3170-3240 |
-| `_ArchiveEmptyState` | class | 3242-3273 |
-| `_ArchiveConversationRow` | class | 3275-3345 |
-| `_ArchiveConversationDetails` | class | 3347-3373 |
+| `_ServiceIcon` | class | 3059-3104 |
+| `_ConnectorAction` | class | 3106-3172 |
+| `_ArchivePage` | class | 3174-3244 |
+| `_ArchiveEmptyState` | class | 3246-3277 |
+| `_ArchiveConversationRow` | class | 3279-3349 |
+| `_ArchiveConversationDetails` | class | 3351-3377 |
 
 ## `apps/orbit_flutter/lib/models/conversation.dart` (117 linhas, 3.4 KB)
 

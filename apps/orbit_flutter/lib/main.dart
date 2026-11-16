@@ -40,7 +40,7 @@ const _googleServices = [
     name: 'Google Contatos',
     description: 'Contatos da conta (somente leitura)',
     icon: OrbitIcons.contacts,
-    iconAsset: 'assets/google_2026/contacts.svg',
+    iconAsset: 'assets/google_2026/contacts.png',
     scopes: ['https://www.googleapis.com/auth/contacts.readonly'],
   ),
   _GoogleConnector(
@@ -3068,15 +3068,19 @@ class _ServiceIcon extends StatelessWidget {
     if (asset == null) {
       iconContent = Icon(icon, size: 22, color: OrbitAppleTokens.primaryLabel);
     } else {
-      final isFullBleedCircle = asset!.contains('contacts');
-      final iconSize = isFullBleedCircle ? 22.0 : 24.0;
       iconContent = SizedBox(
-        width: iconSize,
-        height: iconSize,
-        child: SvgPicture.asset(
-          asset!,
-          fit: BoxFit.contain,
-        ),
+        width: 24,
+        height: 24,
+        child: asset!.endsWith('.svg')
+            ? SvgPicture.asset(
+                asset!,
+                fit: BoxFit.contain,
+              )
+            : Image.asset(
+                asset!,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
       );
     }
 

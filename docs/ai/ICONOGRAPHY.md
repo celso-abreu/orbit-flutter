@@ -34,7 +34,7 @@ Esta imagem é uma **comparação exploratória das fontes, não uma captura de 
 | Privacidade e conta | Incógnito, histórico desativado, pessoa, conta e cadeado |
 | Feedback | Confirmar, sucesso, erro, limpar e busca sem resultados |
 | Arquivadas | Arquivar, restaurar e excluir |
-| Fallbacks dos conectores | E-mail, pasta, agenda, contatos, documento, planilha e vídeo; os logos SVG continuam prioritários |
+| Fallbacks dos conectores | E-mail, pasta, agenda, contatos, documento, planilha e vídeo; os logos oficiais continuam prioritários |
 
 O modo anônimo mantém dois desenhos distintos: incógnito quando desativado e histórico desativado quando ativo, além da cor e do tooltip já existentes. Voltar e painel lateral respeitam a direção do texto.
 
@@ -44,7 +44,7 @@ O modo anônimo mantém dois desenhos distintos: incógnito quando desativado e 
 - Google Symbols: **3 ícones / 1.964 bytes**.
 - Total das fontes incorporadas: **12.300 bytes**, antes da compressão do APK.
 - Os arquivos WOFF2 completos (416.468 bytes somados) não são distribuídos junto do app.
-- Tipografia, cores, tamanhos dos controles, símbolo do Orbit, logos Google, tooltips, chaves dos testes, navegação e callbacks foram preservados.
+- Tipografia, cores, tamanhos dos controles, símbolo do Orbit, marcas Google, tooltips, chaves dos testes, navegação e callbacks foram preservados.
 - Não há pacote Dart novo nem requisição de rede para buscar ícones.
 
 ## Fonte de verdade e manutenção
@@ -75,3 +75,9 @@ Para ampliar a seleção: escolha o glifo e seu Unicode na fonte original, atual
 - Regenerar com os mesmos originais deve produzir os mesmos bytes.
 - Os testes Flutter cobrem carregamento das duas fontes, compositor e menu, modo anônimo, navegação desktop, logos dos conectores e restauração de arquivadas.
 - Ao validar no dispositivo, conferir os ícones em tela pequena e desktop, texto ampliado, tooltips/leitor de tela e contraste. A imagem acima não substitui esse teste.
+
+## Correção do logo de Contatos — 16/11/2026
+
+O SVG circular antigo foi substituído pela arte do redesign com degradê anunciado pelo Google em 02/11/2026. O arquivo é um PNG transparente recortado da imagem publicada, sem redesenho ou geração do logo. Os demais assets dos conectores e os ícones de fonte não foram alterados.
+
+Contatos usa `Image.asset` a 24 px com proporção preservada; os demais logos continuam em `SvgPicture.asset`. A lista de testes passou a incluir todos os oito conectores, além de conferir que a tela usa o asset atualizado de Contatos. Referências e processamento estão nos [avisos de terceiros](../../apps/orbit_flutter/THIRD_PARTY_NOTICES.md).

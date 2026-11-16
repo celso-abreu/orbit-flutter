@@ -2,16 +2,19 @@
 
 ## Google service marks
 
-The SVG files in this directory identify optional Google integrations. They are
+The image assets in assets/google_2026/ identify optional Google integrations. They are
 shown only to identify the corresponding service; their inclusion does not
 imply sponsorship or endorsement.
 
 ### Contacts
 
-- File: `contacts.svg`
-- Wikimedia Commons source: [Google Contacts icon (2022).svg](https://commons.wikimedia.org/wiki/File:Google_Contacts_icon_(2022).svg)
-- Author: Google
-- License information on Commons: Public domain (`PD-textlogo`); trademarked.
+- File: `assets/google_2026/contacts.png`
+- Artwork: Google Contacts gradient redesign announced November 2, 2026.
+- Primary reference: [Google's icon refresh announcement](https://blog.google/products-and-platforms/products/messages/updated-icons-messages-phone-contacts/).
+- Source image mirror: [9to5Google coverage and announcement artwork](https://9to5google.com/2026/11/02/google-messages-phone-icon-gradient-redesign/).
+- Author: Google LLC.
+- Processing: the Contacts artwork was cropped from the published image, its white matte removed, then proportionally resized and transparently padded. The logo was not generated or redrawn. Source URLs are also embedded in the PNG metadata.
+- Google's copyright and trademark rights apply. This asset is shown only to identify the optional Google Contacts integration; no public-domain or standalone open-source license is asserted.
 
 ### YouTube
 

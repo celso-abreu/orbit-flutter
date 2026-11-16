@@ -24,8 +24,8 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
 └── apps/orbit_flutter/
     ├── pubspec.yaml                  dependências e assets
     ├── analysis_options.yaml         flutter_lints + avoid_print + prefer_const_*
-    ├── THIRD_PARTY_NOTICES.md        créditos dos SVGs e autorização das fontes de ícones
-    ├── assets/google_2026/           SVGs dos conectores Google
+    ├── THIRD_PARTY_NOTICES.md        créditos dos assets e autorização das fontes de ícones
+    ├── assets/google_2026/           SVGs/PNG dos conectores Google
     ├── assets/fonts/                 subconjuntos TTF de Luminous e Google Symbols
     ├── lib/
     │   ├── main.dart                 app: tema, autenticação, shell, telas e widgets
@@ -40,7 +40,7 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
         ├── conversation_store_test.dart      isolamento local por UID
         ├── widget_test.dart                  testes de widget da interface
         ├── orbit_icons_test.dart             fontes locais e integração dos ícones
-        └── google_connector_icons_test.dart  carregamento dos SVGs
+        └── google_connector_icons_test.dart  carregamento e integração das imagens dos conectores
 ```
 
 Não versionados (gerados no CI ou localmente): `apps/orbit_flutter/android/`, `.ci_scaffold/`, `build/`, `.dart_tool/`.

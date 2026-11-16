@@ -24,7 +24,7 @@ SDK Dart: `>=3.6.0 <4.0.0`.
 
 ## Assets
 
-- `assets/google_2026/`: SVGs dos conectores, preservados.
+- `assets/google_2026/`: logos dos conectores; SVGs e o PNG transparente de Contatos (redesign de novembro/2026). PNG usa `Image.asset` do Flutter, sem pacote adicional.
 - `assets/fonts/`: dois subconjuntos TTF locais (36 ícones, 12.300 bytes), registrados no pubspec; não adicionam dependências Dart nem carregamento remoto.
 - Créditos e autorização em `apps/orbit_flutter/THIRD_PARTY_NOTICES.md`. Seleção e manutenção em [ICONOGRAPHY.md](ICONOGRAPHY.md).
 
