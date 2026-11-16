@@ -57,6 +57,14 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 - Disponível em Android, iOS e macOS. No Android exige `GOOGLE_SERVER_CLIENT_ID` (via `--dart-define`), extraído pelo CI do `google-services.json` (client OAuth Web, `client_type: 3`).
 - A autorização ainda não alimenta o chat.
 
+## Iconografia
+
+- `OrbitIcons` em `orbit_icons.dart` centraliza constantes `IconData` geradas de `tools/orbit_icons.json`. Luminous é a base e Google Symbols complementa arquivar, restaurar e o fallback de planilhas.
+- Os dois subconjuntos TTF em `assets/fonts/` são registrados no pubspec. O app não lê as fontes do Drive nem depende de rede em runtime.
+- Os nomes são estáticos e compatíveis com tree shaking em release. Símbolo do Orbit, marcas dos conectores, tipografia, tooltips e callbacks foram preservados.
+- Proveniência, autorização e regeneração em [ICONOGRAPHY.md](ICONOGRAPHY.md).
+- `_ServiceIcon` usa `SvgPicture.asset` para SVG e `Image.asset` para PNG local. Contatos usa a arte com degradê de novembro/2026; o fallback da fonte não substitui o logo oficial.
+
 ## Acessibilidade e movimento
 
 Padrões repetidos nos widgets: `Semantics` com rótulos, `ExcludeSemantics` em ícones decorativos, layouts alternativos para texto grande (`usesLargeText`), `motionDuration` respeita "reduzir movimento" e `separatorFor` respeita alto contraste.
@@ -79,3 +87,4 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 
 - 2026-11: documentação para agentes criada em `docs/ai/`; `AGENTS.md` é a fonte única de instruções.
 - 2026-11: login/registro com Firebase Authentication e Google; login obrigatório em release e modo convidado só em desenvolvimento, mantendo o histórico local separado por UID.
+- 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.

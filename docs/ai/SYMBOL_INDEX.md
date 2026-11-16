@@ -5,96 +5,96 @@ Gerado por `tools/gen_project_map.py`. **Nao edite a mao.** Atualize com:
 
 Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo inteiro.
 
-## `apps/orbit_flutter/lib/main.dart` (3372 linhas, 112.0 KB)
+## `apps/orbit_flutter/lib/main.dart` (3377 linhas, 112.0 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `_googleServices` | const | 15-74 |
-| `main` | func | 76-87 |
-| `OrbitApp` | class | 89-207 |
-| `_OrbitAuthGate` | class | 209-222 |
-| `_OrbitAuthGateState` | class | 224-269 |
-|   `._storeForUser` | method | 234 |
-|   `._workspace` | method | 238 |
-| `_AuthLoadingScreen` | class | 271-284 |
-| `_GoogleSignInScreen` | class | 286-299 |
-| `_GoogleSignInScreenState` | class | 301-440 |
-|   `._signIn` | method | 305 |
-|   `._loginErrorMessage` | method | 323 |
-| `_AuthMessage` | class | 442-469 |
-| `_Page` | enum | 471 |
-| `_NavigationSnapshot` | class | 473-481 |
-| `OrbitShell` | class | 483-499 |
-| `_OrbitShellState` | class | 501-1317 |
-|   `._loadConversations` | method | 535 |
-|   `._saveHistory` | method | 548 |
-|   `._rememberCurrentScreen` | method | 566 |
-|   `._newChat` | method | 578 |
-|   `._selectConversation` | method | 590 |
-|   `._selectPage` | method | 600 |
-|   `._goBackOrHome` | method | 607 |
-|   `._handleSystemBack` | method | 622 |
-|   `._showVoiceInputComingSoon` | method | 642 |
-|   `._upsertConversation` | method | 650 |
-|   `._sendMessage` | method | 661 |
-|   `._replaceTurnResponse` | method | 740 |
-|   `._stopGeneration` | method | 752 |
-|   `._connectGoogleService` | method | 762 |
-|   `._disconnectGoogle` | method | 808 |
-|   `._signInToOrbit` | method | 837 |
-|   `._signOutOfOrbit` | method | 854 |
-|   `._renameConversation` | method | 870 |
-|   `._uniqueTitle` | method | 915 |
-|   `._archiveConversation` | method | 929 |
-|   `._restoreConversation` | method | 940 |
-|   `._deleteConversation` | method | 948 |
-|   `._handleConversationAction` | method | 987 |
-|   `._loadingView` | method | 1004 |
-|   `._errorView` | method | 1019 |
-|   `._buildContent` | method | 1266 |
-|   `._attachFiles` | method | 1294 |
-| `OrbitSidebar` | class | 1319-1345 |
-| `_OrbitSidebarState` | class | 1347-1607 |
-|   `._closeDrawer` | method | 1357 |
-| `_SidebarNavButton` | class | 1609-1689 |
-| `_ConversationSidebarRow` | class | 1691-1794 |
-| `_AccountMenuAction` | enum | 1796 |
-| `_AccountMenu` | class | 1798-1863 |
-| `_WorkspaceHeader` | class | 1865-1963 |
-| `_WelcomePanel` | class | 1965-2019 |
-| `_ConversationView` | class | 2021-2120 |
-| `_ComposerAddAction` | enum | 2122 |
-| `_Composer` | class | 2124-2151 |
-| `_ComposerState` | class | 2153-2450 |
-|   `._handleAddAction` | method | 2156 |
-|   `._showUnavailable` | method | 2173 |
-|   `._buildMessageField` | method | 2177 |
-|   `._buildRoundButton` | method | 2217 |
-|   `._buildAddMenu` | method | 2244 |
-|   `._buildTrailingActions` | method | 2300 |
-|   `._buildAttachmentChips` | method | 2345 |
-|   `._buildCompactComposer` | method | 2365 |
-|   `._buildExpandedComposer` | method | 2384 |
-| `_ComposerAddMenuItem` | class | 2452-2475 |
-| `_SidebarDragArea` | class | 2477-2488 |
-| `_SidebarDragAreaState` | class | 2490-2532 |
-|   `._openIfNeeded` | method | 2496 |
-|   `._resetDrag` | method | 2502 |
-| `_GoogleConnector` | class | 2534-2548 |
-| `_PageIntro` | class | 2550-2571 |
-| `_ConnectorFilter` | enum | 2573-2581 |
-| `_ConnectorsPage` | class | 2583-2602 |
-| `_ConnectorsPageState` | class | 2604-2856 |
-|   `._buildFilterChip` | method | 2827 |
-| `_ConnectorSection` | class | 2858-2912 |
-| `_ConnectedAccountCard` | class | 2914-2977 |
-| `_ConnectorServiceRow` | class | 2979-3056 |
-| `_ServiceIcon` | class | 3058-3099 |
-| `_ConnectorAction` | class | 3101-3167 |
-| `_ArchivePage` | class | 3169-3239 |
-| `_ArchiveEmptyState` | class | 3241-3272 |
-| `_ArchiveConversationRow` | class | 3274-3344 |
-| `_ArchiveConversationDetails` | class | 3346-3372 |
+| `_googleServices` | const | 16-75 |
+| `main` | func | 77-88 |
+| `OrbitApp` | class | 90-208 |
+| `_OrbitAuthGate` | class | 210-223 |
+| `_OrbitAuthGateState` | class | 225-270 |
+|   `._storeForUser` | method | 235 |
+|   `._workspace` | method | 239 |
+| `_AuthLoadingScreen` | class | 272-285 |
+| `_GoogleSignInScreen` | class | 287-300 |
+| `_GoogleSignInScreenState` | class | 302-441 |
+|   `._signIn` | method | 306 |
+|   `._loginErrorMessage` | method | 324 |
+| `_AuthMessage` | class | 443-470 |
+| `_Page` | enum | 472 |
+| `_NavigationSnapshot` | class | 474-482 |
+| `OrbitShell` | class | 484-500 |
+| `_OrbitShellState` | class | 502-1318 |
+|   `._loadConversations` | method | 536 |
+|   `._saveHistory` | method | 549 |
+|   `._rememberCurrentScreen` | method | 567 |
+|   `._newChat` | method | 579 |
+|   `._selectConversation` | method | 591 |
+|   `._selectPage` | method | 601 |
+|   `._goBackOrHome` | method | 608 |
+|   `._handleSystemBack` | method | 623 |
+|   `._showVoiceInputComingSoon` | method | 643 |
+|   `._upsertConversation` | method | 651 |
+|   `._sendMessage` | method | 662 |
+|   `._replaceTurnResponse` | method | 741 |
+|   `._stopGeneration` | method | 753 |
+|   `._connectGoogleService` | method | 763 |
+|   `._disconnectGoogle` | method | 809 |
+|   `._signInToOrbit` | method | 838 |
+|   `._signOutOfOrbit` | method | 855 |
+|   `._renameConversation` | method | 871 |
+|   `._uniqueTitle` | method | 916 |
+|   `._archiveConversation` | method | 930 |
+|   `._restoreConversation` | method | 941 |
+|   `._deleteConversation` | method | 949 |
+|   `._handleConversationAction` | method | 988 |
+|   `._loadingView` | method | 1005 |
+|   `._errorView` | method | 1020 |
+|   `._buildContent` | method | 1267 |
+|   `._attachFiles` | method | 1295 |
+| `OrbitSidebar` | class | 1320-1346 |
+| `_OrbitSidebarState` | class | 1348-1608 |
+|   `._closeDrawer` | method | 1358 |
+| `_SidebarNavButton` | class | 1610-1690 |
+| `_ConversationSidebarRow` | class | 1692-1795 |
+| `_AccountMenuAction` | enum | 1797 |
+| `_AccountMenu` | class | 1799-1864 |
+| `_WorkspaceHeader` | class | 1866-1964 |
+| `_WelcomePanel` | class | 1966-2020 |
+| `_ConversationView` | class | 2022-2121 |
+| `_ComposerAddAction` | enum | 2123 |
+| `_Composer` | class | 2125-2152 |
+| `_ComposerState` | class | 2154-2451 |
+|   `._handleAddAction` | method | 2157 |
+|   `._showUnavailable` | method | 2174 |
+|   `._buildMessageField` | method | 2178 |
+|   `._buildRoundButton` | method | 2218 |
+|   `._buildAddMenu` | method | 2245 |
+|   `._buildTrailingActions` | method | 2301 |
+|   `._buildAttachmentChips` | method | 2346 |
+|   `._buildCompactComposer` | method | 2366 |
+|   `._buildExpandedComposer` | method | 2385 |
+| `_ComposerAddMenuItem` | class | 2453-2476 |
+| `_SidebarDragArea` | class | 2478-2489 |
+| `_SidebarDragAreaState` | class | 2491-2533 |
+|   `._openIfNeeded` | method | 2497 |
+|   `._resetDrag` | method | 2503 |
+| `_GoogleConnector` | class | 2535-2549 |
+| `_PageIntro` | class | 2551-2572 |
+| `_ConnectorFilter` | enum | 2574-2582 |
+| `_ConnectorsPage` | class | 2584-2603 |
+| `_ConnectorsPageState` | class | 2605-2857 |
+|   `._buildFilterChip` | method | 2828 |
+| `_ConnectorSection` | class | 2859-2913 |
+| `_ConnectedAccountCard` | class | 2915-2978 |
+| `_ConnectorServiceRow` | class | 2980-3057 |
+| `_ServiceIcon` | class | 3059-3104 |
+| `_ConnectorAction` | class | 3106-3172 |
+| `_ArchivePage` | class | 3174-3244 |
+| `_ArchiveEmptyState` | class | 3246-3277 |
+| `_ArchiveConversationRow` | class | 3279-3349 |
+| `_ArchiveConversationDetails` | class | 3351-3377 |
 
 ## `apps/orbit_flutter/lib/models/conversation.dart` (117 linhas, 3.4 KB)
 
@@ -109,6 +109,12 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
 | `OrbitAppleTokens` | class | 8-134 |
+
+## `apps/orbit_flutter/lib/orbit_icons.dart` (225 linhas, 5.1 KB)
+
+| Simbolo | Tipo | Linhas |
+|---|---|---|
+| `OrbitIcons` | class | 7-225 |
 
 ## `apps/orbit_flutter/lib/services/conversation_store.dart` (42 linhas, 1.4 KB)
 

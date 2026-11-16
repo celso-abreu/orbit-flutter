@@ -25,3 +25,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/google_2026/
+  fonts:
+    - family: OrbitLuminousSymbols
+      fonts:
+        - asset: assets/fonts/orbit_luminous_symbols.ttf
+    - family: OrbitGoogleSymbols
+      fonts:
+        - asset: assets/fonts/orbit_google_symbols.ttf
