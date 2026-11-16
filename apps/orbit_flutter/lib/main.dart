@@ -1194,7 +1194,14 @@ class _OrbitShellState extends State<OrbitShell> {
                 children: [
                   if (isDesktop && _sidebarVisible) ...[
                     SizedBox(width: 304, child: sidebar),
-                    const VerticalDivider(width: 1, thickness: 1),
+                    VerticalDivider(
+                      key: const Key('workspace-sidebar-separator'),
+                      width: 1,
+                      thickness:
+                          OrbitAppleTokens.workspaceSeparatorThicknessFor(
+                              context),
+                      color: OrbitAppleTokens.workspaceSeparatorFor(context),
+                    ),
                   ],
                   Expanded(
                     child: Column(
@@ -1566,11 +1573,6 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                     ),
                   ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: OrbitAppleTokens.separator,
-          ),
           Semantics(
             label: 'Perfil: $accountLabel',
             child: Padding(
@@ -1890,13 +1892,9 @@ class _WorkspaceHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
+        key: const Key('workspace-header'),
         constraints: const BoxConstraints(minHeight: 64),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: OrbitAppleTokens.separatorFor(context)),
-          ),
-        ),
         child: Row(
           children: [
             IconButton(

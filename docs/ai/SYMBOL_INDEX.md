@@ -5,7 +5,7 @@ Gerado por `tools/gen_project_map.py`. **Nao edite a mao.** Atualize com:
 
 Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo inteiro.
 
-## `apps/orbit_flutter/lib/main.dart` (3377 linhas, 112.0 KB)
+## `apps/orbit_flutter/lib/main.dart` (3375 linhas, 112.0 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
@@ -25,7 +25,7 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `_Page` | enum | 472 |
 | `_NavigationSnapshot` | class | 474-482 |
 | `OrbitShell` | class | 484-500 |
-| `_OrbitShellState` | class | 502-1318 |
+| `_OrbitShellState` | class | 502-1325 |
 |   `._loadConversations` | method | 536 |
 |   `._saveHistory` | method | 549 |
 |   `._rememberCurrentScreen` | method | 567 |
@@ -51,50 +51,50 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |   `._handleConversationAction` | method | 988 |
 |   `._loadingView` | method | 1005 |
 |   `._errorView` | method | 1020 |
-|   `._buildContent` | method | 1267 |
-|   `._attachFiles` | method | 1295 |
-| `OrbitSidebar` | class | 1320-1346 |
-| `_OrbitSidebarState` | class | 1348-1608 |
-|   `._closeDrawer` | method | 1358 |
-| `_SidebarNavButton` | class | 1610-1690 |
-| `_ConversationSidebarRow` | class | 1692-1795 |
-| `_AccountMenuAction` | enum | 1797 |
-| `_AccountMenu` | class | 1799-1864 |
-| `_WorkspaceHeader` | class | 1866-1964 |
-| `_WelcomePanel` | class | 1966-2020 |
-| `_ConversationView` | class | 2022-2121 |
-| `_ComposerAddAction` | enum | 2123 |
-| `_Composer` | class | 2125-2152 |
-| `_ComposerState` | class | 2154-2451 |
-|   `._handleAddAction` | method | 2157 |
-|   `._showUnavailable` | method | 2174 |
-|   `._buildMessageField` | method | 2178 |
-|   `._buildRoundButton` | method | 2218 |
-|   `._buildAddMenu` | method | 2245 |
-|   `._buildTrailingActions` | method | 2301 |
-|   `._buildAttachmentChips` | method | 2346 |
-|   `._buildCompactComposer` | method | 2366 |
-|   `._buildExpandedComposer` | method | 2385 |
-| `_ComposerAddMenuItem` | class | 2453-2476 |
-| `_SidebarDragArea` | class | 2478-2489 |
-| `_SidebarDragAreaState` | class | 2491-2533 |
-|   `._openIfNeeded` | method | 2497 |
-|   `._resetDrag` | method | 2503 |
-| `_GoogleConnector` | class | 2535-2549 |
-| `_PageIntro` | class | 2551-2572 |
-| `_ConnectorFilter` | enum | 2574-2582 |
-| `_ConnectorsPage` | class | 2584-2603 |
-| `_ConnectorsPageState` | class | 2605-2857 |
-|   `._buildFilterChip` | method | 2828 |
-| `_ConnectorSection` | class | 2859-2913 |
-| `_ConnectedAccountCard` | class | 2915-2978 |
-| `_ConnectorServiceRow` | class | 2980-3057 |
-| `_ServiceIcon` | class | 3059-3104 |
-| `_ConnectorAction` | class | 3106-3172 |
-| `_ArchivePage` | class | 3174-3244 |
-| `_ArchiveEmptyState` | class | 3246-3277 |
-| `_ArchiveConversationRow` | class | 3279-3349 |
-| `_ArchiveConversationDetails` | class | 3351-3377 |
+|   `._buildContent` | method | 1274 |
+|   `._attachFiles` | method | 1302 |
+| `OrbitSidebar` | class | 1327-1353 |
+| `_OrbitSidebarState` | class | 1355-1610 |
+|   `._closeDrawer` | method | 1365 |
+| `_SidebarNavButton` | class | 1612-1692 |
+| `_ConversationSidebarRow` | class | 1694-1797 |
+| `_AccountMenuAction` | enum | 1799 |
+| `_AccountMenu` | class | 1801-1866 |
+| `_WorkspaceHeader` | class | 1868-1962 |
+| `_WelcomePanel` | class | 1964-2018 |
+| `_ConversationView` | class | 2020-2119 |
+| `_ComposerAddAction` | enum | 2121 |
+| `_Composer` | class | 2123-2150 |
+| `_ComposerState` | class | 2152-2449 |
+|   `._handleAddAction` | method | 2155 |
+|   `._showUnavailable` | method | 2172 |
+|   `._buildMessageField` | method | 2176 |
+|   `._buildRoundButton` | method | 2216 |
+|   `._buildAddMenu` | method | 2243 |
+|   `._buildTrailingActions` | method | 2299 |
+|   `._buildAttachmentChips` | method | 2344 |
+|   `._buildCompactComposer` | method | 2364 |
+|   `._buildExpandedComposer` | method | 2383 |
+| `_ComposerAddMenuItem` | class | 2451-2474 |
+| `_SidebarDragArea` | class | 2476-2487 |
+| `_SidebarDragAreaState` | class | 2489-2531 |
+|   `._openIfNeeded` | method | 2495 |
+|   `._resetDrag` | method | 2501 |
+| `_GoogleConnector` | class | 2533-2547 |
+| `_PageIntro` | class | 2549-2570 |
+| `_ConnectorFilter` | enum | 2572-2580 |
+| `_ConnectorsPage` | class | 2582-2601 |
+| `_ConnectorsPageState` | class | 2603-2855 |
+|   `._buildFilterChip` | method | 2826 |
+| `_ConnectorSection` | class | 2857-2911 |
+| `_ConnectedAccountCard` | class | 2913-2976 |
+| `_ConnectorServiceRow` | class | 2978-3055 |
+| `_ServiceIcon` | class | 3057-3102 |
+| `_ConnectorAction` | class | 3104-3170 |
+| `_ArchivePage` | class | 3172-3242 |
+| `_ArchiveEmptyState` | class | 3244-3275 |
+| `_ArchiveConversationRow` | class | 3277-3347 |
+| `_ArchiveConversationDetails` | class | 3349-3375 |
 
 ## `apps/orbit_flutter/lib/models/conversation.dart` (117 linhas, 3.4 KB)
 
@@ -104,11 +104,11 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `Conversation` | class | 48-109 |
 | `_requiredString` | func | 111-117 |
 
-## `apps/orbit_flutter/lib/orbit_apple_tokens.dart` (134 linhas, 3.8 KB)
+## `apps/orbit_flutter/lib/orbit_apple_tokens.dart` (146 linhas, 4.3 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `OrbitAppleTokens` | class | 8-134 |
+| `OrbitAppleTokens` | class | 8-146 |
 
 ## `apps/orbit_flutter/lib/orbit_icons.dart` (225 linhas, 5.1 KB)
 

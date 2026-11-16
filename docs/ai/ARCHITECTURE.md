@@ -30,6 +30,7 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 - Sem `Navigator` de rotas: a página é o enum `_Page` (`home`, `connectors`, `archives`).
 - Histórico próprio em `_navigationHistory` (`_NavigationSnapshot`). `PopScope` com `canPop: false` encaminha o botão voltar para `_handleSystemBack`, que fecha o drawer, tira o foco do campo, volta no histórico ou fecha o app.
 - Layout responsivo: largura ≥ 900 usa barra lateral fixa (304 px) e `_WorkspaceHeader`; abaixo disso usa `Drawer` e `AppBar`.
+- O cabeçalho desktop e o rodapé do perfil na sidebar não têm separadores horizontais. A única divisão estrutural é a linha vertical entre sidebar fixa e conteúdo: tom neutro discreto e hairline de um pixel físico; alto contraste reforça cor e espessura via `OrbitAppleTokens.workspaceSeparatorFor` e `OrbitAppleTokens.workspaceSeparatorThicknessFor`. Ocultar a sidebar também remove essa linha.
 
 ## Conversas e persistência
 
@@ -88,3 +89,4 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-11: documentação para agentes criada em `docs/ai/`; `AGENTS.md` é a fonte única de instruções.
 - 2026-11: login/registro com Firebase Authentication e Google; login obrigatório em release e modo convidado só em desenvolvimento, mantendo o histórico local separado por UID.
 - 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.
+- 2026-11-16: removidos os separadores horizontais do cabeçalho desktop e do perfil; a divisão sidebar/conteúdo usa token próprio e hairline com reforço em alto contraste, reduzindo ruído visual sem alterar as divisórias de listas e menus.
