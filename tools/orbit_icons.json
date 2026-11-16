@@ -1,0 +1,208 @@
+{
+  "fonts": [
+    {
+      "family": "OrbitLuminousSymbols",
+      "source_family": "Luminous Symbols",
+      "source_file": "luminous-symbols.woff2",
+      "source_version": "1.068",
+      "source_sha256": "ffa483362f1afbde8c34ea5af2d416c30d806b9dc95d321c0e880a41380e624f",
+      "copyright": "Copyright 2026 Google LLC.  All Rights Reserved.",
+      "asset": "assets/fonts/orbit_luminous_symbols.ttf",
+      "icons": [
+        {
+          "name": "accountCircle",
+          "glyph": "account_circle",
+          "codepoint": "0xe853"
+        },
+        {
+          "name": "add",
+          "glyph": "add_2",
+          "codepoint": "0xf3dd"
+        },
+        {
+          "name": "arrowBack",
+          "glyph": "arrow_back",
+          "codepoint": "0xe5c4",
+          "match_text_direction": true
+        },
+        {
+          "name": "arrowUpward",
+          "glyph": "arrow_upward",
+          "codepoint": "0xe5d8"
+        },
+        {
+          "name": "attachment",
+          "glyph": "attach_file",
+          "codepoint": "0xe226"
+        },
+        {
+          "name": "calendar",
+          "glyph": "calendar_month",
+          "codepoint": "0xebcc"
+        },
+        {
+          "name": "camera",
+          "glyph": "photo_camera",
+          "codepoint": "0xe412"
+        },
+        {
+          "name": "chat",
+          "glyph": "chat_bubble",
+          "codepoint": "0xe0ca"
+        },
+        {
+          "name": "check",
+          "glyph": "check",
+          "codepoint": "0xe5ca"
+        },
+        {
+          "name": "checkCircle",
+          "glyph": "check_circle",
+          "codepoint": "0xe86c"
+        },
+        {
+          "name": "close",
+          "glyph": "close",
+          "codepoint": "0xe5cd"
+        },
+        {
+          "name": "connectors",
+          "glyph": "network_node",
+          "codepoint": "0xf56e"
+        },
+        {
+          "name": "contacts",
+          "glyph": "contacts",
+          "codepoint": "0xe0ba"
+        },
+        {
+          "name": "delete",
+          "glyph": "delete",
+          "codepoint": "0xe872"
+        },
+        {
+          "name": "document",
+          "glyph": "description",
+          "codepoint": "0xe873"
+        },
+        {
+          "name": "error",
+          "glyph": "error",
+          "codepoint": "0xe000"
+        },
+        {
+          "name": "files",
+          "glyph": "files",
+          "codepoint": "0xea85"
+        },
+        {
+          "name": "folder",
+          "glyph": "folder",
+          "codepoint": "0xe2c7"
+        },
+        {
+          "name": "image",
+          "glyph": "image",
+          "codepoint": "0xe3f4"
+        },
+        {
+          "name": "incognito",
+          "glyph": "incognito",
+          "codepoint": "0xe6e6"
+        },
+        {
+          "name": "incognitoActive",
+          "glyph": "history_off",
+          "codepoint": "0xf4da"
+        },
+        {
+          "name": "lock",
+          "glyph": "lock",
+          "codepoint": "0xe897"
+        },
+        {
+          "name": "mail",
+          "glyph": "mail",
+          "codepoint": "0xe158"
+        },
+        {
+          "name": "menu",
+          "glyph": "menu",
+          "codepoint": "0xe5d2"
+        },
+        {
+          "name": "mic",
+          "glyph": "mic",
+          "codepoint": "0xe029"
+        },
+        {
+          "name": "more",
+          "glyph": "more_horiz",
+          "codepoint": "0xe5d3"
+        },
+        {
+          "name": "newChat",
+          "glyph": "chat_add_on",
+          "codepoint": "0xf0f3"
+        },
+        {
+          "name": "person",
+          "glyph": "person",
+          "codepoint": "0xe7fd"
+        },
+        {
+          "name": "search",
+          "glyph": "search",
+          "codepoint": "0xe8b6"
+        },
+        {
+          "name": "searchOff",
+          "glyph": "search_off",
+          "codepoint": "0xea76"
+        },
+        {
+          "name": "sidebar",
+          "glyph": "side_nav",
+          "codepoint": "0xfff54",
+          "match_text_direction": true
+        },
+        {
+          "name": "stop",
+          "glyph": "stop",
+          "codepoint": "0xe047"
+        },
+        {
+          "name": "video",
+          "glyph": "videocam",
+          "codepoint": "0xe04b"
+        }
+      ]
+    },
+    {
+      "family": "OrbitGoogleSymbols",
+      "source_family": "Google Symbols",
+      "source_file": "google-symbols.woff2",
+      "source_version": "2.878",
+      "source_sha256": "827d05f22ddf8e1ee28f4fc39b71851a9d351bc8cfe5a830bdd5d574531e8269",
+      "copyright": "Copyright 2025 Google LLC.  All Rights Reserved.",
+      "asset": "assets/fonts/orbit_google_symbols.ttf",
+      "icons": [
+        {
+          "name": "archive",
+          "glyph": "archive",
+          "codepoint": "0xe149"
+        },
+        {
+          "name": "spreadsheet",
+          "glyph": "table_chart",
+          "codepoint": "0xe265"
+        },
+        {
+          "name": "unarchive",
+          "glyph": "unarchive",
+          "codepoint": "0xe169"
+        }
+      ]
+    }
+  ]
+}

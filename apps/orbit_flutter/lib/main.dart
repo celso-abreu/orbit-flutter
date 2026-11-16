@@ -9,6 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'models/conversation.dart';
 import 'orbit_apple_tokens.dart';
+import 'orbit_icons.dart';
 import 'services/conversation_store.dart';
 import 'services/orbit_auth_service.dart';
 
@@ -17,28 +18,28 @@ const _googleServices = [
     id: 'gmail',
     name: 'Gmail',
     description: 'Mensagens e caixas de correio (somente leitura)',
-    icon: Icons.mail_outline, iconAsset: 'assets/google_2026/gmail.svg',
+    icon: OrbitIcons.mail, iconAsset: 'assets/google_2026/gmail.svg',
     scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
   ),
   _GoogleConnector(
     id: 'drive',
     name: 'Google Drive',
     description: 'Arquivos e documentos (somente leitura)',
-    icon: Icons.folder_outlined, iconAsset: 'assets/google_2026/drive.svg',
+    icon: OrbitIcons.folder, iconAsset: 'assets/google_2026/drive.svg',
     scopes: ['https://www.googleapis.com/auth/drive.readonly'],
   ),
   _GoogleConnector(
     id: 'calendar',
     name: 'Google Agenda',
     description: 'Eventos e calendários (somente leitura)',
-    icon: Icons.calendar_month_outlined, iconAsset: 'assets/google_2026/calendar.svg',
+    icon: OrbitIcons.calendar, iconAsset: 'assets/google_2026/calendar.svg',
     scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
   ),
   _GoogleConnector(
     id: 'contacts',
     name: 'Google Contatos',
     description: 'Contatos da conta (somente leitura)',
-    icon: Icons.contacts_outlined,
+    icon: OrbitIcons.contacts,
     iconAsset: 'assets/google_2026/contacts.svg',
     scopes: ['https://www.googleapis.com/auth/contacts.readonly'],
   ),
@@ -46,28 +47,28 @@ const _googleServices = [
     id: 'docs',
     name: 'Google Docs',
     description: 'Documentos (somente leitura)',
-    icon: Icons.description_outlined, iconAsset: 'assets/google_2026/docs.svg',
+    icon: OrbitIcons.document, iconAsset: 'assets/google_2026/docs.svg',
     scopes: ['https://www.googleapis.com/auth/documents.readonly'],
   ),
   _GoogleConnector(
     id: 'sheets',
     name: 'Google Sheets',
     description: 'Planilhas (somente leitura)',
-    icon: Icons.table_chart_outlined, iconAsset: 'assets/google_2026/sheets.svg',
+    icon: OrbitIcons.spreadsheet, iconAsset: 'assets/google_2026/sheets.svg',
     scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
   ),
   _GoogleConnector(
     id: 'tasks',
     name: 'Google Tasks',
     description: 'Tarefas e listas (somente leitura)',
-    icon: Icons.task_alt_outlined, iconAsset: 'assets/google_2026/tasks.svg',
+    icon: OrbitIcons.checkCircle, iconAsset: 'assets/google_2026/tasks.svg',
     scopes: ['https://www.googleapis.com/auth/tasks.readonly'],
   ),
   _GoogleConnector(
     id: 'youtube',
     name: 'YouTube',
     description: 'Dados da conta e canais (somente leitura)',
-    icon: Icons.smart_display_outlined,
+    icon: OrbitIcons.video,
     iconAsset: 'assets/google_2026/youtube.svg',
     scopes: ['https://www.googleapis.com/auth/youtube.readonly'],
   ),
@@ -392,7 +393,7 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
                                   color: OrbitAppleTokens.pageBackground,
                                 ),
                               )
-                            : const Icon(Icons.account_circle_outlined),
+                            : const Icon(OrbitIcons.accountCircle),
                         label: Text(
                           _isSigningIn
                               ? 'Conectando…'
@@ -1031,7 +1032,7 @@ class _OrbitShellState extends State<OrbitShell> {
             children: [
               const ExcludeSemantics(
                 child: Icon(
-                  Icons.error_outline,
+                  OrbitIcons.error,
                   size: 36,
                   color: OrbitAppleTokens.destructive,
                 ),
@@ -1145,7 +1146,7 @@ class _OrbitShellState extends State<OrbitShell> {
                         ? () => _scaffoldKey.currentState?.openDrawer()
                         : _goBackOrHome,
                     icon: Icon(
-                      isWorkspaceScreen ? Icons.menu : Icons.arrow_back,
+                      isWorkspaceScreen ? OrbitIcons.menu : OrbitIcons.arrowBack,
                     ),
                   ),
                   actions: [
@@ -1164,8 +1165,8 @@ class _OrbitShellState extends State<OrbitShell> {
                             : 'Chat anônimo',
                         icon: Icon(
                           _isAnonymousChat
-                              ? Icons.visibility_off
-                              : Icons.visibility_off_outlined,
+                              ? OrbitIcons.incognitoActive
+                              : OrbitIcons.incognito,
                           color: _isAnonymousChat
                               ? const Color(0xFFFF9F0A)
                               : OrbitAppleTokens.secondaryLabel,
@@ -1396,7 +1397,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             _searchVisible = !_searchVisible;
             if (!_searchVisible) _searchController.clear();
           }),
-          icon: const Icon(Icons.search, size: 22),
+          icon: const Icon(OrbitIcons.search, size: 22),
         ),
         IconButton(
           tooltip: 'Abrir conectores',
@@ -1405,7 +1406,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             widget.onSelectPage(_Page.connectors);
             _closeDrawer();
           },
-          icon: const Icon(Icons.hub_outlined, size: 22),
+          icon: const Icon(OrbitIcons.connectors, size: 22),
         ),
         IconButton(
           tooltip: 'Iniciar novo chat',
@@ -1414,7 +1415,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             widget.onNewChat();
             _closeDrawer();
           },
-          icon: const Icon(Icons.add, size: 24),
+          icon: const Icon(OrbitIcons.newChat, size: 24),
         ),
       ],
     );
@@ -1459,7 +1460,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                     hintStyle: OrbitAppleTokens.secondaryBody,
                     prefixIcon: const ExcludeSemantics(
                       child: Icon(
-                        Icons.search,
+                        OrbitIcons.search,
                         size: 20,
                         color: OrbitAppleTokens.secondaryLabel,
                       ),
@@ -1467,7 +1468,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                     suffixIcon: IconButton(
                       tooltip: 'Limpar busca',
                       onPressed: () => setState(_searchController.clear),
-                      icon: const Icon(Icons.close, size: 20),
+                      icon: const Icon(OrbitIcons.close, size: 20),
                     ),
                     filled: true,
                     fillColor: OrbitAppleTokens.sidebarSurface,
@@ -1494,7 +1495,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
               ),
             ),
           _SidebarNavButton(
-            icon: Icons.chat_bubble_outline,
+            icon: OrbitIcons.chat,
             label: 'Início',
             selected:
                 widget.page == _Page.home && widget.selectedConversationId == null,
@@ -1504,7 +1505,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             },
           ),
           _SidebarNavButton(
-            icon: Icons.hub_outlined,
+            icon: OrbitIcons.connectors,
             label: 'Conectores',
             selected: widget.page == _Page.connectors,
             onTap: () {
@@ -1513,7 +1514,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             },
           ),
           _SidebarNavButton(
-            icon: Icons.archive_outlined,
+            icon: OrbitIcons.archive,
             label: 'Arquivados',
             selected: widget.page == _Page.archives,
             onTap: () {
@@ -1581,7 +1582,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                     backgroundColor: OrbitAppleTokens.sidebarSurface,
                     child: ExcludeSemantics(
                       child: Icon(
-                        Icons.person_outline,
+                        OrbitIcons.person,
                         size: 20,
                         color: OrbitAppleTokens.primaryLabel,
                       ),
@@ -1672,7 +1673,7 @@ class _SidebarNavButton extends StatelessWidget {
                     if (selected)
                       const ExcludeSemantics(
                         child: Icon(
-                          Icons.check,
+                          OrbitIcons.check,
                           size: 18,
                           color: OrbitAppleTokens.accent,
                         ),
@@ -1737,7 +1738,7 @@ class _ConversationSidebarRow extends StatelessWidget {
                 children: [
                   ExcludeSemantics(
                     child: Icon(
-                      Icons.chat_bubble_outline,
+                      OrbitIcons.chat,
                       size: 20,
                       color: foreground,
                     ),
@@ -1778,7 +1779,7 @@ class _ConversationSidebarRow extends StatelessWidget {
                           ),
                         ],
                         child: const Center(
-                          child: Icon(Icons.more_horiz, size: 22),
+                          child: Icon(OrbitIcons.more, size: 22),
                         ),
                       ),
                     ),
@@ -1852,7 +1853,7 @@ class _AccountMenu extends StatelessWidget {
         backgroundColor: OrbitAppleTokens.sidebarSurface,
         child: ExcludeSemantics(
           child: Icon(
-            user == null ? Icons.person_outline : Icons.account_circle_outlined,
+            user == null ? OrbitIcons.person : OrbitIcons.accountCircle,
             size: 21,
             color: OrbitAppleTokens.primaryLabel,
           ),
@@ -1907,8 +1908,8 @@ class _WorkspaceHeader extends StatelessWidget {
               onPressed: isWorkspaceScreen ? onToggleSidebar : onBack,
               icon: Icon(
                 isWorkspaceScreen
-                    ? Icons.view_sidebar_outlined
-                    : Icons.arrow_back,
+                    ? OrbitIcons.sidebar
+                    : OrbitIcons.arrowBack,
                 size: 22,
               ),
             ),
@@ -1932,8 +1933,8 @@ class _WorkspaceHeader extends StatelessWidget {
                     : 'Chat anônimo',
                 icon: Icon(
                   isAnonymousChat
-                      ? Icons.visibility_off
-                      : Icons.visibility_off_outlined,
+                      ? OrbitIcons.incognitoActive
+                      : OrbitIcons.incognito,
                   color: isAnonymousChat
                       ? const Color(0xFFFF9F0A)
                       : OrbitAppleTokens.secondaryLabel,
@@ -1953,7 +1954,7 @@ class _WorkspaceHeader extends StatelessWidget {
                     PopupMenuItem(value: 'archive', child: Text('Arquivar')),
                     PopupMenuItem(value: 'delete', child: Text('Excluir')),
                   ],
-                  child: const Center(child: Icon(Icons.more_horiz, size: 22)),
+                  child: const Center(child: Icon(OrbitIcons.more, size: 22)),
                 ),
               ),
             if (accountMenu != null) accountMenu!,
@@ -2066,7 +2067,7 @@ class _ConversationView extends StatelessWidget {
                                   children: turn.attachments
                                       .map((name) => Chip(
                                             visualDensity: VisualDensity.compact,
-                                            avatar: const Icon(Icons.attach_file, size: 15),
+                                            avatar: const Icon(OrbitIcons.attachment, size: 15),
                                             label: Text(name, overflow: TextOverflow.ellipsis),
                                           ))
                                       .toList(),
@@ -2257,21 +2258,21 @@ class _ComposerState extends State<_Composer> {
           PopupMenuItem(
             value: _ComposerAddAction.camera,
             child: _ComposerAddMenuItem(
-              icon: Icons.camera_alt_outlined,
+              icon: OrbitIcons.camera,
               label: 'Câmera',
             ),
           ),
           PopupMenuItem(
             value: _ComposerAddAction.gallery,
             child: _ComposerAddMenuItem(
-              icon: Icons.image_outlined,
+              icon: OrbitIcons.image,
               label: 'Galeria',
             ),
           ),
           PopupMenuItem(
             value: _ComposerAddAction.files,
             child: _ComposerAddMenuItem(
-              icon: Icons.insert_drive_file_outlined,
+              icon: OrbitIcons.files,
               label: 'Arquivos',
             ),
           ),
@@ -2279,7 +2280,7 @@ class _ComposerState extends State<_Composer> {
           PopupMenuItem(
             value: _ComposerAddAction.connectors,
             child: _ComposerAddMenuItem(
-              icon: Icons.hub_outlined,
+              icon: OrbitIcons.connectors,
               label: 'Conectores',
             ),
           ),
@@ -2292,7 +2293,7 @@ class _ComposerState extends State<_Composer> {
             shape: BoxShape.circle,
           ),
           child: const ExcludeSemantics(
-            child: Icon(Icons.add, size: 22, color: Color(0xFFE5E5E7)),
+            child: Icon(OrbitIcons.add, size: 22, color: Color(0xFFE5E5E7)),
           ),
         ),
       );
@@ -2325,7 +2326,7 @@ class _ComposerState extends State<_Composer> {
         _buildRoundButton(
           tooltip: 'Entrada por voz em breve',
           onPressed: widget.isGenerating ? null : widget.onVoiceInput,
-          icon: const Icon(Icons.mic_none_rounded, size: 22),
+          icon: const Icon(OrbitIcons.mic, size: 22),
         ),
         const SizedBox(width: 6),
         _buildRoundButton(
@@ -2334,7 +2335,7 @@ class _ComposerState extends State<_Composer> {
           onPressed: sendAction,
           emphasized: sendAction != null,
           icon: Icon(
-            widget.isGenerating ? Icons.stop_rounded : Icons.arrow_upward_rounded,
+            widget.isGenerating ? OrbitIcons.stop : OrbitIcons.arrowUpward,
             size: 20,
           ),
         ),
@@ -2353,7 +2354,7 @@ class _ComposerState extends State<_Composer> {
                   padding: const EdgeInsets.only(right: 8),
                   child: InputChip(
                     label: Text(name, overflow: TextOverflow.ellipsis),
-                    avatar: const Icon(Icons.attach_file, size: 18),
+                    avatar: const Icon(OrbitIcons.attachment, size: 18),
                     onDeleted: () => widget.onRemoveAttachment(name),
                   ),
                 ),
@@ -2681,7 +2682,7 @@ class _ConnectorsPageState extends State<_ConnectorsPage> {
                   hintStyle:
                       OrbitAppleTokens.secondaryBody.copyWith(fontSize: 15),
                   prefixIcon: const Icon(
-                    Icons.search,
+                    OrbitIcons.search,
                     size: 20,
                     color: OrbitAppleTokens.secondaryLabel,
                   ),
@@ -2689,7 +2690,7 @@ class _ConnectorsPageState extends State<_ConnectorsPage> {
                       ? IconButton(
                           tooltip: 'Limpar busca',
                           icon: const Icon(
-                            Icons.clear,
+                            OrbitIcons.close,
                             size: 18,
                             color: OrbitAppleTokens.secondaryLabel,
                           ),
@@ -2764,7 +2765,7 @@ class _ConnectorsPageState extends State<_ConnectorsPage> {
                   child: Column(
                     children: [
                       const Icon(
-                        Icons.search_off_rounded,
+                        OrbitIcons.searchOff,
                         size: 40,
                         color: OrbitAppleTokens.secondaryLabel,
                       ),
@@ -2803,7 +2804,7 @@ class _ConnectorsPageState extends State<_ConnectorsPage> {
                 children: [
                   ExcludeSemantics(
                     child: Icon(
-                      Icons.lock_outline,
+                      OrbitIcons.lock,
                       size: 18,
                       color: OrbitAppleTokens.secondaryLabel,
                     ),
@@ -2955,7 +2956,7 @@ class _ConnectedAccountCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _ServiceIcon(icon: Icons.account_circle_outlined),
+                    const _ServiceIcon(icon: OrbitIcons.accountCircle),
                     const SizedBox(width: 14),
                     Expanded(child: details),
                   ],
@@ -2966,7 +2967,7 @@ class _ConnectedAccountCard extends StatelessWidget {
             )
           : Row(
               children: [
-                const _ServiceIcon(icon: Icons.account_circle_outlined),
+                const _ServiceIcon(icon: OrbitIcons.accountCircle),
                 const SizedBox(width: 14),
                 Expanded(child: details),
                 action,
@@ -3144,7 +3145,7 @@ class _ConnectorAction extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(
-                Icons.check_circle,
+                OrbitIcons.checkCircle,
                 color: OrbitAppleTokens.success,
                 size: 20,
               ),
@@ -3253,7 +3254,7 @@ class _ArchiveEmptyState extends StatelessWidget {
           children: [
             ExcludeSemantics(
               child: Icon(
-                Icons.archive_outlined,
+                OrbitIcons.archive,
                 size: 36,
                 color: OrbitAppleTokens.secondaryLabel,
               ),
@@ -3293,7 +3294,7 @@ class _ArchiveConversationRow extends StatelessWidget {
           child: IconButton(
             tooltip: 'Restaurar conversa',
             onPressed: onRestore,
-            icon: const Icon(Icons.unarchive_outlined),
+            icon: const Icon(OrbitIcons.unarchive),
           ),
         ),
         Semantics(
@@ -3303,7 +3304,7 @@ class _ArchiveConversationRow extends StatelessWidget {
             tooltip: 'Excluir conversa',
             color: OrbitAppleTokens.destructive,
             onPressed: onDelete,
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(OrbitIcons.delete),
           ),
         ),
       ],
@@ -3352,7 +3353,7 @@ class _ArchiveConversationDetails extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _ServiceIcon(icon: Icons.archive_outlined),
+          const _ServiceIcon(icon: OrbitIcons.archive),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

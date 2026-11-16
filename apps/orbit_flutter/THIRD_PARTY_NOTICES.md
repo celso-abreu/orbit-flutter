@@ -1,17 +1,19 @@
-# Google service marks
+# Third-party notices
+
+## Google service marks
 
 The SVG files in this directory identify optional Google integrations. They are
 shown only to identify the corresponding service; their inclusion does not
 imply sponsorship or endorsement.
 
-## Contacts
+### Contacts
 
 - File: `contacts.svg`
 - Wikimedia Commons source: [Google Contacts icon (2022).svg](https://commons.wikimedia.org/wiki/File:Google_Contacts_icon_(2022).svg)
 - Author: Google
 - License information on Commons: Public domain (`PD-textlogo`); trademarked.
 
-## YouTube
+### YouTube
 
 - File: `youtube.svg`
 - Wikimedia Commons source: [YouTube full-color icon (2024).svg](https://commons.wikimedia.org/wiki/File:YouTube_full-color_icon_(2024).svg)
@@ -21,3 +23,29 @@ imply sponsorship or endorsement.
 Trademark rights may still apply even where the vector artwork is in the public
 domain. See each linked Wikimedia Commons file page for the current licensing
 and trademark notices.
+
+## Icon font subsets supplied by the project maintainer
+
+The project maintainer supplied the following fonts and confirmed authorization
+on 2026-11-16 to use and redistribute them with Orbit and in this repository:
+
+| Original font | Version | Bundled subset |
+|---|---|---|
+| Luminous Symbols (luminous-symbols.woff2) | 1.068 | assets/fonts/orbit_luminous_symbols.ttf |
+| Google Symbols (google-symbols.woff2) | 2.878 | assets/fonts/orbit_google_symbols.ttf |
+
+Original copyright notices (also retained inside the subset fonts):
+
+- Luminous Symbols: Copyright 2026 Google LLC. All Rights Reserved.
+- Google Symbols: Copyright 2025 Google LLC. All Rights Reserved.
+
+The bundled files are renamed TrueType subsets containing only the selected
+Unicode glyphs. The complete original webfonts are not included. Provenance
+hashes and glyph selections are recorded in `tools/orbit_icons.json` at the
+repository root; `tools/build_icon_fonts.py` reproduces the subsets.
+
+No standalone open-source license accompanied the supplied files. This project
+does not represent them as Apache-licensed Material Symbols, grant rights to
+Google trademarks, or confer a separate license for third-party reuse. Preserve
+the applicable authorization and copyright notices when distributing these assets.
+The Orbit symbol and the existing Google connector marks remain unchanged.
