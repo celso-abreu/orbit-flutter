@@ -24,6 +24,7 @@ abstract final class OrbitAppleTokens {
   static const sidebarSelected = Color(0xFF0B0B0B);
   static const sidebarSelectedBorder = Color(0xFF6B6B6B);
   static const separator = Color(0xFF6B6B6B);
+  static const workspaceSeparator = Color(0xFF2C2C2C);
 
   static const primaryLabel = Color(0xFFFFFFFF);
   static const secondaryLabel = Color(0xFFD9D9D9);
@@ -122,6 +123,17 @@ abstract final class OrbitAppleTokens {
 
   static Color separatorFor(BuildContext context) {
     return MediaQuery.highContrastOf(context) ? primaryLabel : separator;
+  }
+
+  static Color workspaceSeparatorFor(BuildContext context) {
+    return MediaQuery.highContrastOf(context)
+        ? primaryLabel
+        : workspaceSeparator;
+  }
+
+  static double workspaceSeparatorThicknessFor(BuildContext context) {
+    // Zero selects Flutter's one-physical-pixel hairline, not an absent border.
+    return MediaQuery.highContrastOf(context) ? 1.0 : 0.0;
   }
 
   static bool usesLargeText(BuildContext context) {

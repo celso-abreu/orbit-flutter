@@ -39,6 +39,7 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
         ├── auth_gate_test.dart              login, configuração e modo convidado
         ├── conversation_store_test.dart      isolamento local por UID
         ├── widget_test.dart                  testes de widget da interface
+        ├── workspace_separators_test.dart    divisões do shell, drawer e alto contraste
         ├── orbit_icons_test.dart             fontes locais e integração dos ícones
         └── google_connector_icons_test.dart  carregamento e integração das imagens dos conectores
 ```
