@@ -37,7 +37,35 @@ jobs:
             done < <(grep -E '^[[:space:]]*(error|warning)[[:space:]]+•' "$log" | head -20)
             exit "$status"
           fi
-      - run: flutter test
+      - name: Run widget and unit tests
+        run: |
+          report="$RUNNER_TEMP/orbit-test.jsonl"
+          if flutter test --file-reporter "json:$report"; then
+            exit 0
+          fi
+          if [ -f "$report" ]; then
+            python3 - "$report" <<'PY'
+          from collections import defaultdict
+          import json
+          import sys
+
+          names, output, failures = {}, defaultdict(list), defaultdict(list)
+          with open(sys.argv[1], encoding='utf-8') as report:
+              for line in report:
+                  event = json.loads(line)
+                  if event['type'] == 'testStart':
+                      names[event['test']['id']] = event['test']['name']
+                  elif event['type'] == 'print':
+                      output[event['testID']].append(event['message'])
+                  elif event['type'] == 'error':
+                      failures[event['testID']].append(event['error'])
+          for test_id, errors in list(failures.items())[:10]:
+              detail = '\n'.join(errors + output[test_id])[:2000]
+              message = names.get(test_id, 'Flutter test') + '\n' + detail
+              print('::error::' + message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PY
+          fi
+          exit 1
       - name: Test Falcon conversion and inference with synthetic weights
         run: |
           cmake -S packages/orbit_local_models/android/src/main/cpp -B build/falcon-tests -DCMAKE_BUILD_TYPE=Release -DORBIT_NATIVE_TESTS=ON
