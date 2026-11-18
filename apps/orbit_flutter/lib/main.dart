@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -273,9 +272,7 @@ class _OrbitAuthGateState extends State<_OrbitAuthGate> {
             sessionError: snapshot.hasError
                 ? 'Não foi possível verificar a sessão. Tente entrar novamente.'
                 : null,
-            onContinueAsGuest: !kReleaseMode
-                ? () => setState(() => _guestMode = true)
-                : null,
+            onContinueAsGuest: () => setState(() => _guestMode = true),
           );
         },
       );
@@ -304,7 +301,7 @@ class _GoogleSignInScreen extends StatefulWidget {
   });
 
   final OrbitAuthService authService;
-  final VoidCallback? onContinueAsGuest;
+  final VoidCallback onContinueAsGuest;
   final String? sessionError;
 
   @override
@@ -385,8 +382,8 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Continue com sua conta Google. No primeiro acesso, '
-                        'sua conta Orbit será criada automaticamente.',
+                        'Escolha como acessar o Orbit. Se entrar com Google pela '
+                        'primeira vez, sua conta Orbit será criada automaticamente.',
                         textAlign: TextAlign.center,
                         style: OrbitAppleTokens.secondaryBody,
                       ),
@@ -407,10 +404,21 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
                               )
                             : const Icon(OrbitIcons.accountCircle),
                         label: Text(
-                          _isSigningIn
-                              ? 'Conectando…'
-                              : 'Continuar com Google',
+                          _isSigningIn ? 'Conectando…' : 'Continuar com Google',
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        key: const Key('continue-as-guest-button'),
+                        onPressed:
+                            _isSigningIn ? null : widget.onContinueAsGuest,
+                        child: const Text('Continuar sem conta'),
+                      ),
+                      Text(
+                        'Seu histórico sem conta fica neste dispositivo, '
+                        'separado do histórico da conta.',
+                        textAlign: TextAlign.center,
+                        style: OrbitAppleTokens.caption,
                       ),
                       if (unavailableReason != null) ...[
                         const SizedBox(height: 16),
@@ -427,19 +435,6 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
                         textAlign: TextAlign.center,
                         style: OrbitAppleTokens.footnote,
                       ),
-                      if (widget.onContinueAsGuest != null) ...[
-                        const SizedBox(height: 20),
-                        TextButton(
-                          key: const Key('continue-as-guest-button'),
-                          onPressed: widget.onContinueAsGuest,
-                          child: const Text('Continuar como convidado'),
-                        ),
-                        Text(
-                          'Acesso de convidado disponível durante o desenvolvimento.',
-                          textAlign: TextAlign.center,
-                          style: OrbitAppleTokens.caption,
-                        ),
-                      ],
                     ],
                   ),
                 ),

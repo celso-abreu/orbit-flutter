@@ -12,7 +12,7 @@ O Actions instala o Flutter nos runners e compila o APK Android.
 
 ## Login e conectores Google
 
-O Orbit usa **Firebase Authentication com Google** para login e registro. O botão **Continuar com Google** serve para ambos: o primeiro acesso cria a conta Firebase automaticamente e os próximos reutilizam a sessão persistente. Em builds de desenvolvimento há também **Continuar como convidado**; em release, o login é obrigatório. O acesso Google está disponível no Android, iOS e macOS; Windows e Linux ainda não têm suporte ao login.
+O Orbit usa **Firebase Authentication com Google** para login e registro. O botão **Continuar com Google** serve para ambos: o primeiro acesso cria a conta Firebase automaticamente e os próximos reutilizam a sessão persistente. O botão **Continuar sem conta** dá acesso ao chat em qualquer build, inclusive no APK de release, sem login ou configuração do Firebase. O acesso Google está disponível no Android, iOS e macOS; Windows e Linux ainda não têm suporte ao login.
 
 O histórico continua somente no dispositivo, sem sincronização na nuvem. Conversas de convidados e de cada UID autenticado ficam em espaços locais separados; o histórico antigo não é migrado automaticamente para uma conta.
 
@@ -25,7 +25,7 @@ Para habilitar o login Google no APK:
 3. Ative no Google Cloud as APIs dos serviços que pretende conectar e configure a tela de consentimento OAuth. Enquanto o app estiver em testes, adicione sua conta como usuária de teste. O Google pode exigir verificação antes de liberar escopos sensíveis.
 4. Para manter a mesma assinatura entre builds, configure também `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD` e `ANDROID_KEY_ALIAS`. Sem esses secrets, o runner usa uma chave de depuração temporária e o login Google não funcionará de forma estável no APK.
 
-Para desenvolvimento local, os runners Android/iOS/macOS também precisam da configuração nativa Firebase correspondente (`google-services.json` ou `GoogleService-Info.plist`); esses arquivos não devem ser versionados. Sem configuração, o login fica indisponível: builds de desenvolvimento ainda permitem convidado, mas release bloqueia o acesso. No Android, sem client ID Web o app informa como configurar o OAuth em vez de exibir `serverClientId must be provided on Android`.
+Para desenvolvimento local, os runners Android/iOS/macOS também precisam da configuração nativa Firebase correspondente (`google-services.json` ou `GoogleService-Info.plist`); esses arquivos não devem ser versionados. Sem configuração, o login Google fica indisponível, mas **Continuar sem conta** funciona normalmente. No Android, sem client ID Web o app informa como configurar o OAuth em vez de exibir `serverClientId must be provided on Android`.
 
 Os tokens Google não são gravados no histórico local nem enviados ao modelo. Sair do Orbit encerra a sessão Firebase; desconectar um serviço Google remove as autorizações gerenciadas pelo SDK sem substituir o login do app.
 
@@ -42,7 +42,7 @@ Os ícones Google Workspace 2026 de Gmail, Drive, Agenda, Docs, Sheets e Tasks s
 
 ## Modelos locais no Android
 
-Abra a barra lateral e toque em **Modelos locais**. O Orbit não baixa modelos automaticamente. Instale um e use o chat de texto; após a instalação, a geração não precisa de internet, PC ou servidor. O login inicial em builds de release continua exigindo internet.
+Na tela inicial, escolha **Continuar sem conta** ou entre com Google. Abra a barra lateral e toque em **Modelos locais**. O Orbit não baixa modelos automaticamente. Instale um e use o chat de texto; após a instalação, a geração não precisa de internet, PC ou servidor. Só o download dos pesos e o login Google (opcional) precisam de internet para esse fluxo.
 
 | Falcon3 Instruct 1.58bit | Download | Espaço livre para instalar | Indicação |
 |---|---:|---:|---|

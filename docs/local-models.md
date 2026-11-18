@@ -15,7 +15,7 @@ flutter pub get
 flutter run
 ```
 
-O primeiro build baixa a revisão fixada de `llama.cpp` e verifica seu SHA-256. Para testar sem configurar Firebase, use o build de desenvolvimento e entre como convidado. No APK de release, não há bypass de login: use a configuração Firebase/Google e a assinatura já descritas no [README](../README.md). O APK deve conter `lib/arm64-v8a/liborbit_local_models.so`.
+O primeiro build baixa a revisão fixada de `llama.cpp` e verifica seu SHA-256. Use **Continuar sem conta** no build de desenvolvimento ou no APK de release para abrir o chat sem Firebase. Se quiser usar o login Google, configure Firebase e a assinatura conforme o [README](../README.md). O APK deve conter `lib/arm64-v8a/liborbit_local_models.so`.
 
 ## O que fica no aparelho
 
@@ -42,9 +42,9 @@ build/falcon-tests/orbit_local_models_test /caminho/ggml-model-i2_s.gguf /tmp/fa
 
 Esse teste não substitui o teste do APK. No **POCO X7**, comece pelo **3B**:
 
-1. Entre no app com internet (ou use o modo convidado em desenvolvimento). Em **Modelos locais**, instale o 3B por Wi-Fi e aguarde a preparação.
+1. Toque em **Continuar sem conta** ou entre com Google. Em **Modelos locais**, instale o 3B por Wi-Fi e aguarde a preparação.
 2. Volte ao chat e confirme **Falcon3 3B · no dispositivo**. Ative o modo avião. Envie “Quanto é 2 mais 2? Responda em uma frase curta.” Depois, faça uma pergunta de acompanhamento.
-3. Teste **Parar resposta**, reabra o app ainda offline e confirme a seleção e o histórico. Para medir desempenho, observe tempo até o primeiro texto, velocidade, calor e estabilidade.
+3. Teste **Parar resposta**, reabra o app ainda offline, toque novamente em **Continuar sem conta** se estiver sem login e confirme a seleção e o histórico. Para medir desempenho, observe tempo até o primeiro texto, velocidade, calor e estabilidade.
 4. Repita com 7B e, separadamente, com 10B depois de verificar o espaço livre. Eles não herdam a validação do 3B. O 10B é experimental e pode ficar lento ou ser encerrado pelo Android por pressão de memória.
 
 Não há medição de desempenho no POCO X7 nem comprovação de geração com os três arquivos completos neste ambiente. O teste sintético não é um benchmark.

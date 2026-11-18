@@ -10,19 +10,30 @@ import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/models/falcon_model.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
 import 'package:orbit_flutter/services/local_models_controller.dart';
+import 'package:orbit_flutter/services/orbit_auth_service.dart';
 import 'package:orbit_local_models/orbit_local_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('lista os três modelos e só baixa após tocar no botão',
+  testWidgets('sem conta, lista os modelos e só baixa após tocar no botão',
       (tester) async {
     final engine = _FakeLocalModels();
     final models = LocalModelsController(engine);
     await models.initialize();
     addTearDown(models.dispose);
-    await tester.pumpWidget(OrbitApp(store: _Store(), localModels: models));
+    await tester.pumpWidget(
+      OrbitApp(
+        store: _Store(),
+        localModels: models,
+        authService: UnavailableOrbitAuthService(
+          googleSignIn: GoogleSignInClient(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuar sem conta'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();

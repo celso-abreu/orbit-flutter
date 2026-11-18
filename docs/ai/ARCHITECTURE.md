@@ -8,8 +8,8 @@ App Flutter de camada única, sem pacote de gerenciamento de estado. A interface
 
 ```
 OrbitApp (tema escuro Material 3 + OrbitAppleTokens)
-  └── _OrbitAuthGate                  (sessão Firebase e modo convidado em desenvolvimento)
-        ├── _GoogleSignInScreen        (login/registro)
+  └── _OrbitAuthGate                  (sessão Firebase ou modo convidado)
+        ├── _GoogleSignInScreen        (login/registro ou continuar sem conta)
         └── OrbitShell / _OrbitShellState   (estado, navegação, ações)
         ├── OrbitSidebar               (conversas, páginas)
         ├── _Page.home        → _WelcomePanel | _ConversationView + _Composer
@@ -23,7 +23,7 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 ## Estado
 
 - O estado do shell fica em `_OrbitShellState` com `setState`: lista de conversas, página atual, conversa selecionada, anexos pendentes, estado de geração, identidade Firebase e conectores autorizados.
-- `_OrbitAuthGate` observa `authStateChanges`; em debug/profile permite continuar como convidado. Em release não há bypass.
+- `_OrbitAuthGate` observa `authStateChanges`. Se não houver sessão, oferece login Google ou **Continuar sem conta** em todos os modos de build.
 - `OrbitApp` recebe `ConversationStore`, `OrbitAuthService` e `LocalModelsController` por injeção. Isso permite testar a interface sem Firebase e trocar a persistência.
 
 ## Navegação
@@ -51,8 +51,8 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 
 - `createOrbitAuthService` inicializa Firebase; `FirebaseOrbitAuthService` troca o ID token Google por uma credencial Firebase (`signInWithCredential`). O Firebase persiste a sessão e cria o usuário no primeiro login; não existe uma tela de registro separada.
 - `GoogleSignInClient.authenticate()` obtém a identidade sem pedir escopos de Gmail/Drive. Esses escopos continuam exclusivos dos conectores.
-- `_OrbitAuthGate` exige sessão em release; debug/profile oferecem o caminho de convidado. A falha de configuração não abre acesso em release.
-- O login Google é suportado no Android, iOS e macOS. Sem configuração nativa Firebase, a tela informa o problema; Windows/Linux não podem autenticar nesta implementação.
+- **Continuar sem conta** abre o `OrbitShell` com o histórico de convidado, sem autenticar no Firebase. A opção continua disponível sem configuração do Google. É possível entrar depois pelo menu da conta.
+- O login Google é suportado no Android, iOS e macOS. Sem configuração nativa Firebase, a tela informa o problema; na Web, no Windows e no Linux o login ainda não é suportado.
 - Sair encerra a sessão Firebase e a sessão do plugin Google. O histórico continua local e é separado pelo UID, sem sincronização.
 
 ## Conectores Google
@@ -91,6 +91,7 @@ Padrões repetidos nos widgets: `Semantics` com rótulos, `ExcludeSemantics` em 
 Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão, motivo).
 
 - 2026-11: documentação para agentes criada em `docs/ai/`; `AGENTS.md` é a fonte única de instruções.
-- 2026-11: login/registro com Firebase Authentication e Google; login obrigatório em release e modo convidado só em desenvolvimento, mantendo o histórico local separado por UID.
+- 2026-11: login/registro com Firebase Authentication e Google; sessões autenticadas com histórico local separado por UID.
 - 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.
-- 2026-11-18: Falcon3 Instruct 1.58bit local via plugin Android, com conversão dos pesos oficiais e seleção no dispositivo. Mantém o chat demonstrativo quando nenhum modelo está ativo e não altera o login.
+- 2026-11-18: Falcon3 Instruct 1.58bit local via plugin Android, com conversão dos pesos oficiais e seleção no dispositivo. Mantém o chat demonstrativo quando nenhum modelo está ativo.
+- 2026-11-18: acesso sem conta em qualquer build para permitir o uso do chat local sem Firebase; login Google e histórico por UID preservados.
