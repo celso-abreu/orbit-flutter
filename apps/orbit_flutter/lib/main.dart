@@ -285,12 +285,12 @@ class _AuthLoadingScreen extends StatelessWidget {
   const _AuthLoadingScreen();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         body: Center(
           child: Semantics(
             liveRegion: true,
             label: 'Verificando sessão',
-            child: CircularProgressIndicator(),
+            child: const CircularProgressIndicator(),
           ),
         ),
       );
@@ -336,7 +336,7 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
   String _loginErrorMessage(Object error) {
     if (error is OrbitAuthException) return error.message;
     if (error is GoogleSignInException) {
-      return error.message ?? 'Erro na autenticação Google: ${error.code}';
+      return error.description ?? 'Erro na autenticação Google: ${error.code}';
     }
     if (error is PlatformException) {
       return error.message ?? 'Erro na autenticação Google: ${error.code}';
