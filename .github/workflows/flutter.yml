@@ -26,6 +26,11 @@ jobs:
       - run: dart format lib test
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
+      - name: Test Falcon conversion and inference with synthetic weights
+        run: |
+          cmake -S packages/orbit_local_models/android/src/main/cpp -B build/falcon-tests -DCMAKE_BUILD_TYPE=Release -DORBIT_NATIVE_TESTS=ON
+          cmake --build build/falcon-tests --target orbit_local_models_test --parallel 2
+          ctest --test-dir build/falcon-tests --output-on-failure
 
   android:
     name: Android APK
@@ -40,6 +45,8 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Install Android native toolchain
+        run: sdkmanager "platforms;android-36" "ndk;28.2.13676358" "cmake;3.22.1"
       - name: Generate Android runner
         run: |
           flutter create --no-pub --project-name orbit_flutter --org com.orbitapp --platforms android .ci_scaffold
@@ -166,6 +173,8 @@ jobs:
           fi
       - name: Build Android APK
         run: flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID
+      - name: Verify ARM64 engine in APK
+        run: unzip -Z1 build/app/outputs/flutter-apk/app-release.apk | grep -Fx 'lib/arm64-v8a/liborbit_local_models.so'
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
@@ -173,6 +182,7 @@ jobs:
           path: apps/orbit_flutter/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: ignore
       - name: Publish Android APK Release
+        if: github.ref == 'refs/heads/main'
         continue-on-error: true
         working-directory: .
         env:
@@ -188,6 +198,7 @@ jobs:
               --notes "APK Android atualizado gerado a partir do commit $GITHUB_SHA."
           fi
       - name: Publish APK to release branch
+        if: github.ref == 'refs/heads/main'
         continue-on-error: true
         working-directory: .
         run: |

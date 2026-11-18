@@ -6,7 +6,7 @@ Fonte única de verdade: os demais arquivos de instrução apenas apontam para e
 ## Projeto
 
 Orbit: app Flutter/Dart (mobile e desktop) de chat com histórico local e conectores Google somente leitura.
-As respostas do chat são **demonstrativas** (não há backend de IA).
+O chat usa Falcon3 no próprio Android ARM64 quando há um modelo ativo; sem modelo, mantém a demonstração. Não há servidor de inferência.
 
 - App: `apps/orbit_flutter/` (todos os comandos Flutter rodam aqui).
 - Documentação para agentes: `docs/ai/`.
@@ -42,7 +42,7 @@ python3 tools/gen_project_map.py --stdout   # índice de símbolos com linhas
 python3 tools/check_docs.py                 # valida links, caminhos e símbolos da documentação
 ```
 
-- O diretório `android/` **não é versionado**: o CI gera o runner com `flutter create`. Para rodar localmente, veja a seção "Desenvolvimento local" do `README.md`.
+- O runner `apps/orbit_flutter/android/` **não é versionado**: o CI o gera com `flutter create`. Para rodar localmente, veja a seção "Desenvolvimento local" do `README.md`.
 - Se Flutter/Dart não estiverem disponíveis no seu ambiente, não declare testes como aprovados. Faça push em branch/PR e use o resultado do workflow `builds` (`.github/workflows/flutter.yml`) como validação.
 - O passo `dart format` do CI apenas formata e não falha. Rode-o localmente antes de commitar.
 

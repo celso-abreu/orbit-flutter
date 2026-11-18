@@ -1,0 +1,241 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:orbit_local_models/orbit_local_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/conversation.dart';
+import '../models/falcon_model.dart';
+
+/// One controller per app; model files and selection are device-wide, not chats.
+class LocalModelsController extends ChangeNotifier {
+  LocalModelsController(this._platform);
+
+  static const _preferenceKey = 'orbit.local-model.v1';
+  final LocalModelsPlatform _platform;
+  final Set<FalconModel> _installed = {};
+  bool _disposed = false;
+  bool _checking = true;
+  bool _supported = false;
+  bool _changingSelection = false;
+  bool _generating = false;
+  bool _stopRequested = false;
+  bool _cancellingInstall = false;
+  bool _preparing = false;
+  int _percent = 0;
+  String? _error;
+  FalconModel? _active;
+  FalconModel? _installing;
+
+  bool get checking => _checking;
+  bool get supported => _supported;
+  bool get busy =>
+      _checking || _changingSelection || _generating || _installing != null;
+  bool get cancellingInstall => _cancellingInstall;
+  bool get preparing => _preparing;
+  int get percent => _percent;
+  String? get error => _error;
+  FalconModel? get activeModel => _active;
+  FalconModel? get installing => _installing;
+
+  bool isInstalled(FalconModel model) => _installed.contains(model);
+
+  Future<void> initialize() async {
+    try {
+      final installed = await _platform.installed();
+      _supported = installed != null;
+      if (installed != null) {
+        _installed.addAll(
+            FalconModel.values.where((model) => installed.contains(model.id)));
+        final preferences = await SharedPreferences.getInstance();
+        final saved = preferences.getString(_preferenceKey);
+        for (final model in _installed) {
+          if (model.id == saved) _active = model;
+        }
+      }
+    } catch (_) {
+      _error = 'Não foi possível consultar os modelos instalados.';
+    } finally {
+      _checking = false;
+      _notify();
+    }
+  }
+
+  Future<void> install(FalconModel model) async {
+    if (!_supported || busy || isInstalled(model)) return;
+    _installing = model;
+    _percent = 0;
+    _preparing = false;
+    _error = null;
+    _notify();
+    try {
+      await _platform.install(
+        model: model.id,
+        url: model.downloadUri,
+        bytes: model.downloadBytes,
+        sha256: model.sha256,
+        onProgress: (preparing, percent) {
+          _preparing = preparing;
+          _percent = percent.clamp(0, 100).toInt();
+          _notify();
+        },
+      );
+      _installed.add(model);
+      if (_active == null) await _saveSelection(model);
+    } on PlatformException catch (error) {
+      if (error.code != 'cancelled') _error = _installError(error.code);
+    } catch (_) {
+      _error = 'Não foi possível instalar o modelo. Tente novamente.';
+    } finally {
+      _installing = null;
+      _cancellingInstall = false;
+      _notify();
+    }
+  }
+
+  Future<void> cancelInstall() async {
+    if (_installing == null || _cancellingInstall) return;
+    _cancellingInstall = true;
+    _notify();
+    try {
+      await _platform.cancel();
+    } catch (_) {
+      _cancellingInstall = false;
+      _error = 'Não foi possível cancelar a instalação.';
+      _notify();
+    }
+  }
+
+  Future<void> select(FalconModel? model) async {
+    if (busy || (model != null && !isInstalled(model))) return;
+    await _change(() => _saveSelection(model));
+  }
+
+  Future<void> remove(FalconModel model) async {
+    if (busy || !isInstalled(model)) return;
+    await _change(() async {
+      await _platform.remove(model.id);
+      _installed.remove(model);
+      if (_active == model) await _saveSelection(null);
+    });
+  }
+
+  Future<void> _change(Future<void> Function() action) async {
+    _changingSelection = true;
+    _error = null;
+    _notify();
+    try {
+      await action();
+    } catch (_) {
+      _error = 'Não foi possível atualizar o modelo local.';
+    } finally {
+      _changingSelection = false;
+      _notify();
+    }
+  }
+
+  Future<void> _saveSelection(FalconModel? model) async {
+    _active = model;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = model == null
+          ? await preferences.remove(_preferenceKey)
+          : await preferences.setString(_preferenceKey, model.id);
+      if (!saved) throw StateError('selection');
+    } catch (_) {
+      _error =
+          'A seleção do modelo vale para esta sessão, mas não pôde ser salva.';
+    }
+  }
+
+  Future<void> generate({
+    required FalconModel model,
+    required String prompt,
+    required List<ChatTurn> history,
+    required void Function(String) onText,
+  }) async {
+    if (busy) throw PlatformException(code: 'busy');
+    if (!isInstalled(model)) throw PlatformException(code: 'load_failed');
+    _generating = true;
+    _stopRequested = false;
+    _notify();
+    final recent = history.reversed
+        .where((turn) =>
+            turn.localModelId != null &&
+            turn.prompt.isNotEmpty &&
+            turn.response.trim().isNotEmpty &&
+            turn.prompt.length <= 4000 &&
+            turn.response.length <= 4000)
+        .take(4)
+        .toList()
+        .reversed;
+    final input = StreamController<List<int>>(sync: true);
+    const Utf8Decoder(allowMalformed: true).bind(input.stream).listen((text) {
+      if (!_stopRequested && !_disposed) onText(text);
+    });
+    try {
+      await _platform.generate(
+        model: model.id,
+        prompt: prompt,
+        history: [
+          for (final turn in recent) ...[turn.prompt, turn.response]
+        ],
+        onToken: input.add,
+      );
+    } finally {
+      await input.close();
+      _generating = false;
+      _notify();
+    }
+  }
+
+  Future<void> stopGeneration() async {
+    // Other callers must not cancel a download in order to stop a chat.
+    if (!_generating || _stopRequested) return;
+    _stopRequested = true;
+    try {
+      await _platform.cancel();
+    } catch (_) {
+      // Ignore pending tokens even if the native job is already finishing.
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    if (_generating) unawaited(stopGeneration());
+    if (_installing != null) unawaited(cancelInstall());
+    super.dispose();
+  }
+
+  static String _installError(String code) => switch (code) {
+        'no_space' =>
+          'Espaço insuficiente. Libere espaço para o download e para uma cópia temporária.',
+        'integrity' =>
+          'O arquivo baixado não passou na verificação. Baixe novamente.',
+        'invalid_model' ||
+        'prepare_failed' =>
+          'Não foi possível preparar este modelo para o Android.',
+        'storage' =>
+          'Não foi possível gravar o modelo. Verifique o espaço livre.',
+        _ => 'O download não terminou. Verifique a conexão e tente novamente.',
+      };
+
+  static String generationError(Object error) => switch (error) {
+        PlatformException(code: 'context_limit') =>
+          'A mensagem é longa demais para o modelo local. Envie um texto mais curto.',
+        PlatformException(code: 'empty_response') =>
+          'O modelo não gerou texto. Tente reformular a mensagem.',
+        PlatformException(code: 'busy') =>
+          'Aguarde a operação atual do modelo local.',
+        PlatformException(code: 'load_failed') =>
+          'Não foi possível abrir o modelo. Tente um modelo menor ou baixe o arquivo novamente.',
+        _ => 'Não foi possível gerar uma resposta local. Tente novamente.',
+      };
+}

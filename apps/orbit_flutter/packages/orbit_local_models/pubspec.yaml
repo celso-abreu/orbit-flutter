@@ -1,0 +1,16 @@
+name: orbit_local_models
+description: Plugin Android interno do Orbit para instalar e executar modelos Falcon3.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+  flutter: '>=3.27.0'
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.orbitapp.local_models
+        pluginClass: OrbitLocalModelsPlugin

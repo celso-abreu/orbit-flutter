@@ -13,6 +13,7 @@ OrbitApp (tema escuro Material 3 + OrbitAppleTokens)
         └── OrbitShell / _OrbitShellState   (estado, navegação, ações)
         ├── OrbitSidebar               (conversas, páginas)
         ├── _Page.home        → _WelcomePanel | _ConversationView + _Composer
+        ├── _Page.models      → _LocalModelsPage + LocalModelsController
         ├── _Page.connectors  → _ConnectorsPage
         └── _Page.archives    → _ArchivePage
 
@@ -23,11 +24,11 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 
 - O estado do shell fica em `_OrbitShellState` com `setState`: lista de conversas, página atual, conversa selecionada, anexos pendentes, estado de geração, identidade Firebase e conectores autorizados.
 - `_OrbitAuthGate` observa `authStateChanges`; em debug/profile permite continuar como convidado. Em release não há bypass.
-- `OrbitApp` recebe `ConversationStore` e `OrbitAuthService` por injeção. Isso permite testar a interface sem Firebase e trocar a persistência.
+- `OrbitApp` recebe `ConversationStore`, `OrbitAuthService` e `LocalModelsController` por injeção. Isso permite testar a interface sem Firebase e trocar a persistência.
 
 ## Navegação
 
-- Sem `Navigator` de rotas: a página é o enum `_Page` (`home`, `connectors`, `archives`).
+- Sem `Navigator` de rotas: a página é o enum `_Page` (`home`, `models`, `connectors`, `archives`).
 - Histórico próprio em `_navigationHistory` (`_NavigationSnapshot`). `PopScope` com `canPop: false` encaminha o botão voltar para `_handleSystemBack`, que fecha o drawer, tira o foco do campo, volta no histórico ou fecha o app.
 - Layout responsivo: largura ≥ 900 usa barra lateral fixa (304 px) e `_WorkspaceHeader`; abaixo disso usa `Drawer` e `AppBar`.
 
@@ -36,11 +37,15 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 - Modelos: `Conversation` e `ChatTurn` (imutáveis, `copyWith`, `toJson`/`fromJson` com validação).
 - Persistência: `SharedPreferencesConversationStore` grava a lista inteira como JSON local, lendo no máximo 100 conversas. Convidados mantêm a chave legada `orbit.conversation-history.v1`; contas autenticadas usam uma chave com o UID, isolando o histórico por conta. Não há sincronização em nuvem nem migração automática do histórico legado.
 - Chat anônimo: conversas com id iniciado em `anon-` ficam só em memória e são filtradas antes de salvar e nas listas.
-- Mudar o formato do JSON exige nova chave de versão ou migração, para não quebrar históricos existentes.
+- O campo opcional `localModelId` identifica turnos de IA local sem exigir migração de conversas antigas. Turnos com resposta vazia (geração interrompida) também são válidos. Não faça mudanças incompatíveis sem versão ou migração.
 
-## Geração de resposta (demonstrativa)
+## Modelos locais e geração
 
-`_sendMessage` cria o turno, salva o histórico e simula uma resposta palavra por palavra. `_generationToken` cancela a geração em andamento (parar ou nova geração). Não há chamada de rede nem integração de IA.
+- `FalconModel` fixa o catálogo Falcon3 3B/7B/10B Instruct 1.58bit com revisão, tamanho e SHA-256 de cada GGUF oficial I2_S. `LocalModelsController` administra a instalação e a seleção do dispositivo e serializa o uso do plugin. A seleção persiste em `SharedPreferences`, independentemente do UID.
+- O plugin `orbit_local_models` (Android ARM64) baixa em fluxo, confere tamanho e SHA-256, converte I2_S para TQ1_0 e instala via renomeação no armazenamento privado sem backup. O `llama.cpp` padrão não recebe diretamente o I2_S. Pesos não fazem parte do APK ou do repositório.
+- `_sendMessage` salva o turno e envia texto e até quatro turnos locais recentes da mesma conversa ao motor via canal Flutter → Java → JNI. A thread de trabalho nativa usa CPU, contexto 1024, saída até 128 tokens e o template Falcon3 sem ferramentas. Prompt, histórico, tokens OAuth e anexos não são enviados a nenhum servidor.
+- A resposta é transmitida em bytes e decodificada como UTF-8 em fluxo. `_stopGeneration` invalida atualizações com `_generationToken` e aciona o cancelamento nativo. Erro com modelo selecionado não gera uma resposta demonstrativa no lugar. Quando não há modelo ativo, o fluxo demonstrativo permanece.
+- Ver [modelos locais](../local-models.md) para requisitos do APK, limites e procedimento de validação.
 
 ## Login Google
 
@@ -73,8 +78,8 @@ Padrões repetidos nos widgets: `Semantics` com rótulos, `ExcludeSemantics` em 
 
 `.github/workflows/flutter.yml`:
 
-- `verify`: `pub get`, `dart format lib test`, `flutter analyze --no-fatal-infos`, `flutter test`.
-- `android` (depende de `verify`): gera runner com `flutter create`, ajusta `compileSdk` para 36 (app e `file_picker`), aplica Google Services e assinatura se houver secrets, compila o APK e publica em artifact, Release `apk-latest` e branch `release-apk`.
+- `verify`: `pub get`, formatação, análise e testes Flutter, mais CTest do motor com um modelo sintético pequeno.
+- `android` (depende de `verify`): instala SDK/NDK/CMake, gera runner com `flutter create`, aplica os ajustes de SDK, Google Services e assinatura, compila o APK e verifica a biblioteca ARM64. O artifact fica no run; só a `main` atualiza a Release `apk-latest` e a branch `release-apk`.
 
 ## Pontos de atenção
 
@@ -88,3 +93,4 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-11: documentação para agentes criada em `docs/ai/`; `AGENTS.md` é a fonte única de instruções.
 - 2026-11: login/registro com Firebase Authentication e Google; login obrigatório em release e modo convidado só em desenvolvimento, mantendo o histórico local separado por UID.
 - 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.
+- 2026-11-18: Falcon3 Instruct 1.58bit local via plugin Android, com conversão dos pesos oficiais e seleção no dispositivo. Mantém o chat demonstrativo quando nenhum modelo está ativo e não altera o login.

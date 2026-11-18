@@ -1,12 +1,12 @@
 # Orbit Flutter
 
-Recriação do Orbit Native em Flutter, com interface adaptável para Android e desktop. O histórico fica salvo localmente; as respostas do chat ainda são demonstrativas.
+Recriação do Orbit Native em Flutter, com interface adaptável para Android e desktop. O histórico fica salvo localmente. No Android ARM64, a tela **Modelos locais** permite instalar um Falcon3 para gerar respostas no dispositivo. Sem modelo ativo, o chat mantém o modo demonstração.
 
 ## Builds pelo GitHub Actions
 
 O Actions instala o Flutter nos runners e compila o APK Android.
 
-- **Releases do GitHub**: Acesse **Releases** no repositório (`https://github.com/celso-abreu/orbit-flutter/releases`) e baixe `orbit-flutter.apk`.
+- **Releases do GitHub** (builds da `main`): Acesse **Releases** no repositório (`https://github.com/celso-abreu/orbit-flutter/releases`) e baixe `orbit-flutter.apk`.
 - **Branch release-apk**: O APK atualizado também fica disponível diretamente no branch `release-apk`.
 - **Artifacts**: Abra **Actions → builds → último run bem-sucedido → Artifacts** e baixe `orbit-android-apk` (quando houver cota de armazenamento de artefatos disponível).
 
@@ -16,7 +16,7 @@ O Orbit usa **Firebase Authentication com Google** para login e registro. O bot�
 
 O histórico continua somente no dispositivo, sem sincronização na nuvem. Conversas de convidados e de cada UID autenticado ficam em espaços locais separados; o histórico antigo não é migrado automaticamente para uma conta.
 
-A tela **Conectores** mantém autorizações Google separadas, somente de leitura, para Gmail, Drive, Agenda, Contatos, Docs, Sheets, Tasks e YouTube. O login do Orbit não solicita permissões desses serviços; cada conector pede seus escopos apenas quando é conectado. Essas autorizações ainda não alimentam as respostas demonstrativas do chat.
+A tela **Conectores** mantém autorizações Google separadas, somente de leitura, para Gmail, Drive, Agenda, Contatos, Docs, Sheets, Tasks e YouTube. O login do Orbit não solicita permissões desses serviços; cada conector pede seus escopos apenas quando é conectado. Essas autorizações não são passadas ao modelo local nem alimentam as respostas do chat.
 
 Para habilitar o login Google no APK:
 
@@ -27,22 +27,36 @@ Para habilitar o login Google no APK:
 
 Para desenvolvimento local, os runners Android/iOS/macOS também precisam da configuração nativa Firebase correspondente (`google-services.json` ou `GoogleService-Info.plist`); esses arquivos não devem ser versionados. Sem configuração, o login fica indisponível: builds de desenvolvimento ainda permitem convidado, mas release bloqueia o acesso. No Android, sem client ID Web o app informa como configurar o OAuth em vez de exibir `serverClientId must be provided on Android`.
 
-Os tokens Google não são gravados no histórico local nem enviados às respostas demonstrativas. Sair do Orbit encerra a sessão Firebase; desconectar um serviço Google remove as autorizações gerenciadas pelo SDK sem substituir o login do app.
+Os tokens Google não são gravados no histórico local nem enviados ao modelo. Sair do Orbit encerra a sessão Firebase; desconectar um serviço Google remove as autorizações gerenciadas pelo SDK sem substituir o login do app.
 
 Os ícones Google Workspace 2026 de Gmail, Drive, Agenda, Docs, Sheets e Tasks são SVGs da [coleção theSVG](https://thesvg.org/category/google-2026). Contatos e YouTube usam os ícones de fallback porque não fazem parte da coleção 2026 indicada.
 
 ## O que já funciona
 
 - Interface adaptável: menu móvel e barra lateral no desktop.
-- Novo chat, resposta demonstrativa progressiva, busca, renomear, arquivar e restaurar conversas.
+- Novo chat, resposta progressiva (local quando há um modelo ativo), busca, renomear, arquivar e restaurar conversas.
 - Anexos por seletor de arquivos (o modo demonstração guarda apenas os nomes).
 - Histórico salvo localmente e separado por UID autenticado.
 - Login e registro Google via Firebase Authentication; o primeiro acesso cria a conta.
 - Autorizações OAuth de leitura para os serviços Google listados acima, quando o OAuth está configurado.
 
+## Modelos locais no Android
+
+Abra a barra lateral e toque em **Modelos locais**. O Orbit não baixa modelos automaticamente. Instale um e use o chat de texto; após a instalação, a geração não precisa de internet, PC ou servidor. O login inicial em builds de release continua exigindo internet.
+
+| Falcon3 Instruct 1.58bit | Download | Espaço livre para instalar | Indicação |
+|---|---:|---:|---|
+| 3B | 2,22 GB | 4,51 GB | Comece aqui no POCO X7 de 8 GB |
+| 7B | 3,28 GB | 6,63 GB | Intermediário; pode ser mais lento |
+| 10B | 3,99 GB | 8,05 GB | Experimental; maior consumo de RAM |
+
+Os valores de espaço são em disco, não requisitos de RAM. Os arquivos vêm da TII e a instalação usa uma cópia temporária. O primeiro modelo baixado fica ativo; outros podem ser selecionados ou removidos nessa mesma tela. Anexos e conectores não são enviados ao modelo.
+
+Veja [build, validação e teste em modo avião](docs/local-models.md).
+
 ## Desenvolvimento local (opcional)
 
-Com Flutter instalado, gere os runners nativos uma vez e inicie o app:
+Com Flutter instalado, gere os runners nativos uma vez e inicie o app. Para Android, instale também o [SDK, NDK e CMake indicados](docs/local-models.md#build-do-apk).
 
 ```sh
 cd apps/orbit_flutter
@@ -55,5 +69,6 @@ flutter run
 ## Estrutura
 
 - `apps/orbit_flutter/lib/` — app Flutter, modelos e armazenamento local.
+- `apps/orbit_flutter/packages/orbit_local_models/` — plugin Android de instalação e inferência local.
 - `.github/workflows/flutter.yml` — análise, testes e geração do APK Android.
 - `AGENTS.md` e `docs/ai/` — instruções e mapa do projeto para agentes de IA (`PROJECT_MAP.md`, `ARCHITECTURE.md`, `DEPENDENCIES.md`).

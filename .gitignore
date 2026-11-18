@@ -24,3 +24,7 @@ Thumbs.db
 google-services.json
 GoogleService-Info.plist
 key.properties
+
+# Local inference models and native build cache
+*.gguf
+.cxx/
