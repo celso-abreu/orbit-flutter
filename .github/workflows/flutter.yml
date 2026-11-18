@@ -212,7 +212,17 @@ jobs:
             exit 1
           fi
       - name: Build Android APK
-        run: flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID
+        run: |
+          log="$RUNNER_TEMP/orbit-android.log"
+          status=0
+          flutter build apk --release --dart-define="GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID" > "$log" 2>&1 || status=$?
+          cat "$log"
+          if [ "$status" -ne 0 ]; then
+            while IFS= read -r diagnostic; do
+              printf '::error::%s\n' "${diagnostic//%/%25}"
+            done < <(grep -E -A4 '^\* What went wrong:|^CMake Error|^e: |^Error:|: error:' "$log" | head -25)
+            exit "$status"
+          fi
       - name: Verify ARM64 engine in APK
         run: unzip -Z1 build/app/outputs/flutter-apk/app-release.apk | grep -Fx 'lib/arm64-v8a/liborbit_local_models.so'
       - uses: actions/upload-artifact@v4

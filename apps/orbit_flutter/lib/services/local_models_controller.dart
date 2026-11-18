@@ -171,10 +171,12 @@ class LocalModelsController extends ChangeNotifier {
         .take(4)
         .toList()
         .reversed;
-    final input = StreamController<List<int>>(sync: true);
-    const Utf8Decoder(allowMalformed: true).bind(input.stream).listen((text) {
-      if (!_stopRequested && !_disposed) onText(text);
-    });
+    final decoder =
+        const Utf8Decoder(allowMalformed: true).startChunkedConversion(
+      _TokenTextSink((text) {
+        if (!_stopRequested && !_disposed && text.isNotEmpty) onText(text);
+      }),
+    );
     try {
       await _platform.generate(
         model: model.id,
@@ -182,10 +184,11 @@ class LocalModelsController extends ChangeNotifier {
         history: [
           for (final turn in recent) ...[turn.prompt, turn.response]
         ],
-        onToken: input.add,
+        onToken: decoder.add,
       );
     } finally {
-      await input.close();
+      // Flush any split UTF-8 character without waiting on another stream.
+      decoder.close();
       _generating = false;
       _notify();
     }
@@ -238,4 +241,16 @@ class LocalModelsController extends ChangeNotifier {
           'Não foi possível abrir o modelo. Tente um modelo menor ou baixe o arquivo novamente.',
         _ => 'Não foi possível gerar uma resposta local. Tente novamente.',
       };
+}
+
+class _TokenTextSink implements Sink<String> {
+  const _TokenTextSink(this.onText);
+
+  final void Function(String) onText;
+
+  @override
+  void add(String data) => onText(data);
+
+  @override
+  void close() {}
 }

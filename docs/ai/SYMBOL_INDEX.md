@@ -134,11 +134,12 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `ConversationStore` | class | 7-10 |
 | `SharedPreferencesConversationStore` | class | 12-42 |
 
-## `apps/orbit_flutter/lib/services/local_models_controller.dart` (241 linhas, 7.5 KB)
+## `apps/orbit_flutter/lib/services/local_models_controller.dart` (256 linhas, 7.8 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `LocalModelsController` | class | 13-241 |
+| `LocalModelsController` | class | 13-244 |
+| `_TokenTextSink` | class | 246-256 |
 
 ## `apps/orbit_flutter/lib/services/orbit_auth_service.dart` (222 linhas, 6.7 KB)
 

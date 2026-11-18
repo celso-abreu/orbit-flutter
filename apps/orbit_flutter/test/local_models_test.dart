@@ -145,6 +145,7 @@ void main() {
     await tester.tap(find.byKey(const Key('send-button')));
     await tester.pumpAndSettle();
     expect(engine.cancelCount, 1);
+    expect(models.busy, isFalse);
     final turn = store.conversations.single.turns.single;
     expect(turn.response, 'Olá!');
     expect(turn.localModelId, '7b');
@@ -178,6 +179,7 @@ void main() {
     engine.operation!.complete();
     await tester.pumpAndSettle();
     expect(find.text('Resposta local.'), findsOneWidget);
+    expect(models.busy, isFalse);
     expect(store.conversations, isEmpty);
   });
 
