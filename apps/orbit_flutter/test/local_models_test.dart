@@ -44,6 +44,7 @@ void main() {
     expect(find.text('Download: 3,99 GB'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Baixar 3B'), -150,
         scrollable: scrollable);
+    await tester.pumpAndSettle();
     expect(find.text('Download: 2,22 GB'), findsOneWidget);
     expect(engine.installs, isEmpty);
 
@@ -54,12 +55,14 @@ void main() {
     await tester.pump();
     expect(find.text('Baixando · 37%'), findsOneWidget);
     await tester.ensureVisible(find.text('Cancelar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(engine.cancelCount, 1);
     expect(models.isInstalled(FalconModel.threeB), isFalse);
 
     await tester.ensureVisible(find.text('Baixar 3B'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Baixar 3B'));
     await tester.pump();
     engine.progress!(true, 80);
@@ -168,6 +171,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('anonymous-chat-button')));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
     await _send(tester, 'Mensagem privada');
     engine.token!(Uint8List.fromList(utf8.encode('Resposta local.')));
     engine.operation!.complete();
@@ -193,7 +198,7 @@ void main() {
 
 Future<void> _send(WidgetTester tester, String text) async {
   await tester.enterText(find.byKey(const Key('composer-input')), text);
-  await tester.pump();
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('send-button')));
   await tester.pump();
 }

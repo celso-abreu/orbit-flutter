@@ -1484,9 +1484,16 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
           ),
         ),
         SizedBox(width: 10),
-        Semantics(
-          header: true,
-          child: Text('Orbit', style: OrbitAppleTokens.title),
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Orbit',
+              style: OrbitAppleTokens.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ],
     );
@@ -1541,8 +1548,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                   )
                 : Row(
                     children: [
-                      brand,
-                      const Spacer(),
+                      Expanded(child: brand),
                       actions,
                     ],
                   ),
