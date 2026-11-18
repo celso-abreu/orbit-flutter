@@ -24,7 +24,19 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart format lib test
-      - run: flutter analyze --no-fatal-infos
+      - name: Analyze Dart
+        run: |
+          log="$RUNNER_TEMP/orbit-analyze.log"
+          status=0
+          flutter analyze --no-fatal-infos > "$log" 2>&1 || status=$?
+          cat "$log"
+          if [ "$status" -ne 0 ]; then
+            # Surface analyzer diagnostics on the check, not just in the job log.
+            while IFS= read -r diagnostic; do
+              printf '::error::%s\n' "${diagnostic//%/%25}"
+            done < <(grep -E '^[[:space:]]*(error|warning)[[:space:]]+•' "$log" | head -20)
+            exit "$status"
+          fi
       - run: flutter test
       - name: Test Falcon conversion and inference with synthetic weights
         run: |
