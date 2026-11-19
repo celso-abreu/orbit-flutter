@@ -191,7 +191,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(engine.downloads, isEmpty);
     expect(engine.ids, ['7b']);
-    expect(find.text('Baixar 3B'), findsOneWidget);
+    expect(models.partialFor(FalconModel.threeB), isNull);
+    final download = find.text('Baixar 3B');
+    await tester.scrollUntilVisible(
+      download,
+      -150,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('local-models-page')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(download, findsOneWidget);
     expect(engine.installs, hasLength(1));
   });
 
