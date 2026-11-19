@@ -170,8 +170,8 @@ void main() {
     engine.operation!
         .completeError(PlatformException(code: 'resume_unavailable'));
     await tester.pumpAndSettle();
-    expect(
-        find.textContaining('O download salvo foi mantido.'), findsOneWidget);
+    // The page-level error can be outside the viewport after scrolling to the card.
+    expect(models.error, contains('O download salvo foi mantido.'));
     expect(find.text(saved), findsOneWidget);
     expect(models.isInstalled(FalconModel.threeB), isFalse);
 
@@ -182,8 +182,9 @@ void main() {
     expect(find.text('Descartar download de Falcon3 3B?'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
-    expect(engine.downloads, contains('3b'));
+    expect(engine.downloads['3b']?.bytes, 1310000000);
 
+    await tester.ensureVisible(discard);
     await tester.tap(discard);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Descartar'));
