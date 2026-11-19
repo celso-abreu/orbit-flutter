@@ -224,7 +224,8 @@ public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChanne
 
     private static void syncDirectory(File directory) throws IOException {
         try {
-            FileDescriptor handle = Os.open(directory.getAbsolutePath(), OsConstants.O_RDONLY | OsConstants.O_DIRECTORY, 0);
+            // The public Android SDK can open the directory read-only for fsync.
+            FileDescriptor handle = Os.open(directory.getAbsolutePath(), OsConstants.O_RDONLY, 0);
             try {
                 Os.fsync(handle);
             } finally {
