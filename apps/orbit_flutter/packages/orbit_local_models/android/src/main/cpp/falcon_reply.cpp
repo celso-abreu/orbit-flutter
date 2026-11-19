@@ -16,11 +16,21 @@ constexpr std::array kLineMarkers{
     "{user}"sv, "{assistant}"sv, "{system}"sv, "{{user}}"sv, "{{assistant}}"sv,
     "[user]"sv, "[assistant]"sv, "user:"sv, "assistant:"sv, "usuário:"sv, "assistente:"sv,
 };
+constexpr std::array kBareRoles{
+    "user"sv, "assistant"sv, "system"sv, "usuário"sv, "assistente"sv,
+};
 
 enum class Match { none, prefix, complete };
 
 char lower_ascii(char ch) {
     return ch >= 'A' && ch <= 'Z' ? char(ch + ('a' - 'A')) : ch;
+}
+
+bool matches_prefix(std::string_view prefix, std::string_view marker, bool ignore_case) {
+    return prefix.size() <= marker.size() &&
+        std::equal(prefix.begin(), prefix.end(), marker.begin(), [ignore_case](char a, char b) {
+            return (ignore_case ? lower_ascii(a) : a) == b;
+        });
 }
 
 template <std::size_t N>
@@ -29,15 +39,29 @@ Match match_at(std::string_view suffix, const std::array<std::string_view, N> &m
     Match match = Match::none;
     for (const auto marker : markers) {
         const auto prefix = suffix.substr(0, marker.size());
-        if (!std::equal(prefix.begin(), prefix.end(), marker.begin(), [ignore_case](char a, char b) {
-                return (ignore_case ? lower_ascii(a) : a) == b;
-            })) {
-            continue;
-        }
+        if (!matches_prefix(prefix, marker, ignore_case)) continue;
         if (prefix.size() == marker.size()) return Match::complete;
         match = Match::prefix;
     }
     return match;
+}
+
+std::string_view trim_end(std::string_view text) {
+    const auto last = text.find_last_not_of(" \t\r\n");
+    return last == std::string_view::npos ? text.substr(0, 0) : text.substr(0, last + 1);
+}
+
+Match match_bare_role(std::string_view suffix, bool finished) {
+    const auto newline = suffix.find('\n');
+    const auto line = trim_end(suffix.substr(0, newline));
+    for (const auto role : kBareRoles) {
+        if (!matches_prefix(line, role, true)) continue;
+        // Keep a possible role private until it is a complete line. `user_id`
+        // and `user profiles` are ordinary text, not turn boundaries.
+        if (!finished && newline == std::string_view::npos) return Match::prefix;
+        if (line.size() == role.size()) return Match::complete;
+    }
+    return Match::none;
 }
 
 struct Boundary {
@@ -45,7 +69,7 @@ struct Boundary {
     Match match;
 };
 
-Boundary find_boundary(std::string_view text) {
+Boundary find_boundary(std::string_view text, bool finished = false) {
     bool line_start = true;
     char fence = '\0';
     std::size_t fence_length = 0;
@@ -74,17 +98,17 @@ Boundary find_boundary(std::string_view text) {
             }
             // Text aliases are only structural at a line start, outside code.
             if (!fence) {
-                const auto match = match_at(suffix, kLineMarkers, true);
+                auto match = match_at(suffix, kLineMarkers, true);
+                // A bare label follows an answer; `user` alone can be a valid reply.
+                if (match != Match::complete && !trim_end(text.substr(0, i)).empty()) {
+                    const auto bare = match_bare_role(suffix, finished);
+                    if (bare != Match::none) match = bare;
+                }
                 if (match != Match::none) return {i, match};
             }
         }
     }
     return {text.size(), Match::none};
-}
-
-std::string_view trim_end(std::string_view text) {
-    const auto last = text.find_last_not_of(" \t\r\n");
-    return last == std::string_view::npos ? text.substr(0, 0) : text.substr(0, last + 1);
 }
 
 }  // namespace
@@ -104,8 +128,8 @@ bool FalconReply::append(std::string_view bytes) {
 
 void FalconReply::finish() {
     if (stopped_) return;
-    // At EOS a partial match is just literal text; only complete markers stop us.
-    emit_to(trim_end(text_).size());
+    // EOS also completes a bare role line. An incomplete label remains literal.
+    emit_to(trim_end(first_turn(text_)).size());
     stopped_ = true;
 }
 
@@ -120,7 +144,7 @@ bool FalconReply::is_turn_token(std::string_view token) {
 }
 
 std::string_view FalconReply::first_turn(std::string_view text) {
-    const auto boundary = find_boundary(text);
+    const auto boundary = find_boundary(text, true);
     return boundary.match == Match::complete ? trim_end(text.substr(0, boundary.offset)) : text;
 }
 

@@ -61,7 +61,7 @@ void write(const char *path, const Bytes &bytes) {
     output.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
     check(bool(output), "write fixture");
 }
-void check_reply(std::string_view input, std::string_view expected, bool stops) {
+void check_reply(std::string_view input, std::string_view expected, bool stops_while_streaming) {
     // Split everywhere, including inside markers and Portuguese UTF-8 chars.
     for (size_t split = 0; split <= input.size(); ++split) {
         std::string output;
@@ -70,7 +70,7 @@ void check_reply(std::string_view input, std::string_view expected, bool stops) 
             check(expected.substr(0, output.size()) == output, "never stream a tentative role marker");
         });
         const bool needs_more = reply.append(input.substr(0, split)) && reply.append(input.substr(split));
-        check(needs_more != stops, "recognize a new turn across token boundaries");
+        check(needs_more != stops_while_streaming, "recognize a new turn across token boundaries");
         reply.finish();
         check(output == expected, "stream only the assistant's first turn");
         check(reply.has_text() == !expected.empty(), "detect an empty first turn");
@@ -81,6 +81,17 @@ void check_reply(std::string_view input, std::string_view expected, bool stops) 
 
 void test_reply_boundaries() {
     check_reply("Olá, como posso ajudar?\n\n{user}\nFaça um pedido.", "Olá, como posso ajudar?", true);
+    check_reply("Olá! Como posso ajudar você hoje?\nuser\n"
+                "Write a python function to analyze a list of product reviews.",
+                "Olá! Como posso ajudar você hoje?", true);
+    check_reply("Olá!\r\n\tUsEr \r\nOutra pergunta.", "Olá!", true);
+    check_reply("Olá!\nassistant\nOutra resposta.", "Olá!", true);
+    check_reply("Olá!\nuser", "Olá!", false); // A final bare label is resolved by finish().
+    check_reply("user", "user", false); // A legitimate single-word answer.
+    check_reply("Os campos são:\nuser_id e username.\nUser profiles are optional.",
+                "Os campos são:\nuser_id e username.\nUser profiles are optional.", false);
+    check_reply("Exemplo:\n```text\nuser\nassistant\n```\nFim.",
+                "Exemplo:\n```text\nuser\nassistant\n```\nFim.", false);
     check_reply("Olá!\r\n  {{UsEr}}\nFala inventada.", "Olá!", true);
     check_reply("Claro!<|user|>Outra pergunta.<|assistant|>Sim.", "Claro!", true);
     check_reply("Entendi.\nUsuário: Outra pergunta.", "Entendi.", true);

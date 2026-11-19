@@ -25,7 +25,7 @@ O primeiro build baixa a revisão fixada de `llama.cpp` e verifica seu SHA-256. 
 
 ## Validação
 
-O teste nativo usa pesos sintéticos: confirma a conversão I2_S → TQ1_0 pelo decodificador upstream, gera texto com um modelo de uma camada e testa erros e cancelamento. Ele também verifica que a geração termina antes de outro turno, tanto para o token nativo `<|user|>` quanto para marcadores em texto como `{user}`, mesmo quando divididos em fragmentos. Da raiz, com CMake e compilador C++:
+O teste nativo usa pesos sintéticos: confirma a conversão I2_S → TQ1_0 pelo decodificador upstream, gera texto com um modelo de uma camada e testa erros e cancelamento. Ele também verifica que a geração termina antes de outro turno, tanto para o token nativo `<|user|>` quanto para marcadores em texto como `{user}` ou `user` sozinho numa linha, mesmo quando divididos em fragmentos. Da raiz, com CMake e compilador C++:
 
 ```sh
 cmake -S apps/orbit_flutter/packages/orbit_local_models/android/src/main/cpp \
@@ -43,7 +43,7 @@ build/falcon-tests/orbit_local_models_test /caminho/ggml-model-i2_s.gguf /tmp/fa
 Esse teste não substitui o teste do APK. No **POCO X7**, comece pelo **3B**:
 
 1. Toque em **Continuar sem conta** ou entre com Google. Em **Modelos locais**, instale o 3B por Wi-Fi e aguarde a preparação.
-2. Volte ao chat, confirme **Falcon3 3B · no dispositivo** e ative o modo avião. Em uma conversa nova, envie apenas “Olá”. Confira que a resposta termina após a fala do assistente, sem `{user}` ou uma pergunta atribuída a você. Só então envie “Quanto é 2 mais 2? Responda em uma frase curta.” e confira a resposta ao novo envio.
+2. Volte ao chat, confirme **Falcon3 3B · no dispositivo** e ative o modo avião. Em uma conversa nova, envie apenas “Olá”. Confira que a resposta termina após a fala do assistente, sem `{user}`, `user` em uma linha isolada ou uma pergunta atribuída a você. Só então envie “Quanto é 2 mais 2? Responda em uma frase curta.” e confira a resposta ao novo envio.
 3. Teste **Parar resposta**, reabra o app ainda offline, toque novamente em **Continuar sem conta** se estiver sem login e confirme a seleção e o histórico. Para medir desempenho, observe tempo até o primeiro texto, velocidade, calor e estabilidade.
 4. Repita com 7B e, separadamente, com 10B depois de verificar o espaço livre. Eles não herdam a validação do 3B. O 10B é experimental e pode ficar lento ou ser encerrado pelo Android por pressão de memória.
 
