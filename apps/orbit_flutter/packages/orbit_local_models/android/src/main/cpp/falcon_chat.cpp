@@ -1,4 +1,5 @@
 #include "falcon.h"
+#include "falcon_reply.h"
 #include "llama.h"
 
 #include <algorithm>
@@ -22,9 +23,16 @@ bool is_cancelled(const std::atomic_bool &cancelled) {
 // Jinja or enable tool calls; only user/assistant text is supplied here.
 std::string format_prompt(const std::string &prompt, const std::vector<std::string> &history,
                           size_t skip, const char *eos) {
-    std::string text = "<|system|>\nVocê é o Orbit, um assistente útil. Responda em português do Brasil.\n";
+    std::string text = "<|system|>\nVocê é o Orbit, um assistente útil. Responda em português do Brasil. "
+                       "Escreva apenas a resposta do assistente para a última mensagem. "
+                       "Não invente novas falas do usuário.\n";
     for (size_t i = skip; i + 1 < history.size(); i += 2) {
-        text += "<|user|>\n" + history[i] + "\n<|assistant|>\n" + history[i + 1] + eos + "\n";
+        const auto reply = FalconReply::first_turn(history[i + 1]);
+        if (reply.empty()) continue;
+        text += "<|user|>\n" + history[i] + "\n<|assistant|>\n";
+        text.append(reply);
+        text += eos;
+        text += '\n';
     }
     return text + "<|user|>\n" + prompt + "\n<|assistant|>\n";
 }
@@ -103,29 +111,33 @@ const char *generate_falcon(const std::string &file, const std::string &prompt,
         llama_sampler_chain_add(sampler.get(), llama_sampler_init_temp(0.65f));
         llama_sampler_chain_add(sampler.get(), llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
 
-        bool produced_text = false;
+        FalconReply reply(on_token);
         for (int32_t i = 0; i < kAnswerTokens; ++i) {
             if (is_cancelled(cancelled)) return "cancelled";
             auto token = llama_sampler_sample(sampler.get(), ctx.get(), -1);
             if (llama_vocab_is_eog(vocab, token)) break;
+            // Decoding without special tokens can silently hide a role change.
+            const char *raw = llama_vocab_get_text(vocab, token);
+            if (raw && FalconReply::is_turn_token(raw)) break;
             std::array<char, 256> piece{};
             const int len = llama_token_to_piece(vocab, token, piece.data(), piece.size(), 0, false);
             if (len < 0) {
                 std::vector<char> larger(-len);
                 const int size = llama_token_to_piece(vocab, token, larger.data(), larger.size(), 0, false);
                 if (size <= 0) return "generate_failed";
-                on_token(larger.data(), size);
-                produced_text = true;
-            } else if (len > 0) {
-                on_token(piece.data(), len);
-                produced_text = true;
+                if (!reply.append({larger.data(), static_cast<std::size_t>(size)})) break;
+            } else if (len > 0 && !reply.append({piece.data(), static_cast<std::size_t>(len)})) {
+                break;
             }
+            if (is_cancelled(cancelled)) return "cancelled";
             if (i + 1 < kAnswerTokens && llama_decode(ctx.get(), llama_batch_get_one(&token, 1)) != 0) {
                 return is_cancelled(cancelled) ? "cancelled" : "generate_failed";
             }
         }
         if (is_cancelled(cancelled)) return "cancelled";
-        return produced_text ? nullptr : "empty_response";
+        reply.finish();
+        if (is_cancelled(cancelled)) return "cancelled";
+        return reply.has_text() ? nullptr : "empty_response";
     } catch (const std::exception &) {
         return "generate_failed";
     }

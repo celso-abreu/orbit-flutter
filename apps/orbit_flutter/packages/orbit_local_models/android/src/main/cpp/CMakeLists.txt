@@ -33,7 +33,7 @@ FetchContent_Declare(llama_cpp
 )
 FetchContent_MakeAvailable(llama_cpp)
 
-add_library(orbit_local_core STATIC falcon_repack.cpp falcon_chat.cpp)
+add_library(orbit_local_core STATIC falcon_repack.cpp falcon_chat.cpp falcon_reply.cpp)
 target_link_libraries(orbit_local_core PUBLIC llama)
 target_compile_options(orbit_local_core PRIVATE -O2 -Wall -Wextra)
 

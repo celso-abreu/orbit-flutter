@@ -1,4 +1,5 @@
 #include "falcon.h"
+#include "falcon_reply.h"
 #include "gguf.h"
 #include "llama.h"
 
@@ -60,10 +61,45 @@ void write(const char *path, const Bytes &bytes) {
     output.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
     check(bool(output), "write fixture");
 }
+void check_reply(std::string_view input, std::string_view expected, bool stops) {
+    // Split everywhere, including inside markers and Portuguese UTF-8 chars.
+    for (size_t split = 0; split <= input.size(); ++split) {
+        std::string output;
+        orbit::FalconReply reply([&](const char *bytes, int size) {
+            output.append(bytes, size);
+            check(expected.substr(0, output.size()) == output, "never stream a tentative role marker");
+        });
+        const bool needs_more = reply.append(input.substr(0, split)) && reply.append(input.substr(split));
+        check(needs_more != stops, "recognize a new turn across token boundaries");
+        reply.finish();
+        check(output == expected, "stream only the assistant's first turn");
+        check(reply.has_text() == !expected.empty(), "detect an empty first turn");
+        check(!reply.append("More text"), "ignore pieces after the reply is finished");
+    }
+    check(orbit::FalconReply::first_turn(input) == expected, "exclude invented turns from old context");
+}
+
+void test_reply_boundaries() {
+    check_reply("Olá, como posso ajudar?\n\n{user}\nFaça um pedido.", "Olá, como posso ajudar?", true);
+    check_reply("Olá!\r\n  {{UsEr}}\nFala inventada.", "Olá!", true);
+    check_reply("Claro!<|user|>Outra pergunta.<|assistant|>Sim.", "Claro!", true);
+    check_reply("Entendi.\nUsuário: Outra pergunta.", "Entendi.", true);
+    check_reply("<|user|>Não é uma resposta.", "", true);
+    check_reply("Use {user} no texto.\n{useful} não é um turno.",
+                "Use {user} no texto.\n{useful} não é um turno.", false);
+    check_reply("```text\n{user}\nUser: exemplo\n```\nFim.",
+                "```text\n{user}\nUser: exemplo\n```\nFim.", false);
+    check_reply("~~~text\n{user}\n~~~\n{assistant}\nFala seguinte.",
+                "~~~text\n{user}\n~~~", true);
+    check_reply("A expressão usa <", "A expressão usa <", false);
+}
+
+constexpr char kToyAnswer = 'X'; // Not a prefix of any role marker.
+
 // A one-layer model with deterministic output. This exercises the GGUF loader,
 // tokenizer, TQ matrix multiplication, chat decode and the actual abort path,
 // without redistributing any weights or requiring network access.
-Bytes tiny_llama_fixture() {
+Bytes tiny_llama_fixture(bool simulate_role_change = false) {
     constexpr uint64_t hidden = 256;
     constexpr uint64_t vocab_size = 260;
     constexpr int eos = 256;
@@ -126,9 +162,15 @@ Bytes tiny_llama_fixture() {
         } else if (type == GGML_TYPE_F32) {
             for (uint64_t i = 0; i < hidden; ++i) number(data, 0x3f800000, 4);
         } else {
+            const uint64_t after_answer = simulate_role_change ? eos + 2 : kToyAnswer;
             for (uint64_t i = 0; i < hidden * height; ++i) {
-                // Every embedding is 1; only the letter A has a nonzero output row.
-                number(data, name == "token_embd.weight" || i / hidden == 'A' ? 0x3c00 : 0, 2);
+                const auto token = i / hidden;
+                const auto column = i % hidden;
+                // Most inputs predict X; X itself can predict the <|user|> token.
+                const bool set = name == "token_embd.weight"
+                    ? column == (token == kToyAnswer ? 1u : 0u)
+                    : (token == kToyAnswer && column == 0) || (token == after_answer && column == 1);
+                number(data, set ? 0x3c00 : 0, 2);
             }
         }
         pad(data);
@@ -178,6 +220,7 @@ int main(int argc, char **argv) {
     };
     cleanup();
     try {
+        test_reply_boundaries();
         std::array<float, 512> expected{};
         uint32_t seed = 17;
         for (float &weight : expected) {
@@ -238,7 +281,7 @@ int main(int argc, char **argv) {
         error = orbit::generate_falcon(target, "Olá, Orbit!", {"Oi!", "Olá!"}, cancelled,
             [&](const char *bytes, int size) { answer.append(bytes, size); });
         check(!error, error);
-        check(answer == std::string(128, 'A'), "generate with the converted toy model");
+        check(answer == std::string(128, kToyAnswer), "generate with the converted toy model");
 
         error = orbit::generate_falcon(target, std::string(1100, 'z'), {}, cancelled, [](const char *, int) {});
         check(error && std::string_view(error) == "context_limit", "report a prompt that does not fit");
@@ -247,7 +290,19 @@ int main(int argc, char **argv) {
             answer.append(bytes, size);
             cancelled.store(true);
         });
-        check(error && std::string_view(error) == "cancelled" && answer == "A", "cancel after the first token");
+        check(error && std::string_view(error) == "cancelled" && answer == std::string(1, kToyAnswer),
+              "cancel after the first token");
+
+        cancelled.store(false);
+        write(source, tiny_llama_fixture(true));
+        error = orbit::repack_falcon(source, target, cancelled, [](int) {});
+        check(!error, error);
+        answer.clear();
+        error = orbit::generate_falcon(target, "Olá", {}, cancelled,
+            [&](const char *bytes, int size) { answer.append(bytes, size); });
+        check(!error, error);
+        check(answer == std::string(1, kToyAnswer),
+              "stop before a hidden user role token and do not generate its continuation");
         cleanup();
     } catch (const std::exception &error) {
         cleanup();
