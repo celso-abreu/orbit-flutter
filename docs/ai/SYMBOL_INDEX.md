@@ -5,7 +5,7 @@ Gerado por `tools/gen_project_map.py`. **Nao edite a mao.** Atualize com:
 
 Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo inteiro.
 
-## `apps/orbit_flutter/lib/main.dart` (3709 linhas, 123.8 KB)
+## `apps/orbit_flutter/lib/main.dart` (3755 linhas, 125.7 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
@@ -85,21 +85,21 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |   `._resetDrag` | method | 2616 |
 | `_GoogleConnector` | class | 2648-2662 |
 | `_LocalModelsPage` | class | 2664-2747 |
-| `_LocalModelCard` | class | 2749-2881 |
-| `_PageIntro` | class | 2883-2904 |
-| `_ConnectorFilter` | enum | 2906-2914 |
-| `_ConnectorsPage` | class | 2916-2935 |
-| `_ConnectorsPageState` | class | 2937-3189 |
-|   `._buildFilterChip` | method | 3160 |
-| `_ConnectorSection` | class | 3191-3245 |
-| `_ConnectedAccountCard` | class | 3247-3310 |
-| `_ConnectorServiceRow` | class | 3312-3389 |
-| `_ServiceIcon` | class | 3391-3436 |
-| `_ConnectorAction` | class | 3438-3504 |
-| `_ArchivePage` | class | 3506-3576 |
-| `_ArchiveEmptyState` | class | 3578-3609 |
-| `_ArchiveConversationRow` | class | 3611-3681 |
-| `_ArchiveConversationDetails` | class | 3683-3709 |
+| `_LocalModelCard` | class | 2749-2927 |
+| `_PageIntro` | class | 2929-2950 |
+| `_ConnectorFilter` | enum | 2952-2960 |
+| `_ConnectorsPage` | class | 2962-2981 |
+| `_ConnectorsPageState` | class | 2983-3235 |
+|   `._buildFilterChip` | method | 3206 |
+| `_ConnectorSection` | class | 3237-3291 |
+| `_ConnectedAccountCard` | class | 3293-3356 |
+| `_ConnectorServiceRow` | class | 3358-3435 |
+| `_ServiceIcon` | class | 3437-3482 |
+| `_ConnectorAction` | class | 3484-3550 |
+| `_ArchivePage` | class | 3552-3622 |
+| `_ArchiveEmptyState` | class | 3624-3655 |
+| `_ArchiveConversationRow` | class | 3657-3727 |
+| `_ArchiveConversationDetails` | class | 3729-3755 |
 
 ## `apps/orbit_flutter/lib/models/conversation.dart` (128 linhas, 3.8 KB)
 
@@ -134,12 +134,12 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `ConversationStore` | class | 7-10 |
 | `SharedPreferencesConversationStore` | class | 12-42 |
 
-## `apps/orbit_flutter/lib/services/local_models_controller.dart` (256 linhas, 7.8 KB)
+## `apps/orbit_flutter/lib/services/local_models_controller.dart` (313 linhas, 9.6 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `LocalModelsController` | class | 13-244 |
-| `_TokenTextSink` | class | 246-256 |
+| `LocalModelsController` | class | 13-301 |
+| `_TokenTextSink` | class | 303-313 |
 
 ## `apps/orbit_flutter/lib/services/orbit_auth_service.dart` (222 linhas, 6.7 KB)
 

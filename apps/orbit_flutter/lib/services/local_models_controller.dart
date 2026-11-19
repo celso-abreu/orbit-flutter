@@ -14,8 +14,19 @@ class LocalModelsController extends ChangeNotifier {
   LocalModelsController(this._platform);
 
   static const _preferenceKey = 'orbit.local-model.v1';
+  static final _sources = {
+    for (final model in FalconModel.values)
+      model: LocalModelSource(
+        id: model.id,
+        url: model.downloadUri,
+        bytes: model.downloadBytes,
+        sha256: model.sha256,
+      ),
+  };
+
   final LocalModelsPlatform _platform;
   final Set<FalconModel> _installed = {};
+  final Map<String, LocalModelPartial> _downloads = {};
   bool _disposed = false;
   bool _checking = true;
   bool _supported = false;
@@ -23,7 +34,7 @@ class LocalModelsController extends ChangeNotifier {
   bool _generating = false;
   bool _stopRequested = false;
   bool _cancellingInstall = false;
-  bool _preparing = false;
+  LocalModelStage _installStage = LocalModelStage.download;
   int _percent = 0;
   String? _error;
   FalconModel? _active;
@@ -34,21 +45,34 @@ class LocalModelsController extends ChangeNotifier {
   bool get busy =>
       _checking || _changingSelection || _generating || _installing != null;
   bool get cancellingInstall => _cancellingInstall;
-  bool get preparing => _preparing;
+  LocalModelStage get installStage => _installStage;
   int get percent => _percent;
   String? get error => _error;
   FalconModel? get activeModel => _active;
   FalconModel? get installing => _installing;
 
   bool isInstalled(FalconModel model) => _installed.contains(model);
+  LocalModelPartial? partialFor(FalconModel model) => _downloads[model.id];
+
+  Future<void> _refreshStatus() async {
+    final status = await _platform.status(_sources.values.toList());
+    _supported = status != null;
+    _installed.clear();
+    _downloads.clear();
+    if (status != null) {
+      _installed.addAll(
+        FalconModel.values
+            .where((model) => status.installed.contains(model.id)),
+      );
+      _downloads.addAll(status.downloads);
+    }
+    if (!_installed.contains(_active)) _active = null;
+  }
 
   Future<void> initialize() async {
     try {
-      final installed = await _platform.installed();
-      _supported = installed != null;
-      if (installed != null) {
-        _installed.addAll(
-            FalconModel.values.where((model) => installed.contains(model.id)));
+      await _refreshStatus();
+      if (_supported) {
         final preferences = await SharedPreferences.getInstance();
         final saved = preferences.getString(_preferenceKey);
         for (final model in _installed) {
@@ -64,24 +88,33 @@ class LocalModelsController extends ChangeNotifier {
   }
 
   Future<void> install(FalconModel model) async {
-    if (!_supported || busy || isInstalled(model)) return;
+    final partial = partialFor(model);
+    if (!_supported ||
+        busy ||
+        isInstalled(model) ||
+        partial?.incompatible == true) {
+      return;
+    }
     _installing = model;
-    _percent = 0;
-    _preparing = false;
+    final saved = partial?.bytes ?? 0;
+    _installStage = saved == model.downloadBytes
+        ? LocalModelStage.verify
+        : LocalModelStage.download;
+    _percent = _installStage == LocalModelStage.download
+        ? saved * 100 ~/ model.downloadBytes
+        : 0;
     _error = null;
     _notify();
     try {
       await _platform.install(
-        model: model.id,
-        url: model.downloadUri,
-        bytes: model.downloadBytes,
-        sha256: model.sha256,
-        onProgress: (preparing, percent) {
-          _preparing = preparing;
+        _sources[model]!,
+        onProgress: (stage, percent) {
+          _installStage = stage;
           _percent = percent.clamp(0, 100).toInt();
           _notify();
         },
       );
+      _downloads.remove(model.id);
       _installed.add(model);
       if (_active == null) await _saveSelection(model);
     } on PlatformException catch (error) {
@@ -89,10 +122,30 @@ class LocalModelsController extends ChangeNotifier {
     } catch (_) {
       _error = 'Não foi possível instalar o modelo. Tente novamente.';
     } finally {
+      if (!_disposed && !isInstalled(model)) {
+        try {
+          await _refreshStatus();
+        } catch (_) {
+          // Keep the last known status and the installation error, if any.
+        }
+      }
       _installing = null;
       _cancellingInstall = false;
       _notify();
     }
+  }
+
+  Future<void> discardDownload(FalconModel model) async {
+    if (!_supported ||
+        busy ||
+        isInstalled(model) ||
+        partialFor(model) == null) {
+      return;
+    }
+    await _change(() async {
+      await _platform.discardDownload(model.id);
+      _downloads.remove(model.id);
+    });
   }
 
   Future<void> cancelInstall() async {
@@ -222,9 +275,13 @@ class LocalModelsController extends ChangeNotifier {
           'Espaço insuficiente. Libere espaço para o download e para uma cópia temporária.',
         'integrity' =>
           'O arquivo baixado não passou na verificação. Baixe novamente.',
-        'invalid_model' ||
+        'resume_unavailable' =>
+          'O servidor não aceitou a retomada. O download salvo foi mantido. Tente novamente ou descarte-o para começar do zero.',
+        'resume_incompatible' =>
+          'Este download salvo não pôde ser associado à versão atual. Descarte-o para começar do zero.',
         'prepare_failed' =>
-          'Não foi possível preparar este modelo para o Android.',
+          'Não foi possível preparar o modelo. O download foi mantido para outra tentativa.',
+        'invalid_model' => 'Este modelo não está disponível para instalação.',
         'storage' =>
           'Não foi possível gravar o modelo. Verifique o espaço livre.',
         _ => 'O download não terminou. Verifique a conexão e tente novamente.',

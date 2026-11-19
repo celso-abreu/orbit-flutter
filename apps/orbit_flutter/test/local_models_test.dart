@@ -62,21 +62,27 @@ void main() {
     await tester.tap(find.text('Baixar 3B'));
     await tester.pump();
     expect(engine.installs, [FalconModel.threeB.downloadUri]);
-    engine.progress!(false, 37);
+    engine.progress!(LocalModelStage.download, 37);
     await tester.pump();
     expect(find.text('Baixando · 37%'), findsOneWidget);
+    engine.downloads['3b'] = const LocalModelPartial(
+      bytes: 822000000,
+      incompatible: false,
+    );
     await tester.ensureVisible(find.text('Cancelar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(engine.cancelCount, 1);
     expect(models.isInstalled(FalconModel.threeB), isFalse);
+    expect(find.text('822,00 MB de 2,22 GB salvos'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Baixar 3B'));
+    final resume = find.text('Retomar download');
+    await tester.ensureVisible(resume);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Baixar 3B'));
+    await tester.tap(resume);
     await tester.pump();
-    engine.progress!(true, 80);
+    engine.progress!(LocalModelStage.prepare, 80);
     await tester.pump();
     expect(find.text('Preparando · 80%'), findsOneWidget);
     engine.completeInstall();
@@ -104,6 +110,88 @@ void main() {
       find.widgetWithText(FilledButton, 'Baixar 3B'),
     );
     expect(button.onPressed, isNull);
+  });
+
+  testWidgets('reabre com download completo e permite retomar só o preparo',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({'orbit.local-model.v1': '7b'});
+    final engine = _FakeLocalModels(ids: ['7b']);
+    engine.downloads['3b'] = LocalModelPartial(
+      bytes: FalconModel.threeB.downloadBytes,
+      incompatible: false,
+    );
+    final models = LocalModelsController(engine);
+    await models.initialize();
+    addTearDown(models.dispose);
+    await _showModels(tester, models);
+
+    expect(engine.installs, isEmpty);
+    expect(models.activeModel, FalconModel.sevenB);
+    expect(models.isInstalled(FalconModel.threeB), isFalse);
+    expect(find.text('Download completo. O preparo pode continuar offline.'),
+        findsOneWidget);
+    final resume = find.text('Retomar preparo');
+    await tester.ensureVisible(resume);
+    await tester.tap(resume);
+    await tester.pump();
+    expect(find.text('Verificando · 0%'), findsOneWidget);
+    expect(engine.installs, [FalconModel.threeB.downloadUri]);
+    expect(models.isInstalled(FalconModel.threeB), isFalse);
+
+    engine.progress!(LocalModelStage.prepare, 80);
+    await tester.pump();
+    expect(find.text('Preparando · 80%'), findsOneWidget);
+    engine.completeInstall();
+    await tester.pumpAndSettle();
+    expect(models.isInstalled(FalconModel.threeB), isTrue);
+    expect(models.partialFor(FalconModel.threeB), isNull);
+    expect(models.activeModel, FalconModel.sevenB);
+  });
+
+  testWidgets('mantém o parcial recusado até confirmar o descarte',
+      (tester) async {
+    final engine = _FakeLocalModels(ids: ['7b']);
+    engine.downloads['3b'] = const LocalModelPartial(
+      bytes: 1310000000,
+      incompatible: false,
+    );
+    final models = LocalModelsController(engine);
+    await models.initialize();
+    addTearDown(models.dispose);
+    await _showModels(tester, models);
+
+    const saved = '1,31 GB de 2,22 GB salvos';
+    expect(engine.installs, isEmpty);
+    expect(find.text(saved), findsOneWidget);
+    final resume = find.text('Retomar download');
+    await tester.ensureVisible(resume);
+    await tester.tap(resume);
+    await tester.pump();
+    engine.operation!
+        .completeError(PlatformException(code: 'resume_unavailable'));
+    await tester.pumpAndSettle();
+    expect(
+        find.textContaining('O download salvo foi mantido.'), findsOneWidget);
+    expect(find.text(saved), findsOneWidget);
+    expect(models.isInstalled(FalconModel.threeB), isFalse);
+
+    final discard = find.text('Descartar download');
+    await tester.ensureVisible(discard);
+    await tester.tap(discard);
+    await tester.pumpAndSettle();
+    expect(find.text('Descartar download de Falcon3 3B?'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(engine.downloads, contains('3b'));
+
+    await tester.tap(discard);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Descartar'));
+    await tester.pumpAndSettle();
+    expect(engine.downloads, isEmpty);
+    expect(engine.ids, ['7b']);
+    expect(find.text('Baixar 3B'), findsOneWidget);
+    expect(engine.installs, hasLength(1));
   });
 
   test('restaura a seleção apenas se o arquivo ainda está instalado', () async {
@@ -209,6 +297,16 @@ void main() {
   });
 }
 
+Future<void> _showModels(
+    WidgetTester tester, LocalModelsController models) async {
+  await tester.pumpWidget(OrbitApp(store: _Store(), localModels: models));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Abrir navegação'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Modelos locais'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _send(WidgetTester tester, String text) async {
   await tester.enterText(find.byKey(const Key('composer-input')), text);
   await tester.pumpAndSettle();
@@ -235,8 +333,9 @@ class _FakeLocalModels implements LocalModelsPlatform {
   final bool supported;
   final List<String> ids;
   final List<Uri> installs = [];
+  final Map<String, LocalModelPartial> downloads = {};
   Completer<void>? operation;
-  void Function(bool, int)? progress;
+  void Function(LocalModelStage, int)? progress;
   void Function(Uint8List)? token;
   int cancelCount = 0;
   String? model;
@@ -244,21 +343,26 @@ class _FakeLocalModels implements LocalModelsPlatform {
   List<String>? history;
 
   @override
-  Future<List<String>?> installed() async => supported ? List.of(ids) : null;
+  Future<LocalModelsStatus?> status(List<LocalModelSource> sources) async {
+    expect(sources.map((source) => source.id),
+        FalconModel.values.map((model) => model.id));
+    return supported
+        ? LocalModelsStatus(
+            installed: ids.toSet(), downloads: Map.of(downloads))
+        : null;
+  }
 
   @override
-  Future<void> install({
-    required String model,
-    required Uri url,
-    required int bytes,
-    required String sha256,
-    required void Function(bool, int) onProgress,
+  Future<void> install(
+    LocalModelSource source, {
+    required void Function(LocalModelStage, int) onProgress,
   }) async {
-    final entry = FalconModel.values.singleWhere((entry) => entry.id == model);
-    expect(sha256, entry.sha256);
-    expect(bytes, entry.downloadBytes);
-    this.model = model;
-    installs.add(url);
+    final entry =
+        FalconModel.values.singleWhere((entry) => entry.id == source.id);
+    expect(source.sha256, entry.sha256);
+    expect(source.bytes, entry.downloadBytes);
+    model = source.id;
+    installs.add(source.url);
     progress = onProgress;
     operation = Completer<void>();
     await operation!.future;
@@ -266,7 +370,13 @@ class _FakeLocalModels implements LocalModelsPlatform {
 
   void completeInstall() {
     ids.add(model!);
+    downloads.remove(model);
     operation!.complete();
+  }
+
+  @override
+  Future<void> discardDownload(String model) async {
+    downloads.remove(model);
   }
 
   @override

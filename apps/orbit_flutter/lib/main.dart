@@ -2736,7 +2736,7 @@ class _LocalModelsPage extends StatelessWidget {
               const SizedBox(height: 12),
             ],
             const Text(
-              'Arquivos oficiais da TII via Hugging Face. Use Wi-Fi e mantenha o app aberto até a instalação terminar. Reserve cerca do dobro do tamanho do download para os arquivos temporários. O modelo local recebe apenas texto, não anexos.',
+              'Arquivos oficiais da TII via Hugging Face. Use Wi-Fi e mantenha o app aberto para baixar. Cancelar mantém os bytes salvos. Se o download já terminou, você pode retomar o preparo mesmo sem internet. Reserve cerca do dobro do tamanho do download para a instalação. O modelo local recebe apenas texto, não anexos.',
               style: OrbitAppleTokens.footnote,
             ),
           ],
@@ -2754,13 +2754,17 @@ class _LocalModelCard extends StatelessWidget {
   final LocalModelsController? controller;
   final bool canChange;
 
-  Future<void> _confirmRemove(BuildContext context) async {
+  Future<void> _confirmRemove(BuildContext context,
+      {bool download = false}) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Remover ${model.label}?'),
-        content: const Text(
-            'Isso libera espaço no dispositivo. Suas conversas são mantidas e o modelo pode ser baixado novamente.'),
+        title: Text(download
+            ? 'Descartar download de ${model.label}?'
+            : 'Remover ${model.label}?'),
+        content: Text(download
+            ? 'O arquivo salvo deste modelo será apagado. Para instalar, será preciso baixá-lo novamente.'
+            : 'Isso libera espaço no dispositivo. Suas conversas são mantidas e o modelo pode ser baixado novamente.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -2769,12 +2773,24 @@ class _LocalModelCard extends StatelessWidget {
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(
                 foregroundColor: OrbitAppleTokens.destructive),
-            child: const Text('Remover'),
+            child: Text(download ? 'Descartar' : 'Remover'),
           ),
         ],
       ),
     );
-    if (context.mounted && confirmed == true) await controller?.remove(model);
+    if (!context.mounted || confirmed != true) return;
+    if (download) {
+      await controller?.discardDownload(model);
+    } else {
+      await controller?.remove(model);
+    }
+  }
+
+  static String _savedSize(int bytes) {
+    if (bytes < 1000000) return '$bytes bytes';
+    final gigabytes = bytes >= 1000000000;
+    final value = bytes / (gigabytes ? 1000000000 : 1000000);
+    return '${value.toStringAsFixed(2).replaceAll('.', ',')} ${gigabytes ? 'GB' : 'MB'}';
   }
 
   @override
@@ -2791,8 +2807,19 @@ class _LocalModelCard extends StatelessWidget {
       minimumSize: const Size(
           OrbitAppleTokens.controlMinSize, OrbitAppleTokens.controlMinSize),
     );
+    final partial = models?.partialFor(model);
+    final fullDownload = partial?.bytes == model.downloadBytes;
     final onDownload = canChange ? () => models!.install(model) : null;
-    final downloadText = Text('Baixar ${model.size}');
+    final downloadText = Text(fullDownload
+        ? 'Retomar preparo'
+        : partial != null
+            ? 'Retomar download'
+            : 'Baixar ${model.size}');
+    final stage = switch (models?.installStage) {
+      LocalModelStage.verify => 'Verificando',
+      LocalModelStage.prepare => 'Preparando',
+      _ => 'Baixando',
+    };
     return Container(
       key: ValueKey('local-model-${model.id}'),
       padding: const EdgeInsets.all(16),
@@ -2827,20 +2854,29 @@ class _LocalModelCard extends StatelessWidget {
           const SizedBox(height: 5),
           Text('Download: ${model.downloadSize}',
               style: OrbitAppleTokens.subhead),
+          if (!installed && partial != null && models?.installing != model) ...[
+            const SizedBox(height: 5),
+            Text(
+              partial.incompatible
+                  ? 'Download salvo incompatível com a versão atual.'
+                  : fullDownload
+                      ? 'Download completo. O preparo pode continuar offline.'
+                      : '${_savedSize(partial.bytes)} de ${model.downloadSize} salvos',
+              style: OrbitAppleTokens.secondaryBody,
+            ),
+          ],
           const SizedBox(height: 12),
           if (models != null && models.installing == model) ...[
             Text(
               models.cancellingInstall
                   ? 'Cancelando…'
-                  : '${models.preparing ? 'Preparando' : 'Baixando'} · ${models.percent}%',
+                  : '$stage · ${models.percent}%',
               style: OrbitAppleTokens.callout,
             ),
             const SizedBox(height: 6),
             LinearProgressIndicator(
               value: models.percent / 100,
-              semanticsLabel: models.preparing
-                  ? 'Preparação de ${model.label}'
-                  : 'Download de ${model.label}',
+              semanticsLabel: '$stage ${model.label}',
               semanticsValue: '${models.percent}%',
             ),
             const SizedBox(height: 8),
@@ -2865,13 +2901,23 @@ class _LocalModelCard extends StatelessWidget {
                     onPressed: canChange ? () => _confirmRemove(context) : null,
                     child: Text('Remover ${model.size}'),
                   ),
-                ] else if (model.recommended)
-                  FilledButton(onPressed: onDownload, child: downloadText)
-                else
-                  OutlinedButton(
-                      style: buttonStyle,
-                      onPressed: onDownload,
-                      child: downloadText),
+                ] else ...[
+                  if (partial?.incompatible != true)
+                    if (model.recommended)
+                      FilledButton(onPressed: onDownload, child: downloadText)
+                    else
+                      OutlinedButton(
+                          style: buttonStyle,
+                          onPressed: onDownload,
+                          child: downloadText),
+                  if (partial != null)
+                    TextButton(
+                      onPressed: canChange
+                          ? () => _confirmRemove(context, download: true)
+                          : null,
+                      child: const Text('Descartar download'),
+                    ),
+                ],
               ],
             ),
         ],

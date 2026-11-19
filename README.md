@@ -52,7 +52,7 @@ Na tela inicial, escolha **Continuar sem conta** ou entre com Google. Abra a bar
 | 7B | 3,28 GB | 6,63 GB | Intermediário; pode ser mais lento |
 | 10B | 3,99 GB | 8,05 GB | Experimental; maior consumo de RAM |
 
-Os valores de espaço são em disco, não requisitos de RAM. Os arquivos vêm da TII e a instalação usa uma cópia temporária. O primeiro modelo baixado fica ativo; outros podem ser selecionados ou removidos nessa mesma tela. Anexos e conectores não são enviados ao modelo.
+Os valores são de espaço em disco para a instalação do zero, não requisitos de RAM. Os arquivos vêm da TII. Em caso de interrupção, **Retomar download** reaproveita os bytes salvos; se o original estiver completo, **Retomar preparo** funciona offline. O primeiro modelo instalado fica ativo; outros podem ser selecionados ou removidos nessa mesma tela. Anexos e conectores não são enviados ao modelo.
 
 Veja [build, validação e teste em modo avião](docs/local-models.md).
 

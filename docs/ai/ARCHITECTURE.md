@@ -42,7 +42,8 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 ## Modelos locais e geração
 
 - `FalconModel` fixa o catálogo Falcon3 3B/7B/10B Instruct 1.58bit com revisão, tamanho e SHA-256 de cada GGUF oficial I2_S. `LocalModelsController` administra a instalação e a seleção do dispositivo e serializa o uso do plugin. A seleção persiste em `SharedPreferences`, independentemente do UID.
-- O plugin `orbit_local_models` (Android ARM64) baixa em fluxo, confere tamanho e SHA-256, converte I2_S para TQ1_0 e instala via renomeação no armazenamento privado sem backup. O `llama.cpp` padrão não recebe diretamente o I2_S. Pesos não fazem parte do APK ou do repositório.
+- O plugin `orbit_local_models` (Android ARM64) baixa em fluxo e guarda `.download` e um checkpoint atômico `.download.state` (URL com revisão fixa, tamanho, SHA-256 e bytes sincronizados) no armazenamento privado sem backup. A listagem é local; um toque inicia a transferência ou retoma com `Range` e `Content-Range` estrito, sem reutilizar URLs temporárias do CDN.
+- `ResumableModelInstall` revalida o I2_S completo, inclusive offline, e converte em `.prepare` pelo JNI. A saída incompleta é descartável; só após concluir se renomeia para o GGUF TQ1_0 final e se libera o original. O `llama.cpp` padrão não recebe diretamente o I2_S. Pesos não fazem parte do APK ou do repositório.
 - `_sendMessage` salva o turno e envia texto e até quatro turnos locais recentes da mesma conversa ao motor via canal Flutter → Java → JNI. A thread de trabalho nativa usa CPU, contexto 1024, saída até 128 tokens e o template Falcon3 sem ferramentas. Prompt, histórico, tokens OAuth e anexos não são enviados a nenhum servidor.
 - Cada envio gera só um turno do assistente. `falcon_chat.cpp` para ao amostrar um token de fim ou de troca de papel; `FalconReply` também reconhece marcadores em texto, inclusive quando divididos em vários tokens. Depois de uma resposta, `user` sozinho em uma linha é tratado como outro turno; palavras como `user_id` e texto em blocos de código não são cortados por essa regra. O trecho de outro turno não chega à UI nem ao histórico. Ao montar o contexto, descartamos continuidades de respostas antigas sem alterar as conversas salvas.
 - A resposta é transmitida em bytes e decodificada como UTF-8 em fluxo. `_stopGeneration` invalida atualizações com `_generationToken` e aciona o cancelamento nativo. Erro com modelo selecionado não gera uma resposta demonstrativa no lugar. Quando não há modelo ativo, o fluxo demonstrativo permanece.
@@ -79,7 +80,7 @@ Padrões repetidos nos widgets: `Semantics` com rótulos, `ExcludeSemantics` em 
 
 `.github/workflows/flutter.yml`:
 
-- `verify`: `pub get`, formatação, análise e testes Flutter, mais CTest do motor com um modelo sintético pequeno.
+- `verify`: `pub get`, formatação, análise e testes Flutter; testa a retomada em Java no host e roda CTest do motor com um modelo sintético pequeno.
 - `android` (depende de `verify`): instala SDK/NDK/CMake, gera runner com `flutter create`, aplica os ajustes de SDK, Google Services e assinatura e compila o APK. `tools/verify_android_apk.py` confere o aplicativo, a biblioteca ARM64, a ausência de pesos GGUF e a assinatura, e gera checksum e metadados públicos. O upload do artefato é obrigatório; só a `main` atualiza a Release `apk-latest` e a branch `release-apk`. Veja o [roteiro de manutenção](../../CONTRIBUTING.md).
 
 ## Pontos de atenção
@@ -96,3 +97,4 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.
 - 2026-11-18: Falcon3 Instruct 1.58bit local via plugin Android, com conversão dos pesos oficiais e seleção no dispositivo. Mantém o chat demonstrativo quando nenhum modelo está ativo.
 - 2026-11-18: acesso sem conta em qualquer build para permitir o uso do chat local sem Firebase; login Google e histórico por UID preservados.
+- 2026-11-18: checkpoint persistente do download e promoção atômica da preparação para retomar a transferência ou refazer a conversão offline, sem migrar pesos já instalados.

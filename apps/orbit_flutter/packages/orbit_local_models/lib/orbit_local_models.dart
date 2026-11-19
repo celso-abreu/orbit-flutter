@@ -3,19 +3,55 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-abstract interface class LocalModelsPlatform {
-  /// null means this build/device cannot run local models.
-  Future<List<String>?> installed();
+class LocalModelSource {
+  const LocalModelSource({
+    required this.id,
+    required this.url,
+    required this.bytes,
+    required this.sha256,
+  });
 
-  Future<void> install({
-    required String model,
-    required Uri url,
-    required int bytes,
-    required String sha256,
-    required void Function(bool preparing, int percent) onProgress,
+  final String id;
+  final Uri url;
+  final int bytes;
+  final String sha256;
+
+  Map<String, Object> get _args => {
+        'model': id,
+        'url': url.toString(),
+        'bytes': bytes,
+        'sha256': sha256,
+      };
+}
+
+class LocalModelPartial {
+  const LocalModelPartial({required this.bytes, required this.incompatible});
+
+  /// Bytes persisted for this exact source; zero for incompatible files.
+  final int bytes;
+  final bool incompatible;
+}
+
+class LocalModelsStatus {
+  const LocalModelsStatus({required this.installed, required this.downloads});
+
+  final Set<String> installed;
+  final Map<String, LocalModelPartial> downloads;
+}
+
+enum LocalModelStage { download, verify, prepare }
+
+abstract interface class LocalModelsPlatform {
+  /// Local inventory only. Null means this build/device cannot run local models.
+  Future<LocalModelsStatus?> status(List<LocalModelSource> sources);
+
+  Future<void> install(
+    LocalModelSource source, {
+    required void Function(LocalModelStage stage, int percent) onProgress,
   });
 
   Future<void> remove(String model);
+  Future<void> discardDownload(String model);
 
   Future<void> generate({
     required String model,
@@ -36,40 +72,53 @@ class AndroidLocalModels implements LocalModelsPlatform {
   int? _job;
 
   @override
-  Future<List<String>?> installed() async {
+  Future<LocalModelsStatus?> status(List<LocalModelSource> sources) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
     try {
-      return await _channel.invokeListMethod<String>('installed');
+      final result = await _channel.invokeMapMethod<String, Object?>(
+        'status',
+        [for (final source in sources) source._args],
+      );
+      if (result == null) return null;
+      final downloads = (result['downloads']! as Map).cast<String, Map>();
+      return LocalModelsStatus(
+        installed: (result['installed']! as List).cast<String>().toSet(),
+        downloads: {
+          for (final entry in downloads.entries)
+            entry.key: LocalModelPartial(
+              bytes: entry.value['bytes'] as int,
+              incompatible: entry.value['incompatible'] as bool,
+            ),
+        },
+      );
     } on MissingPluginException {
       return null;
     }
   }
 
   @override
-  Future<void> install({
-    required String model,
-    required Uri url,
-    required int bytes,
-    required String sha256,
-    required void Function(bool preparing, int percent) onProgress,
+  Future<void> install(
+    LocalModelSource source, {
+    required void Function(LocalModelStage stage, int percent) onProgress,
   }) =>
-      _run(
-        'install',
-        {
-          'model': model,
-          'url': url.toString(),
-          'bytes': bytes,
-          'sha256': sha256
-        },
-        (event) {
-          final percent = event['percent'];
-          if (percent is int) onProgress(event['stage'] == 'prepare', percent);
-        },
-      );
+      _run('install', source._args, (event) {
+        final percent = event['percent'];
+        final stage = switch (event['stage']) {
+          'download' => LocalModelStage.download,
+          'verify' => LocalModelStage.verify,
+          'prepare' => LocalModelStage.prepare,
+          _ => null,
+        };
+        if (stage != null && percent is int) onProgress(stage, percent);
+      });
 
   @override
   Future<void> remove(String model) =>
       _channel.invokeMethod<void>('remove', {'model': model});
+
+  @override
+  Future<void> discardDownload(String model) =>
+      _channel.invokeMethod<void>('discardDownload', {'model': model});
 
   @override
   Future<void> generate({

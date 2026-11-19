@@ -6,16 +6,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.StatFs;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 
 import java.io.File;
-import java.io.FileOutputStream;
+import java.io.FileDescriptor;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.RandomAccessFile;
-import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -23,6 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import com.orbitapp.local_models.ResumableModelInstall.Failure;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.plugin.common.MethodCall;
@@ -32,12 +33,12 @@ import io.flutter.plugin.common.MethodChannel;
 public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChannel.MethodCallHandler {
     private static final String[] MODELS = {"3b", "7b", "10b"};
     private static final boolean NATIVE_AVAILABLE = loadLibrary();
-    private static final int READ_TIMEOUT_MS = 30000;
     private static final int MAX_TEXT_BYTES = 16384;
+    // Serialize access to the private files even if Flutter recreates the engine.
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private MethodChannel channel;
-    private ExecutorService worker;
     private File directory;
     private Job active;
 
@@ -57,7 +58,6 @@ public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChanne
     public void onAttachedToEngine(FlutterPluginBinding binding) {
         Context context = binding.getApplicationContext();
         directory = new File(context.getNoBackupFilesDir(), "orbit-models");
-        worker = Executors.newSingleThreadExecutor();
         channel = new MethodChannel(binding.getBinaryMessenger(), "orbit/local_models");
         channel.setMethodCallHandler(this);
     }
@@ -65,7 +65,6 @@ public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChanne
     @Override
     public void onDetachedFromEngine(FlutterPluginBinding binding) {
         if (active != null) active.cancel();
-        worker.shutdown();
         channel.setMethodCallHandler(null);
         channel = null;
     }
@@ -73,21 +72,9 @@ public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChanne
     @Override
     public void onMethodCall(MethodCall call, MethodChannel.Result reply) {
         String method = call.method;
-        if (method.equals("installed")) {
-            if (!NATIVE_AVAILABLE) {
-                reply.success(null);
-                return;
-            }
-            List<String> ids = new ArrayList<>();
-            for (String id : MODELS) {
-                if (modelFile(id).length() > 0) ids.add(id);
-                if (active == null) {
-                    // A killed app may leave multi-GB files behind. They are never selectable.
-                    temporary(id, ".download").delete();
-                    temporary(id, ".prepare").delete();
-                }
-            }
-            reply.success(ids);
+        if (method.equals("status")) {
+            if (!NATIVE_AVAILABLE) reply.success(null);
+            else fileOperation(reply, () -> status(call.arguments));
             return;
         }
         if (method.equals("cancel")) {
@@ -96,7 +83,8 @@ public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChanne
             reply.success(null);
             return;
         }
-        if (!method.equals("install") && !method.equals("remove") && !method.equals("generate")) {
+        if (!method.equals("install") && !method.equals("remove") &&
+                !method.equals("discardDownload") && !method.equals("generate")) {
             reply.notImplemented();
             return;
         }
@@ -113,10 +101,16 @@ public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChanne
             reply.error("invalid_model", null, null);
             return;
         }
-        if (method.equals("remove")) {
-            File model = modelFile(id);
-            if (!model.exists() || model.delete()) reply.success(null);
-            else reply.error("storage", null, null);
+        if (method.equals("remove") || method.equals("discardDownload")) {
+            fileOperation(reply, () -> {
+                if (method.equals("remove")) {
+                    File model = modelFile(id);
+                    if (model.exists() && !model.delete()) throw new Failure("storage");
+                } else {
+                    ResumableModelInstall.discard(directory, id);
+                }
+                return null;
+            });
             return;
         }
         Number request = call.argument("job");
@@ -126,13 +120,13 @@ public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChanne
         }
         Job job = new Job(request.longValue(), channel);
         active = job;
-        worker.execute(() -> {
+        WORKER.execute(() -> {
             String error = null;
             try {
                 job.requireRunning();
                 if (method.equals("install")) install(call, id, job);
                 else answer(call, id, job);
-            } catch (ModelFailure failure) {
+            } catch (Failure failure) {
                 error = failure.code;
             } catch (Exception failure) {
                 error = method.equals("install") ? "download_failed" : "generate_failed";
@@ -148,155 +142,120 @@ public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChanne
         });
     }
 
-    private File modelFile(String id) {
-        return new File(directory, "falcon3-" + id + "-tq1-v1.gguf");
+    private interface FileOperation { Object run() throws Failure; }
+
+    private void fileOperation(MethodChannel.Result reply, FileOperation operation) {
+        MethodChannel target = channel;
+        WORKER.execute(() -> {
+            try {
+                Object result = operation.run();
+                main.post(() -> { if (channel == target) reply.success(result); });
+            } catch (Failure failure) {
+                main.post(() -> { if (channel == target) reply.error(failure.code, null, null); });
+            }
+        });
     }
 
-    private File temporary(String id, String suffix) {
-        return new File(directory, "falcon3-" + id + suffix);
-    }
+    private File modelFile(String id) { return ResumableModelInstall.readyFile(directory, id); }
 
-    private void install(MethodCall call, String id, Job job) throws Exception {
-        String url = call.argument("url");
-        String checksum = call.argument("sha256");
-        Number downloadBytes = call.argument("bytes");
+    private ResumableModelInstall installationFor(String id, Object arguments) throws Failure {
+        if (!(arguments instanceof Map<?, ?>)) throw new Failure("invalid_model");
+        Map<?, ?> args = (Map<?, ?>) arguments;
+        Object urlValue = args.get("url");
+        Object checksumValue = args.get("sha256");
+        Object sizeValue = args.get("bytes");
+        if (!Arrays.asList(MODELS).contains(id) || !(urlValue instanceof String) ||
+                !(checksumValue instanceof String) || !(sizeValue instanceof Number)) {
+            throw new Failure("invalid_model");
+        }
+        String url = (String) urlValue;
+        String checksum = (String) checksumValue;
+        long size = ((Number) sizeValue).longValue();
         String prefix = "https://huggingface.co/tiiuae/Falcon3-" + id.replace('b', 'B') +
                 "-Instruct-1.58bit-GGUF/resolve/";
-        if (url == null || !url.startsWith(prefix) ||
-                !url.substring(prefix.length()).matches("[a-f0-9]{40}/ggml-model-i2_s\\.gguf") ||
-                checksum == null || !checksum.matches("[a-f0-9]{64}") || downloadBytes == null ||
-                downloadBytes.longValue() <= 0 || downloadBytes.longValue() > 5000000000L) {
-            throw new ModelFailure("invalid_model");
+        if (!url.startsWith(prefix) || !url.substring(prefix.length()).matches("[a-f0-9]{40}/ggml-model-i2_s\\.gguf") ||
+                !checksum.matches("[a-f0-9]{64}") || size <= 0 || size > 5000000000L) {
+            throw new Failure("invalid_model");
         }
-        File installed = modelFile(id);
-        if (installed.isFile()) return;
-        if (!directory.isDirectory() && !directory.mkdirs()) throw new ModelFailure("storage");
-        File source = temporary(id, ".download");
-        File prepared = temporary(id, ".prepare");
         try {
-            source.delete();
-            prepared.delete();
-            long size = downloadBytes.longValue();
-            if (new StatFs(directory.getAbsolutePath()).getAvailableBytes() < 2 * size + 64000000L) {
-                throw new ModelFailure("no_space");
-            }
-            download(new URL(url), size, checksum, source, job);
-            job.requireRunning();
-            job.onProgress(0);
-            String error = prepare(job.handle, source.getAbsolutePath(), prepared.getAbsolutePath(), job);
-            if (error != null) throw new ModelFailure(error);
-            try (RandomAccessFile output = new RandomAccessFile(prepared, "rw")) {
-                if (output.length() == 0) throw new ModelFailure("prepare_failed");
-                output.getFD().sync();
-            } catch (IOException failure) {
-                throw new ModelFailure("storage");
-            }
-            job.requireRunning();
-            // Both paths are in the same app-private directory; never expose a partial file.
-            if (!prepared.renameTo(installed)) throw new ModelFailure("storage");
-        } finally {
-            source.delete();
-            prepared.delete();
+            return new ResumableModelInstall(directory, id, new URL(url), size, checksum,
+                    OrbitLocalModelsPlugin::syncDirectory);
+        } catch (IOException invalidUrl) {
+            throw new Failure("invalid_model");
         }
     }
 
-    private static HttpURLConnection connect(URL url, Job job) throws IOException, ModelFailure {
-        for (int redirects = 0; redirects <= 5; redirects++) {
-            job.requireRunning();
-            if (!"https".equals(url.getProtocol())) throw new ModelFailure("download_failed");
-            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setConnectTimeout(READ_TIMEOUT_MS);
-            connection.setReadTimeout(READ_TIMEOUT_MS);
-            connection.setInstanceFollowRedirects(false);
-            connection.setRequestProperty("Accept-Encoding", "identity");
-            boolean open = false;
+    private Map<String, Object> status(Object arguments) throws Failure {
+        if (!(arguments instanceof List<?>)) throw new Failure("invalid_model");
+        List<String> installed = new ArrayList<>();
+        Map<String, Object> downloads = new HashMap<>();
+        for (Object value : (List<?>) arguments) {
+            if (!(value instanceof Map<?, ?>)) throw new Failure("invalid_model");
+            Object model = ((Map<?, ?>) value).get("model");
+            if (!(model instanceof String)) throw new Failure("invalid_model");
+            String id = (String) model;
+            ResumableModelInstall installation = installationFor(id, value);
+            installation.cleanUpAfterInterruption();
+            if (installation.installed()) {
+                installed.add(id);
+            } else {
+                ResumableModelInstall.Partial partial = installation.partial();
+                if (partial == null) continue;
+                Map<String, Object> state = new HashMap<>();
+                state.put("bytes", partial.bytes);
+                state.put("incompatible", partial.incompatible);
+                downloads.put(id, state);
+            }
+        }
+        Map<String, Object> result = new HashMap<>();
+        result.put("installed", installed);
+        result.put("downloads", downloads);
+        return result;
+    }
+
+    private void install(MethodCall call, String id, Job job) throws IOException, Failure {
+        installationFor(id, call.arguments).install(job::requireRunning, job::progress,
+                folder -> new StatFs(folder.getAbsolutePath()).getAvailableBytes(),
+                (source, prepared) -> {
+                    String error = prepare(job.handle, source.getAbsolutePath(), prepared.getAbsolutePath(), job);
+                    if (error != null) throw new Failure(error);
+                });
+    }
+
+    private static void syncDirectory(File directory) throws IOException {
+        try {
+            FileDescriptor handle = Os.open(directory.getAbsolutePath(), OsConstants.O_RDONLY | OsConstants.O_DIRECTORY, 0);
             try {
-                int status = connection.getResponseCode();
-                if (status == HttpURLConnection.HTTP_OK) {
-                    open = true;
-                    return connection;
-                }
-                String location = connection.getHeaderField("Location");
-                if (status < 300 || status >= 400 || location == null) break;
-                // Hugging Face redirects this file to its CDN.
-                url = new URL(url, location);
+                Os.fsync(handle);
             } finally {
-                if (!open) connection.disconnect();
+                Os.close(handle);
             }
-        }
-        throw new ModelFailure("download_failed");
-    }
-
-    private static void download(URL url, long size, String checksum, File source, Job job) throws Exception {
-        MessageDigest digest = MessageDigest.getInstance("SHA-256");
-        HttpURLConnection connection = connect(url, job);
-        try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(source)) {
-            byte[] buffer = new byte[1024 * 1024];
-            long received = 0;
-            int last = -1;
-            int count;
-            while (true) {
-                job.requireRunning();
-                count = input.read(buffer);
-                if (count == -1) break;
-                job.requireRunning();
-                received += count;
-                if (received > size) throw new ModelFailure("integrity");
-                try {
-                    output.write(buffer, 0, count);
-                } catch (IOException failure) {
-                    throw new ModelFailure("storage");
-                }
-                digest.update(buffer, 0, count);
-                int percent = (int) (received * 100 / size);
-                if (percent != last) {
-                    job.progress("download", percent);
-                    last = percent;
-                }
-            }
-            if (received != size || !checksum.equals(hex(digest.digest()))) {
-                throw new ModelFailure("integrity");
-            }
-        } finally {
-            connection.disconnect();
+        } catch (ErrnoException error) {
+            throw new IOException(error);
         }
     }
 
-    private static String hex(byte[] values) {
-        final String digits = "0123456789abcdef";
-        StringBuilder result = new StringBuilder(2 * values.length);
-        for (byte value : values) {
-            result.append(digits.charAt((value & 0xff) >>> 4)).append(digits.charAt(value & 15));
-        }
-        return result.toString();
-    }
-
-    private void answer(MethodCall call, String id, Job job) throws ModelFailure {
+    private void answer(MethodCall call, String id, Job job) throws Failure {
         File file = modelFile(id);
-        if (!file.isFile()) throw new ModelFailure("load_failed");
+        if (!file.isFile()) throw new Failure("load_failed");
         String prompt = call.argument("prompt");
         List<String> turns = call.argument("history");
         if (prompt == null || turns == null || turns.size() > 8 || turns.size() % 2 != 0) {
-            throw new ModelFailure("generate_failed");
+            throw new Failure("generate_failed");
         }
         byte[] text = encode(prompt);
         byte[][] history = new byte[turns.size()][];
         for (int i = 0; i < history.length; i++) history[i] = encode(turns.get(i));
         job.requireRunning();
         String error = generate(job.handle, file.getAbsolutePath(), text, history, job);
-        if (error != null) throw new ModelFailure(error);
+        if (error != null) throw new Failure(error);
     }
 
-    private static byte[] encode(String text) throws ModelFailure {
-        if (text.length() > MAX_TEXT_BYTES) throw new ModelFailure("context_limit");
+    private static byte[] encode(String text) throws Failure {
+        if (text.length() > MAX_TEXT_BYTES) throw new Failure("context_limit");
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length > MAX_TEXT_BYTES) throw new ModelFailure("context_limit");
+        if (bytes.length > MAX_TEXT_BYTES) throw new Failure("context_limit");
         return bytes;
-    }
-
-    private static final class ModelFailure extends Exception {
-        final String code;
-        ModelFailure(String code) { this.code = code; }
     }
 
     private final class Job {
@@ -309,8 +268,8 @@ public final class OrbitLocalModelsPlugin implements FlutterPlugin, MethodChanne
             this.request = request;
             this.target = target;
         }
-        void requireRunning() throws ModelFailure {
-            if (cancelled) throw new ModelFailure("cancelled");
+        void requireRunning() throws Failure {
+            if (cancelled) throw new Failure("cancelled");
         }
         void cancel() {
             cancelled = true;

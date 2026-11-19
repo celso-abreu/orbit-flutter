@@ -66,6 +66,15 @@ jobs:
           PY
           fi
           exit 1
+      - name: Test interrupted model downloads and installation (host Java)
+        run: |
+          plugin=packages/orbit_local_models
+          classes=build/model-install-tests
+          mkdir -p "$classes"
+          javac --release 17 -d "$classes" \
+            "$plugin/android/src/main/java/com/orbitapp/local_models/ResumableModelInstall.java" \
+            "$plugin/host_test/ResumableModelInstallTest.java"
+          java -cp "$classes" com.orbitapp.local_models.ResumableModelInstallTest
       - name: Test Falcon conversion and inference with synthetic weights
         run: |
           cmake -S packages/orbit_local_models/android/src/main/cpp -B build/falcon-tests -DCMAKE_BUILD_TYPE=Release -DORBIT_NATIVE_TESTS=ON
