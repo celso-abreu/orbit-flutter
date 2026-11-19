@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate-docs:
     name: Validate AI documentation
@@ -20,3 +23,5 @@ jobs:
         run: python3 tools/check_docs.py
       - name: Check symbol index is up to date
         run: python3 tools/gen_project_map.py --check
+      - name: Test repository tools
+        run: python3 -m unittest discover -s tools -p 'test_*.py'

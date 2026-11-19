@@ -52,3 +52,15 @@ does not represent them as Apache-licensed Material Symbols, grant rights to
 Google trademarks, or confer a separate license for third-party reuse. Preserve
 the applicable authorization and copyright notices when distributing these assets.
 The Orbit symbol and the existing Google connector marks remain unchanged.
+
+
+## Local Falcon3 inference on Android
+
+- [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/2d8a32502909ca065c41c4cf5f2fb1c427c047fc)
+  (The ggml authors, MIT License) is linked into the Android library. Its [license](packages/orbit_local_models/android/src/main/resources/META-INF/LICENSE-llama.cpp.txt)
+  is included as an APK resource.
+- The I2_S layout is documented by [Microsoft BitNet](https://github.com/microsoft/BitNet/blob/933e8950bda04566893fe19194a35e46c5f29bd3/src/ggml-bitnet-mad.cpp).
+  Orbit repacks the ternary values into the upstream TQ1_0 format, with FP16 scales.
+- TII Falcon3 Instruct 1.58bit weights are not included in this repository or the APK.
+  The user can download them from TII's Hugging Face repositories under the
+  [TII Falcon License 2.0](https://falconllm.tii.ae/falcon-terms-and-conditions.html).

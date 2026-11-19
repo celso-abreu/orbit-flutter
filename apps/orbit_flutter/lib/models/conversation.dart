@@ -5,6 +5,7 @@ class ChatTurn {
     required this.response,
     required this.createdAt,
     this.attachments = const [],
+    this.localModelId,
   });
 
   final String id;
@@ -12,6 +13,7 @@ class ChatTurn {
   final String response;
   final DateTime createdAt;
   final List<String> attachments;
+  final String? localModelId;
 
   ChatTurn copyWith({String? response}) => ChatTurn(
         id: id,
@@ -19,6 +21,7 @@ class ChatTurn {
         response: response ?? this.response,
         createdAt: createdAt,
         attachments: attachments,
+        localModelId: localModelId,
       );
 
   Map<String, Object?> toJson() => {
@@ -27,16 +30,21 @@ class ChatTurn {
         'response': response,
         'createdAt': createdAt.toIso8601String(),
         'attachments': attachments,
+        if (localModelId != null) 'localModelId': localModelId,
       };
 
   factory ChatTurn.fromJson(Object? json) {
-    if (json is! Map) throw const FormatException('Turno inválido no histórico.');
+    if (json is! Map)
+      throw const FormatException('Turno inválido no histórico.');
     final data = Map<String, Object?>.from(json);
     final attachments = data['attachments'];
     return ChatTurn(
       id: _requiredString(data, 'id'),
-      prompt: _requiredString(data, 'prompt'),
-      response: _requiredString(data, 'response'),
+      prompt: _requiredString(data, 'prompt', allowEmpty: true),
+      response: _requiredString(data, 'response', allowEmpty: true),
+      localModelId: data['localModelId'] is String
+          ? data['localModelId'] as String
+          : null,
       createdAt: DateTime.parse(_requiredString(data, 'createdAt')),
       attachments: attachments is List
           ? attachments.map((value) => value.toString()).toList()
@@ -87,10 +95,12 @@ class Conversation {
       };
 
   factory Conversation.fromJson(Object? json) {
-    if (json is! Map) throw const FormatException('Conversa inválida no histórico.');
+    if (json is! Map)
+      throw const FormatException('Conversa inválida no histórico.');
     final data = Map<String, Object?>.from(json);
     final turns = data['turns'];
-    if (turns is! List) throw const FormatException('Lista de mensagens inválida.');
+    if (turns is! List)
+      throw const FormatException('Lista de mensagens inválida.');
     return Conversation(
       id: _requiredString(data, 'id'),
       title: _requiredString(data, 'title'),
@@ -108,9 +118,10 @@ class Conversation {
   }
 }
 
-String _requiredString(Map<String, Object?> data, String key) {
+String _requiredString(Map<String, Object?> data, String key,
+    {bool allowEmpty = false}) {
   final value = data[key];
-  if (value is! String || value.isEmpty) {
+  if (value is! String || (!allowEmpty && value.isEmpty)) {
     throw FormatException('Campo obrigatório "$key" ausente no histórico.');
   }
   return value;

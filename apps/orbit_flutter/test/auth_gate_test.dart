@@ -6,7 +6,8 @@ import 'package:orbit_flutter/services/conversation_store.dart';
 import 'package:orbit_flutter/services/orbit_auth_service.dart';
 
 void main() {
-  testWidgets('login Google explica que o primeiro acesso cria a conta', (tester) async {
+  testWidgets('login Google explica que o primeiro acesso cria a conta',
+      (tester) async {
     await tester.pumpWidget(
       OrbitApp(
         store: _MemoryConversationStore(),
@@ -18,15 +19,20 @@ void main() {
     expect(find.text('Entrar no Orbit'), findsOneWidget);
     expect(find.textContaining('criada automaticamente'), findsOneWidget);
     expect(find.byKey(const Key('google-sign-in-button')), findsOneWidget);
-    expect(find.byKey(const Key('continue-as-guest-button')), findsOneWidget);
+    expect(find.text('Continuar sem conta'), findsOneWidget);
   });
 
-  testWidgets('durante o desenvolvimento é possível continuar como convidado',
-      (tester) async {
+  testWidgets('continua sem conta sem iniciar o login Google', (tester) async {
+    final auth = _FakeAuthService();
+    final guestStore = _MemoryConversationStore();
     await tester.pumpWidget(
       OrbitApp(
         store: _MemoryConversationStore(),
-        authService: _FakeAuthService(),
+        authService: auth,
+        storeForUser: (user) {
+          expect(user, isNull);
+          return guestStore;
+        },
       ),
     );
     await tester.pumpAndSettle();
@@ -34,12 +40,20 @@ void main() {
     await tester.tap(find.byKey(const Key('continue-as-guest-button')));
     await tester.pumpAndSettle();
 
+    final workspace = tester.widget<OrbitShell>(find.byType(OrbitShell));
+    expect(workspace.isGuest, isTrue);
+    expect(workspace.store, same(guestStore));
+    expect(auth.signInAttempts, 0);
     expect(find.text('O que devemos criar?'), findsOneWidget);
-    expect(find.byKey(const Key('account-menu')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('account-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('Entrar com Google'), findsOneWidget);
   });
 
-  testWidgets('restaura a sessão Firebase e oferece sair da conta', (tester) async {
-    const user = OrbitAuthUser(uid: 'firebase-uid', email: 'pessoa@example.com');
+  testWidgets('restaura a sessão Firebase e oferece sair da conta',
+      (tester) async {
+    const user =
+        OrbitAuthUser(uid: 'firebase-uid', email: 'pessoa@example.com');
     await tester.pumpWidget(
       OrbitApp(
         store: _MemoryConversationStore(),
@@ -54,12 +68,14 @@ void main() {
     expect(find.text('Sair da conta'), findsOneWidget);
   });
 
-  testWidgets('login indisponível mostra a configuração necessária', (tester) async {
+  testWidgets('login indisponível ainda permite continuar sem conta',
+      (tester) async {
     const message = 'Firebase ainda não está configurado.';
+    final auth = _FakeAuthService(signInUnavailableReason: message);
     await tester.pumpWidget(
       OrbitApp(
         store: _MemoryConversationStore(),
-        authService: _FakeAuthService(signInUnavailableReason: message),
+        authService: auth,
       ),
     );
     await tester.pumpAndSettle();
@@ -69,6 +85,11 @@ void main() {
     );
     expect(button.onPressed, isNull);
     expect(find.text(message), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Continuar sem conta'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('composer-input')), findsOneWidget);
+    expect(auth.signInAttempts, 0);
   });
 }
 
@@ -79,6 +100,7 @@ class _FakeAuthService implements OrbitAuthService {
   final String? signInUnavailableReason;
 
   final OrbitAuthUser? user;
+  int signInAttempts = 0;
 
   @override
   Stream<OrbitAuthUser?> get authStateChanges =>
@@ -89,6 +111,7 @@ class _FakeAuthService implements OrbitAuthService {
 
   @override
   Future<OrbitAuthUser> signInWithGoogle() async {
+    signInAttempts++;
     throw const OrbitAuthException('Falha de teste.');
   }
 

@@ -1,16 +1,18 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:orbit_local_models/orbit_local_models.dart';
 
 import 'models/conversation.dart';
+import 'models/falcon_model.dart';
 import 'orbit_apple_tokens.dart';
 import 'orbit_icons.dart';
 import 'services/conversation_store.dart';
+import 'services/local_models_controller.dart';
 import 'services/orbit_auth_service.dart';
 
 const _googleServices = [
@@ -77,10 +79,13 @@ const _googleServices = [
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final authService = await createOrbitAuthService();
+  final localModels = LocalModelsController(AndroidLocalModels());
+  unawaited(localModels.initialize());
   runApp(
     OrbitApp(
       store: SharedPreferencesConversationStore(),
       authService: authService,
+      localModels: localModels,
       storeForUser: (user) =>
           SharedPreferencesConversationStore(userId: user?.uid),
     ),
@@ -93,11 +98,13 @@ class OrbitApp extends StatelessWidget {
     required this.store,
     this.authService,
     this.storeForUser,
+    this.localModels,
   });
 
   final ConversationStore store;
   final OrbitAuthService? authService;
   final ConversationStore Function(OrbitAuthUser? user)? storeForUser;
+  final LocalModelsController? localModels;
 
   @override
   Widget build(BuildContext context) {
@@ -197,11 +204,12 @@ class OrbitApp extends StatelessWidget {
         ),
       ),
       home: authService == null
-          ? OrbitShell(store: store)
+          ? OrbitShell(store: store, localModels: localModels)
           : _OrbitAuthGate(
               store: store,
               authService: authService!,
               storeForUser: storeForUser,
+              localModels: localModels,
             ),
     );
   }
@@ -212,11 +220,13 @@ class _OrbitAuthGate extends StatefulWidget {
     required this.store,
     required this.authService,
     this.storeForUser,
+    this.localModels,
   });
 
   final ConversationStore store;
   final OrbitAuthService authService;
   final ConversationStore Function(OrbitAuthUser? user)? storeForUser;
+  final LocalModelsController? localModels;
 
   @override
   State<_OrbitAuthGate> createState() => _OrbitAuthGateState();
@@ -239,6 +249,7 @@ class _OrbitAuthGateState extends State<_OrbitAuthGate> {
   Widget _workspace(OrbitAuthUser? user) => OrbitShell(
         key: ValueKey<String>(user?.uid ?? 'guest'),
         store: _storeForUser(user),
+        localModels: widget.localModels,
         authService: widget.authService,
         authUser: user,
         isGuest: user == null,
@@ -261,9 +272,7 @@ class _OrbitAuthGateState extends State<_OrbitAuthGate> {
             sessionError: snapshot.hasError
                 ? 'Não foi possível verificar a sessão. Tente entrar novamente.'
                 : null,
-            onContinueAsGuest: !kReleaseMode
-                ? () => setState(() => _guestMode = true)
-                : null,
+            onContinueAsGuest: () => setState(() => _guestMode = true),
           );
         },
       );
@@ -273,12 +282,12 @@ class _AuthLoadingScreen extends StatelessWidget {
   const _AuthLoadingScreen();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         body: Center(
           child: Semantics(
             liveRegion: true,
             label: 'Verificando sessão',
-            child: CircularProgressIndicator(),
+            child: const CircularProgressIndicator(),
           ),
         ),
       );
@@ -292,7 +301,7 @@ class _GoogleSignInScreen extends StatefulWidget {
   });
 
   final OrbitAuthService authService;
-  final VoidCallback? onContinueAsGuest;
+  final VoidCallback onContinueAsGuest;
   final String? sessionError;
 
   @override
@@ -324,7 +333,7 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
   String _loginErrorMessage(Object error) {
     if (error is OrbitAuthException) return error.message;
     if (error is GoogleSignInException) {
-      return error.message ?? 'Erro na autenticação Google: ${error.code}';
+      return error.description ?? 'Erro na autenticação Google: ${error.code}';
     }
     if (error is PlatformException) {
       return error.message ?? 'Erro na autenticação Google: ${error.code}';
@@ -373,8 +382,8 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Continue com sua conta Google. No primeiro acesso, '
-                        'sua conta Orbit será criada automaticamente.',
+                        'Escolha como acessar o Orbit. Se entrar com Google pela '
+                        'primeira vez, sua conta Orbit será criada automaticamente.',
                         textAlign: TextAlign.center,
                         style: OrbitAppleTokens.secondaryBody,
                       ),
@@ -395,10 +404,21 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
                               )
                             : const Icon(OrbitIcons.accountCircle),
                         label: Text(
-                          _isSigningIn
-                              ? 'Conectando…'
-                              : 'Continuar com Google',
+                          _isSigningIn ? 'Conectando…' : 'Continuar com Google',
                         ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        key: const Key('continue-as-guest-button'),
+                        onPressed:
+                            _isSigningIn ? null : widget.onContinueAsGuest,
+                        child: const Text('Continuar sem conta'),
+                      ),
+                      Text(
+                        'Seu histórico sem conta fica neste dispositivo, '
+                        'separado do histórico da conta.',
+                        textAlign: TextAlign.center,
+                        style: OrbitAppleTokens.caption,
                       ),
                       if (unavailableReason != null) ...[
                         const SizedBox(height: 16),
@@ -415,19 +435,6 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
                         textAlign: TextAlign.center,
                         style: OrbitAppleTokens.footnote,
                       ),
-                      if (widget.onContinueAsGuest != null) ...[
-                        const SizedBox(height: 20),
-                        TextButton(
-                          key: const Key('continue-as-guest-button'),
-                          onPressed: widget.onContinueAsGuest,
-                          child: const Text('Continuar como convidado'),
-                        ),
-                        Text(
-                          'Acesso de convidado disponível durante o desenvolvimento.',
-                          textAlign: TextAlign.center,
-                          style: OrbitAppleTokens.caption,
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -469,7 +476,7 @@ class _AuthMessage extends StatelessWidget {
       );
 }
 
-enum _Page { home, connectors, archives }
+enum _Page { home, models, connectors, archives }
 
 class _NavigationSnapshot {
   const _NavigationSnapshot({
@@ -485,6 +492,7 @@ class OrbitShell extends StatefulWidget {
   const OrbitShell({
     super.key,
     required this.store,
+    this.localModels,
     this.authService,
     this.authUser,
     this.isGuest = false,
@@ -494,6 +502,7 @@ class OrbitShell extends StatefulWidget {
   final OrbitAuthService? authService;
   final OrbitAuthUser? authUser;
   final bool isGuest;
+  final LocalModelsController? localModels;
 
   @override
   State<OrbitShell> createState() => _OrbitShellState();
@@ -511,6 +520,7 @@ class _OrbitShellState extends State<OrbitShell> {
   final List<_NavigationSnapshot> _navigationHistory = [];
   bool _sidebarVisible = true;
   bool _isGenerating = false;
+  bool _localGeneration = false;
   bool _isAnonymousChat = false;
   int _generationToken = 0;
   String? _activeTurnId;
@@ -528,6 +538,9 @@ class _OrbitShellState extends State<OrbitShell> {
 
   @override
   void dispose() {
+    if (_localGeneration && widget.localModels != null) {
+      unawaited(widget.localModels!.stopGeneration());
+    }
     _composerController.dispose();
     _composerFocusNode.dispose();
     super.dispose();
@@ -661,7 +674,31 @@ class _OrbitShellState extends State<OrbitShell> {
 
   Future<void> _sendMessage() async {
     final prompt = _composerController.text.trim();
-    if ((prompt.isEmpty && _pendingAttachments.isEmpty) || _isGenerating) return;
+    if ((prompt.isEmpty && _pendingAttachments.isEmpty) || _isGenerating) {
+      return;
+    }
+    final modelService = widget.localModels;
+    final model = modelService?.activeModel;
+    if (modelService?.checking == true ||
+        (model != null && modelService!.busy)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Aguarde a operação atual do modelo local.')),
+      );
+      return;
+    }
+    if (model != null && _pendingAttachments.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text(
+                'O modelo local aceita apenas texto. Remova os anexos para enviar.')),
+      );
+      return;
+    }
+    final responseDelay = OrbitAppleTokens.motionDuration(
+      context,
+      const Duration(milliseconds: 24),
+    );
 
     final now = DateTime.now();
     final existing = _selectedConversation;
@@ -680,6 +717,7 @@ class _OrbitShellState extends State<OrbitShell> {
       id: '${now.microsecondsSinceEpoch}-turn',
       prompt: prompt,
       response: '',
+      localModelId: model?.id,
       createdAt: now,
       attachments: List<String>.of(_pendingAttachments),
     );
@@ -699,42 +737,72 @@ class _OrbitShellState extends State<OrbitShell> {
       _pendingAttachments.clear();
       _composerController.clear();
       _isGenerating = true;
+      _localGeneration = model != null;
       _activeTurnId = turn.id;
     });
     if (!isAnonymous) {
       await _saveHistory();
     }
 
+    if (!mounted || token != _generationToken) return;
+    if (model != null) {
+      final generated = StringBuffer();
+      try {
+        await modelService!.generate(
+          model: model,
+          prompt: prompt,
+          history: conversation.turns,
+          onText: (text) {
+            if (!mounted || token != _generationToken) return;
+            generated.write(text);
+            _replaceTurnResponse(updated.id, turn.id, generated.toString());
+          },
+        );
+      } catch (error) {
+        if (mounted && token == _generationToken) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+                content: Text(LocalModelsController.generationError(error))),
+          );
+        }
+      }
+    } else {
+      await _demonstrateResponse(updated.id, turn, token, responseDelay);
+    }
+
+    if (!mounted || token != _generationToken) return;
+    setState(() {
+      _isGenerating = false;
+      _localGeneration = false;
+      _activeTurnId = null;
+    });
+    if (!isAnonymous) {
+      await _saveHistory();
+    }
+  }
+
+  Future<void> _demonstrateResponse(
+    String conversationId,
+    ChatTurn turn,
+    int token,
+    Duration responseDelay,
+  ) async {
+    final prompt = turn.prompt;
     final summary = prompt.isEmpty
         ? '${turn.attachments.length} arquivo(s) anexado(s)'
         : prompt.length > 160
             ? '${prompt.substring(0, 160)}…'
             : prompt;
     final response =
-        'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
-    final words = response.split(' ');
+        'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. No Android ARM64, escolha um Falcon3 em Modelos locais para ter respostas geradas no dispositivo.';
     final generated = StringBuffer();
-    final responseDelay = OrbitAppleTokens.motionDuration(
-      context,
-      const Duration(milliseconds: 24),
-    );
-
-    for (final word in words) {
+    for (final word in response.split(' ')) {
       if (!mounted || token != _generationToken) return;
       if (generated.length > 0) generated.write(' ');
       generated.write(word);
       await Future<void>.delayed(responseDelay);
       if (!mounted || token != _generationToken) return;
-      _replaceTurnResponse(updated.id, turn.id, generated.toString());
-    }
-
-    if (!mounted || token != _generationToken) return;
-    setState(() {
-      _isGenerating = false;
-      _activeTurnId = null;
-    });
-    if (!isAnonymous) {
-      await _saveHistory();
+      _replaceTurnResponse(conversationId, turn.id, generated.toString());
     }
   }
 
@@ -753,11 +821,14 @@ class _OrbitShellState extends State<OrbitShell> {
   Future<void> _stopGeneration() async {
     if (!_isGenerating) return;
     ++_generationToken;
+    final wasLocal = _localGeneration;
     setState(() {
       _isGenerating = false;
+      _localGeneration = false;
       _activeTurnId = null;
     });
-    await _saveHistory();
+    if (wasLocal) await widget.localModels?.stopGeneration();
+    if (mounted) await _saveHistory();
   }
 
   Future<void> _connectGoogleService(_GoogleConnector connector) async {
@@ -1129,11 +1200,7 @@ class _OrbitShellState extends State<OrbitShell> {
                   title: Semantics(
                     header: true,
                     child: Text(
-                      _page == _Page.connectors
-                          ? 'Conectores'
-                          : _page == _Page.archives
-                              ? 'Arquivadas'
-                              : selected?.title ?? 'Orbit',
+                      _pageTitle(selected),
                       maxLines: OrbitAppleTokens.usesLargeText(context) ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1201,11 +1268,7 @@ class _OrbitShellState extends State<OrbitShell> {
                       children: [
                         if (isDesktop)
                           _WorkspaceHeader(
-                            title: _page == _Page.connectors
-                                ? 'Conectores'
-                                : _page == _Page.archives
-                                    ? 'Conversas arquivadas'
-                                    : selected?.title ?? 'Orbit',
+                            title: _pageTitle(selected, desktop: true),
                             conversation: selected,
                             isWorkspaceScreen: isWorkspaceScreen,
                             sidebarVisible: _sidebarVisible,
@@ -1228,6 +1291,8 @@ class _OrbitShellState extends State<OrbitShell> {
                         Expanded(
                           child: _buildContent(selected, archivedConversations),
                         ),
+                        if (showComposer && widget.localModels != null)
+                          _modelShortcut(widget.localModels!),
                         if (showComposer)
                           SafeArea(
                             top: false,
@@ -1264,8 +1329,41 @@ class _OrbitShellState extends State<OrbitShell> {
     );
   }
 
+  String _pageTitle(Conversation? selected, {bool desktop = false}) =>
+      switch (_page) {
+        _Page.home => selected?.title ?? 'Orbit',
+        _Page.models => 'Modelos locais',
+        _Page.connectors => 'Conectores',
+        _Page.archives => desktop ? 'Conversas arquivadas' : 'Arquivadas',
+      };
+
+  Widget _modelShortcut(LocalModelsController controller) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          if (!controller.supported) return const SizedBox.shrink();
+          final active = controller.activeModel;
+          return Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: OrbitAppleTokens.screenMargin),
+            child: Align(
+              alignment: Alignment.center,
+              child: TextButton(
+                key: const Key('local-model-shortcut'),
+                onPressed: () => _selectPage(_Page.models),
+                child: Text(active == null
+                    ? 'Demonstração · escolher modelo'
+                    : '${active.label} · no dispositivo'),
+              ),
+            ),
+          );
+        },
+      );
+
   Widget _buildContent(Conversation? selected, List<Conversation> archived) {
     switch (_page) {
+      case _Page.models:
+        return _LocalModelsPage(
+            controller: widget.localModels, chatBusy: _isGenerating);
       case _Page.connectors:
         return _ConnectorsPage(
           connectors: _googleServices,
@@ -1381,9 +1479,16 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
           ),
         ),
         SizedBox(width: 10),
-        Semantics(
-          header: true,
-          child: Text('Orbit', style: OrbitAppleTokens.title),
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Orbit',
+              style: OrbitAppleTokens.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ],
     );
@@ -1438,8 +1543,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                   )
                 : Row(
                     children: [
-                      brand,
-                      const Spacer(),
+                      Expanded(child: brand),
                       actions,
                     ],
                   ),
@@ -1501,6 +1605,15 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                 widget.page == _Page.home && widget.selectedConversationId == null,
             onTap: () {
               widget.onNewChat();
+              _closeDrawer();
+            },
+          ),
+          _SidebarNavButton(
+            icon: Icons.memory_outlined,
+            label: 'Modelos locais',
+            selected: widget.page == _Page.models,
+            onTap: () {
+              widget.onSelectPage(_Page.models);
               _closeDrawer();
             },
           ),
@@ -2546,6 +2659,271 @@ class _GoogleConnector {
   final String description;
   final IconData icon;
   final String? iconAsset; final List<String> scopes;
+}
+
+class _LocalModelsPage extends StatelessWidget {
+  const _LocalModelsPage({required this.controller, required this.chatBusy});
+
+  final LocalModelsController? controller;
+  final bool chatBusy;
+
+  @override
+  Widget build(BuildContext context) {
+    final models = controller;
+    if (models == null) return _content(context, null);
+    return ListenableBuilder(
+      listenable: models,
+      builder: (context, _) => _content(context, models),
+    );
+  }
+
+  Widget _content(BuildContext context, LocalModelsController? models) {
+    final supported = models?.supported ?? false;
+    final checking = models?.checking ?? false;
+    final active = models?.activeModel;
+    final canChange = supported && !chatBusy && !(models?.busy ?? true);
+    final error = models?.error;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(
+          key: const Key('local-models-page'),
+          padding: const EdgeInsets.all(OrbitAppleTokens.screenMargin),
+          children: [
+            const _PageIntro(
+              title: 'Modelos locais',
+              description:
+                  'Baixe um Falcon3 Instruct 1.58bit para gerar respostas no Android, sem enviar suas mensagens a um servidor.',
+            ),
+            if (checking)
+              const Text('Consultando o dispositivo…',
+                  style: OrbitAppleTokens.subhead)
+            else if (!supported)
+              const Text(
+                'A execução local requer um APK do Orbit com suporte a Android ARM64.',
+                style: OrbitAppleTokens.secondaryBody,
+              )
+            else
+              Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    active == null
+                        ? 'Chat em demonstração'
+                        : 'Em uso: ${active.label}',
+                    style: OrbitAppleTokens.headline,
+                  ),
+                  if (active != null)
+                    TextButton(
+                      onPressed: canChange ? () => models!.select(null) : null,
+                      child: const Text('Desativar'),
+                    ),
+                ],
+              ),
+            if (error != null) ...[
+              const SizedBox(height: 10),
+              Semantics(
+                liveRegion: true,
+                child: Text(error, style: OrbitAppleTokens.secondaryBody),
+              ),
+            ],
+            const SizedBox(height: 16),
+            for (final model in FalconModel.values) ...[
+              _LocalModelCard(
+                  model: model, controller: models, canChange: canChange),
+              const SizedBox(height: 12),
+            ],
+            const Text(
+              'Arquivos oficiais da TII via Hugging Face. Use Wi-Fi e mantenha o app aberto para baixar. Cancelar mantém os bytes salvos. Se o download já terminou, você pode retomar o preparo mesmo sem internet. Reserve cerca do dobro do tamanho do download para a instalação. O modelo local recebe apenas texto, não anexos.',
+              style: OrbitAppleTokens.footnote,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LocalModelCard extends StatelessWidget {
+  const _LocalModelCard(
+      {required this.model, required this.controller, required this.canChange});
+
+  final FalconModel model;
+  final LocalModelsController? controller;
+  final bool canChange;
+
+  Future<void> _confirmRemove(BuildContext context,
+      {bool download = false}) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(download
+            ? 'Descartar download de ${model.label}?'
+            : 'Remover ${model.label}?'),
+        content: Text(download
+            ? 'O arquivo salvo deste modelo será apagado. Para instalar, será preciso baixá-lo novamente.'
+            : 'Isso libera espaço no dispositivo. Suas conversas são mantidas e o modelo pode ser baixado novamente.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+                foregroundColor: OrbitAppleTokens.destructive),
+            child: Text(download ? 'Descartar' : 'Remover'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || confirmed != true) return;
+    if (download) {
+      await controller?.discardDownload(model);
+    } else {
+      await controller?.remove(model);
+    }
+  }
+
+  static String _savedSize(int bytes) {
+    if (bytes < 1000000) return '$bytes bytes';
+    final gigabytes = bytes >= 1000000000;
+    final value = bytes / (gigabytes ? 1000000000 : 1000000);
+    return '${value.toStringAsFixed(2).replaceAll('.', ',')} ${gigabytes ? 'GB' : 'MB'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final models = controller;
+    final installed = models?.isInstalled(model) ?? false;
+    final active = models?.activeModel == model;
+    final status = active
+        ? 'Em uso'
+        : installed
+            ? 'Baixado'
+            : null;
+    final buttonStyle = OutlinedButton.styleFrom(
+      minimumSize: const Size(
+          OrbitAppleTokens.controlMinSize, OrbitAppleTokens.controlMinSize),
+    );
+    final partial = models?.partialFor(model);
+    final fullDownload = partial?.bytes == model.downloadBytes;
+    final onDownload = canChange ? () => models!.install(model) : null;
+    final downloadText = Text(fullDownload
+        ? 'Retomar preparo'
+        : partial != null
+            ? 'Retomar download'
+            : 'Baixar ${model.size}');
+    final stage = switch (models?.installStage) {
+      LocalModelStage.verify => 'Verificando',
+      LocalModelStage.prepare => 'Preparando',
+      _ => 'Baixando',
+    };
+    return Container(
+      key: ValueKey('local-model-${model.id}'),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: OrbitAppleTokens.groupedSurface,
+        borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+        border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Semantics(
+                  header: true,
+                  child: Text(model.label, style: OrbitAppleTokens.title3)),
+              if (model.recommended)
+                const Text('Recomendado',
+                    style: OrbitAppleTokens.sectionHeader),
+              if (model == FalconModel.tenB)
+                const Text('Experimental',
+                    style: OrbitAppleTokens.sectionHeader),
+              if (status != null)
+                Text(status, style: OrbitAppleTokens.sectionHeader),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(model.description, style: OrbitAppleTokens.secondaryBody),
+          const SizedBox(height: 5),
+          Text('Download: ${model.downloadSize}',
+              style: OrbitAppleTokens.subhead),
+          if (!installed && partial != null && models?.installing != model) ...[
+            const SizedBox(height: 5),
+            Text(
+              partial.incompatible
+                  ? 'Download salvo incompatível com a versão atual.'
+                  : fullDownload
+                      ? 'Download completo. O preparo pode continuar offline.'
+                      : '${_savedSize(partial.bytes)} de ${model.downloadSize} salvos',
+              style: OrbitAppleTokens.secondaryBody,
+            ),
+          ],
+          const SizedBox(height: 12),
+          if (models != null && models.installing == model) ...[
+            Text(
+              models.cancellingInstall
+                  ? 'Cancelando…'
+                  : '$stage · ${models.percent}%',
+              style: OrbitAppleTokens.callout,
+            ),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: models.percent / 100,
+              semanticsLabel: '$stage ${model.label}',
+              semanticsValue: '${models.percent}%',
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              style: buttonStyle,
+              onPressed: models.cancellingInstall ? null : models.cancelInstall,
+              child: const Text('Cancelar'),
+            ),
+          ] else
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (installed) ...[
+                  if (!active)
+                    OutlinedButton(
+                      style: buttonStyle,
+                      onPressed: canChange ? () => models!.select(model) : null,
+                      child: Text('Usar ${model.size} no chat'),
+                    ),
+                  TextButton(
+                    onPressed: canChange ? () => _confirmRemove(context) : null,
+                    child: Text('Remover ${model.size}'),
+                  ),
+                ] else ...[
+                  if (partial?.incompatible != true)
+                    if (model.recommended)
+                      FilledButton(onPressed: onDownload, child: downloadText)
+                    else
+                      OutlinedButton(
+                          style: buttonStyle,
+                          onPressed: onDownload,
+                          child: downloadText),
+                  if (partial != null)
+                    TextButton(
+                      onPressed: canChange
+                          ? () => _confirmRemove(context, download: true)
+                          : null,
+                      child: const Text('Descartar download'),
+                    ),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PageIntro extends StatelessWidget {

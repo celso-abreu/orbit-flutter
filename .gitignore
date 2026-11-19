@@ -17,10 +17,20 @@ build/
 .DS_Store
 Thumbs.db
 
-# Build outputs
+# Build outputs and Python tooling cache
 *.apk
+*.aab
+__pycache__/
 
 # Firebase configuration and local signing secrets
 google-services.json
 GoogleService-Info.plist
 key.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Local inference models and native build cache
+*.gguf
+.cxx/

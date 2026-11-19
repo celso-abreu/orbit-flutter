@@ -77,7 +77,9 @@ void main() {
         );
       }
       expect(_glyphIndex(data, 0x2603), 0);
-      await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+      await tester.runAsync(
+        () => (FontLoader(entry.key)..addFont(Future.value(data))).load(),
+      );
     }
 
     for (final icon in _icons) {
@@ -103,6 +105,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Icon), findsNWidgets(_icons.length));
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
   });
 
   testWidgets('composer e modo anônimo usam os novos ícones', (tester) async {
@@ -120,6 +124,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.incognitoActive), findsOneWidget);
     expect(find.byTooltip('Desativar chat anônimo'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Adicionar conteúdo'));
     await tester.pumpAndSettle();
@@ -162,12 +168,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SvgPicture), findsWidgets);
-    expect(find.byIcon(OrbitIcons.lock), findsOneWidget);
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.byIcon(OrbitIcons.lock), 250,
+        scrollable: scrollable);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(OrbitIcons.lock).hitTestable(), findsOneWidget);
     expect(find.byTooltip('Voltar'), findsOneWidget);
     expect(find.byIcon(OrbitIcons.arrowBack), findsOneWidget);
 
+    final search = find.byKey(const Key('connectors-search-field'));
+    await tester.scrollUntilVisible(search, -250, scrollable: scrollable);
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const Key('connectors-search-field')),
+      search,
       'não existe este conector',
     );
     await tester.pumpAndSettle();

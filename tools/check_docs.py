@@ -23,7 +23,10 @@ REQUIRED = [
     "AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md",
     "docs/ai/PROJECT_MAP.md", "docs/ai/ARCHITECTURE.md", "docs/ai/DEPENDENCIES.md",
 ]
-DOCS = REQUIRED + ["docs/ai/SYMBOL_INDEX.md", "README.md"]
+DOCS = REQUIRED + [
+    "docs/ai/SYMBOL_INDEX.md", "README.md", "CONTRIBUTING.md", "docs/backlog-orbit.md",
+    ".github/pull_request_template.md",
+]
 AGENTS_MAX_LINES = 150
 # Caminhos que nao sao versionados (gerados no CI ou localmente).
 UNTRACKED = ("android", ".ci_scaffold", "build", ".dart_tool", "ios", "macos", "windows", "linux")
