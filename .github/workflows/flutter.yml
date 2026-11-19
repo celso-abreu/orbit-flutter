@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   verify:
@@ -76,6 +76,11 @@ jobs:
     name: Android APK
     needs: verify
     runs-on: ubuntu-latest
+    # The existing main-only release steps publish assets and the release branch.
+    permissions:
+      contents: write
+    env:
+      ANDROID_BUILD_TOOLS_VERSION: '36.0.0'
     defaults:
       run:
         working-directory: apps/orbit_flutter
@@ -95,7 +100,8 @@ jobs:
             echo '::error::Android SDK command-line tools (sdkmanager) not found.'
             exit 1
           fi
-          "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-36" "ndk;28.2.13676358" "cmake;3.22.1"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-36" \
+            "build-tools;$ANDROID_BUILD_TOOLS_VERSION" "ndk;28.2.13676358" "cmake;3.22.1"
       - name: Generate Android runner
         run: |
           flutter create --no-pub --project-name orbit_flutter --org com.orbitapp --platforms android .ci_scaffold
@@ -232,14 +238,41 @@ jobs:
             done < <(grep -E -A4 '^\* What went wrong:|^CMake Error|^e: |^Error:|: error:' "$log" | head -25)
             exit "$status"
           fi
-      - name: Verify ARM64 engine in APK
-        run: unzip -Z1 build/app/outputs/flutter-apk/app-release.apk | grep -Fx 'lib/arm64-v8a/liborbit_local_models.so'
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
+      - name: Verify APK, signature and build identity
+        env:
+          SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          output=build/app/outputs/flutter-apk
+          signing=temporary
+          if [ -s "$RUNNER_TEMP/orbit-release.keystore" ]; then
+            signing=configured
+          fi
+          python3 ../../tools/verify_android_apk.py "$output/app-release.apk" \
+            --build-tools "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS_VERSION" \
+            --source-commit "$SOURCE_COMMIT" --build-commit "$(git rev-parse HEAD)" \
+            --signing "$signing"
+          if [ "$signing" = temporary ]; then
+            echo '::warning title=APK com assinatura temporária::Compare o certificado do APK antes de atualizar. Não desinstale para contornar uma assinatura diferente.'
+          fi
+          {
+            echo '### APK Android verificado'
+            if [ "$signing" = temporary ]; then
+              echo 'Assinatura temporária: confira o certificado antes de atualizar. Não desinstale o Orbit para tentar a instalação.'
+            fi
+            echo '```json'
+            cat "$output/apk-info.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload verified Android APK
+        uses: actions/upload-artifact@v4
         with:
           name: orbit-android-apk
-          path: apps/orbit_flutter/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: ignore
+          path: |
+            apps/orbit_flutter/build/app/outputs/flutter-apk/app-release.apk
+            apps/orbit_flutter/build/app/outputs/flutter-apk/app-release.apk.sha256
+            apps/orbit_flutter/build/app/outputs/flutter-apk/apk-info.json
+          compression-level: 0
+          if-no-files-found: error
       - name: Publish Android APK Release
         if: github.ref == 'refs/heads/main'
         continue-on-error: true

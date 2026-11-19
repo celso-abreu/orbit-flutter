@@ -8,7 +8,9 @@ O Actions instala o Flutter nos runners e compila o APK Android.
 
 - **Releases do GitHub** (builds da `main`): Acesse **Releases** no repositório (`https://github.com/celso-abreu/orbit-flutter/releases`) e baixe `orbit-flutter.apk`.
 - **Branch release-apk**: O APK atualizado também fica disponível diretamente no branch `release-apk`.
-- **Artifacts**: Abra **Actions → builds → último run bem-sucedido → Artifacts** e baixe `orbit-android-apk` (quando houver cota de armazenamento de artefatos disponível).
+- **Artifacts**: Para testar um PR, baixe `orbit-android-apk` no run vinculado ao PR. O ZIP dos novos builds inclui o APK, seu checksum SHA‑256 e os dados do pacote e do certificado. Se o upload falhar, o job Android não fica verde. Builds de PR não atualizam a release pública.
+
+Antes de instalar por cima, veja [como conferir a assinatura e preservar os dados](CONTRIBUTING.md#antes-de-atualizar-por-cima).
 
 ## Login e conectores Google
 
@@ -72,3 +74,7 @@ flutter run
 - `apps/orbit_flutter/packages/orbit_local_models/` — plugin Android de instalação e inferência local.
 - `.github/workflows/flutter.yml` — análise, testes e geração do APK Android.
 - `AGENTS.md` e `docs/ai/` — instruções e mapa do projeto para agentes de IA (`PROJECT_MAP.md`, `ARCHITECTURE.md`, `DEPENDENCIES.md`).
+
+## Manutenção e desenvolvimento
+
+Acompanhe os itens e critérios de aceite no [backlog do Orbit](docs/backlog-orbit.md). O [roteiro de manutenção](CONTRIBUTING.md) descreve a triagem, os checks e como entregar uma atualização sem confundir um build de teste com uma release.

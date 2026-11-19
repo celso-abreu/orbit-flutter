@@ -80,7 +80,7 @@ Padrões repetidos nos widgets: `Semantics` com rótulos, `ExcludeSemantics` em 
 `.github/workflows/flutter.yml`:
 
 - `verify`: `pub get`, formatação, análise e testes Flutter, mais CTest do motor com um modelo sintético pequeno.
-- `android` (depende de `verify`): instala SDK/NDK/CMake, gera runner com `flutter create`, aplica os ajustes de SDK, Google Services e assinatura, compila o APK e verifica a biblioteca ARM64. O artifact fica no run; só a `main` atualiza a Release `apk-latest` e a branch `release-apk`.
+- `android` (depende de `verify`): instala SDK/NDK/CMake, gera runner com `flutter create`, aplica os ajustes de SDK, Google Services e assinatura e compila o APK. `tools/verify_android_apk.py` confere o aplicativo, a biblioteca ARM64, a ausência de pesos GGUF e a assinatura, e gera checksum e metadados públicos. O upload do artefato é obrigatório; só a `main` atualiza a Release `apk-latest` e a branch `release-apk`. Veja o [roteiro de manutenção](../../CONTRIBUTING.md).
 
 ## Pontos de atenção
 
