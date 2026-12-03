@@ -432,10 +432,7 @@ class ModelDownloadManager {
             : current.receivedBytes;
       } else if (current?.status == ModelDownloadStatus.downloading) {
         activeModelId = model.id;
-        activeReceived = current!.received/// Os quatro bytes iniciais de todo arquivo GGUF ('GGUF' = 0x46554747).
-const List<int> _ggufMagicBytes = <int>[0x47, 0x47, 0x55, 0x46];
-
-Bytes;
+        activeReceived = current!.receivedBytes;
         activeTotal = current.totalBytes;
         activeSpeed = current.bytesPerSecond;
       }
@@ -451,6 +448,9 @@ Bytes;
     return state;
   }
 }
+
+/// Os quatro bytes iniciais de todo arquivo GGUF ('GGUF' = 0x46554747).
+const List<int> _ggufMagicBytes = <int>[0x47, 0x47, 0x55, 0x46];
 
 class _DownloadHttpException implements Exception {
   const _DownloadHttpException(this.statusCode);
