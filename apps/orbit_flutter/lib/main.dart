@@ -1917,7 +1917,9 @@ class _WelcomePanel extends StatelessWidget {
       label: 'Explique um código',
       prompt:
           'Explique este código passo a passo, como para quem está começando:',
-      icon: OrbitIcons.files,
+      // Ícone de código do Material: OrbitIcons.files conflitaria com o
+      // item "Arquivos" do menu do composer (teste de ícones).
+      icon: Icons.code_rounded,
     ),
   ];
 
@@ -2810,7 +2812,15 @@ class _ComposerAddMenuItem extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 14),
-            Text(label, style: OrbitAppleTokens.body),
+            // Expanded mantém a linha dentro dos 256 px do menu mesmo
+            // com o selo "Em breve" acoplado.
+            Expanded(
+              child: Text(
+                label,
+                style: OrbitAppleTokens.body,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
             if (badge != null) ...[
               const SizedBox(width: 10),
               Text(
