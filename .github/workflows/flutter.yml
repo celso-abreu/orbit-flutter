@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+  checks: write
 
 jobs:
   verify:
@@ -29,6 +31,9 @@ jobs:
           set +e
           dart analyze --format=machine > /tmp/analyze.txt 2>&1
           echo "exit=$?" >> /tmp/analyze.txt
+          grep -E "^  \|ERROR" /tmp/analyze.txt | head -20 | while IFS='|' read -r _ code path line col msg rest; do
+            echo "::error file=${path},line=${line},title=analyze::${msg}"
+          done
           set -e
           {
             echo "## Diagnóstico temporário do analyze"
@@ -36,7 +41,7 @@ jobs:
             head -150 /tmp/analyze.txt
             echo '```'
           } > /tmp/diag.md
-          gh pr comment 15 --body-file /tmp/diag.md
+          gh pr comment 15 --body-file /tmp/diag.md || echo "FALHOU: gh pr comment (exit $?)"
       - run: flutter test
 
   android:
