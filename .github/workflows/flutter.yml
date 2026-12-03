@@ -59,15 +59,25 @@ jobs:
         run: |
           plugin_gradle="$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) -print -quit)"
           if [ -z "$plugin_gradle" ]; then
-            echo 'file_picker Android Gradle file not found' >&2
+            echo "::error title=file_picker::Gradle do plugin nao encontrado no pub cache"
+            find "$HOME/.pub-cache" -maxdepth 6 -type d -name 'file_picker-*' 2>/dev/null | head -3 | while IFS= read -r d; do echo "::error title=pubcache::$d"; done
             exit 1
           fi
+          echo "::notice title=file_picker::$plugin_gradle"
           if [[ "$plugin_gradle" == *.kts ]]; then
-            sed -E -i 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/' "$plugin_gradle"
-            grep -Eq 'compileSdk[[:space:]]*=[[:space:]]*36' "$plugin_gradle"
+            sed -E -i -e 's/compileSdk[[:space:]]*=[[:space:]]*(flutter\.)?compileSdkVersion/compileSdk = 36/' -e 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/' "$plugin_gradle"
+            if ! grep -Eq 'compileSdk[[:space:]]*=[[:space:]]*36' "$plugin_gradle"; then
+              echo "::error title=file_picker::compileSdk 36 nao aplicado em $plugin_gradle"
+              grep -n 'compileSdk\|flutter\.compile' "$plugin_gradle" | head -5 | while IFS= read -r l; do echo "::error title=gradle::$(echo "$l" | cut -c1-300)"; done
+              exit 1
+            fi
           else
-            sed -E -i 's/compileSdk(Version)?[[:space:]]+[0-9]+/compileSdk 36/' "$plugin_gradle"
-            grep -Eq 'compileSdk(Version)?[[:space:]]+36' "$plugin_gradle"
+            sed -E -i -e 's/compileSdk(Version)?[[:space:]]+(flutter\.)?compileSdkVersion/compileSdk 36/' -e 's/compileSdk(Version)?[[:space:]]+[0-9]+/compileSdk 36/' "$plugin_gradle"
+            if ! grep -Eq 'compileSdk(Version)?[[:space:]]+36' "$plugin_gradle"; then
+              echo "::error title=file_picker::compileSdk 36 nao aplicado em $plugin_gradle"
+              grep -n 'compileSdk\|flutter\.compile' "$plugin_gradle" | head -5 | while IFS= read -r l; do echo "::error title=gradle::$(echo "$l" | cut -c1-300)"; done
+              exit 1
+            fi
           fi
       - name: Configure Google sign-in (optional)
         working-directory: apps/orbit_flutter
