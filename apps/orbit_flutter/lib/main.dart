@@ -8,9 +8,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'models/conversation.dart';
+import 'models/llm_model.dart';
 import 'orbit_apple_tokens.dart';
 import 'orbit_icons.dart';
 import 'services/conversation_store.dart';
+import 'services/model_settings_store.dart';
 import 'services/orbit_auth_service.dart';
 
 const _googleServices = [
@@ -83,6 +85,7 @@ Future<void> main() async {
       authService: authService,
       storeForUser: (user) =>
           SharedPreferencesConversationStore(userId: user?.uid),
+      modelStore: SharedPreferencesModelSettingsStore(),
     ),
   );
 }
@@ -93,11 +96,13 @@ class OrbitApp extends StatelessWidget {
     required this.store,
     this.authService,
     this.storeForUser,
+    this.modelStore,
   });
 
   final ConversationStore store;
   final OrbitAuthService? authService;
   final ConversationStore Function(OrbitAuthUser? user)? storeForUser;
+  final ModelSettingsStore? modelStore;
 
   @override
   Widget build(BuildContext context) {
@@ -197,11 +202,12 @@ class OrbitApp extends StatelessWidget {
         ),
       ),
       home: authService == null
-          ? OrbitShell(store: store)
+          ? OrbitShell(store: store, modelStore: modelStore)
           : _OrbitAuthGate(
               store: store,
               authService: authService!,
               storeForUser: storeForUser,
+              modelStore: modelStore,
             ),
     );
   }
@@ -212,11 +218,13 @@ class _OrbitAuthGate extends StatefulWidget {
     required this.store,
     required this.authService,
     this.storeForUser,
+    this.modelStore,
   });
 
   final ConversationStore store;
   final OrbitAuthService authService;
   final ConversationStore Function(OrbitAuthUser? user)? storeForUser;
+  final ModelSettingsStore? modelStore;
 
   @override
   State<_OrbitAuthGate> createState() => _OrbitAuthGateState();
@@ -242,6 +250,7 @@ class _OrbitAuthGateState extends State<_OrbitAuthGate> {
         authService: widget.authService,
         authUser: user,
         isGuest: user == null,
+        modelStore: widget.modelStore,
       );
 
   @override
@@ -469,7 +478,7 @@ class _AuthMessage extends StatelessWidget {
       );
 }
 
-enum _Page { home, connectors, archives }
+enum _Page { home, models, connectors, archives }
 
 class _NavigationSnapshot {
   const _NavigationSnapshot({
@@ -488,12 +497,14 @@ class OrbitShell extends StatefulWidget {
     this.authService,
     this.authUser,
     this.isGuest = false,
+    this.modelStore,
   });
 
   final ConversationStore store;
   final OrbitAuthService? authService;
   final OrbitAuthUser? authUser;
   final bool isGuest;
+  final ModelSettingsStore? modelStore;
 
   @override
   State<OrbitShell> createState() => _OrbitShellState();
@@ -518,12 +529,13 @@ class _OrbitShellState extends State<OrbitShell> {
   final Set<String> _connectedGoogleServices = {};
   String? _connectingGoogleService;
   bool _isOrbitAuthActionRunning = false;
+  String _selectedModelId = kDefaultLlmModelId;
 
   @override
   void initState() {
     super.initState();
     _googleAccount = widget.authService?.googleSignIn?.currentAccount;
-    _ready = _loadConversations();
+    _ready = _loadInitialState();
   }
 
   @override
@@ -533,8 +545,55 @@ class _OrbitShellState extends State<OrbitShell> {
     super.dispose();
   }
 
+  Future<void> _loadInitialState() async {
+    await _loadConversations();
+    await _loadModelSettings();
+  }
+
   Future<void> _loadConversations() async {
     _conversations = await widget.store.load();
+  }
+
+  Future<void> _loadModelSettings() async {
+    final store = widget.modelStore;
+    if (store == null) return;
+    try {
+      final saved = llmModelById(await store.loadSelectedModelId());
+      if (saved != null) {
+        _selectedModelId = saved.id;
+      }
+    } catch (_) {
+      // Mantém o modelo padrão se a preferência não puder ser lida.
+    }
+  }
+
+  LlmModel? get _selectedModel => llmModelById(_selectedModelId);
+
+  void _selectModel(LlmModel model) {
+    if (_selectedModelId == model.id) return;
+    setState(() => _selectedModelId = model.id);
+    unawaited(_saveModelSettings(model.id));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Modelo selecionado: ${model.name} ($kModelQuantizationLabel).',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _saveModelSettings(String modelId) async {
+    final store = widget.modelStore;
+    if (store == null) return;
+    try {
+      await store.saveSelectedModelId(modelId);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível salvar o modelo: $error')),
+      );
+    }
   }
 
   Conversation? get _selectedConversation {
@@ -710,8 +769,10 @@ class _OrbitShellState extends State<OrbitShell> {
         : prompt.length > 160
             ? '${prompt.substring(0, 160)}…'
             : prompt;
-    final response =
-        'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
+    final modelName = _selectedModel?.name;
+    final response = modelName == null
+        ? 'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.'
+        : 'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit com o modelo $modelName (GGUF Q4_K_M). O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
     final words = response.split(' ');
     final generated = StringBuffer();
     final responseDelay = OrbitAppleTokens.motionDuration(
@@ -1054,7 +1115,7 @@ class _OrbitShellState extends State<OrbitShell> {
               ),
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: () => setState(() => _ready = _loadConversations()),
+                onPressed: () => setState(() => _ready = _loadInitialState()),
                 child: const Text('Tentar novamente'),
               ),
             ],
@@ -1129,11 +1190,13 @@ class _OrbitShellState extends State<OrbitShell> {
                   title: Semantics(
                     header: true,
                     child: Text(
-                      _page == _Page.connectors
-                          ? 'Conectores'
-                          : _page == _Page.archives
-                              ? 'Arquivadas'
-                              : selected?.title ?? 'Orbit',
+                      _page == _Page.models
+                          ? 'Modelos'
+                          : _page == _Page.connectors
+                              ? 'Conectores'
+                              : _page == _Page.archives
+                                  ? 'Arquivadas'
+                                  : selected?.title ?? 'Orbit',
                       maxLines: OrbitAppleTokens.usesLargeText(context) ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1201,11 +1264,13 @@ class _OrbitShellState extends State<OrbitShell> {
                       children: [
                         if (isDesktop)
                           _WorkspaceHeader(
-                            title: _page == _Page.connectors
-                                ? 'Conectores'
-                                : _page == _Page.archives
-                                    ? 'Conversas arquivadas'
-                                    : selected?.title ?? 'Orbit',
+                            title: _page == _Page.models
+                                ? 'Modelos de IA'
+                                : _page == _Page.connectors
+                                    ? 'Conectores'
+                                    : _page == _Page.archives
+                                        ? 'Conversas arquivadas'
+                                        : selected?.title ?? 'Orbit',
                             conversation: selected,
                             isWorkspaceScreen: isWorkspaceScreen,
                             sidebarVisible: _sidebarVisible,
@@ -1266,6 +1331,11 @@ class _OrbitShellState extends State<OrbitShell> {
 
   Widget _buildContent(Conversation? selected, List<Conversation> archived) {
     switch (_page) {
+      case _Page.models:
+        return _ModelsPage(
+          selectedModelId: _selectedModelId,
+          onSelect: _selectModel,
+        );
       case _Page.connectors:
         return _ConnectorsPage(
           connectors: _googleServices,
@@ -1288,7 +1358,10 @@ class _OrbitShellState extends State<OrbitShell> {
             generatingTurnId: _isGenerating ? _activeTurnId : null,
           );
         }
-        return const _WelcomePanel();
+        return _WelcomePanel(
+          model: _selectedModel,
+          onOpenModels: () => _selectPage(_Page.models),
+        );
     }
   }
 
@@ -1501,6 +1574,15 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                 widget.page == _Page.home && widget.selectedConversationId == null,
             onTap: () {
               widget.onNewChat();
+              _closeDrawer();
+            },
+          ),
+          _SidebarNavButton(
+            icon: Icons.memory,
+            label: 'Modelos',
+            selected: widget.page == _Page.models,
+            onTap: () {
+              widget.onSelectPage(_Page.models);
               _closeDrawer();
             },
           ),
@@ -1964,10 +2046,15 @@ class _WorkspaceHeader extends StatelessWidget {
 }
 
 class _WelcomePanel extends StatelessWidget {
-  const _WelcomePanel();
+  const _WelcomePanel({required this.model, required this.onOpenModels});
+
+  final LlmModel? model;
+  final VoidCallback onOpenModels;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) {
+    final modelName = model?.name;
+    return LayoutBuilder(
         builder: (context, constraints) {
           final isCompact = constraints.maxWidth < 720;
           final contentWidth = isCompact ? constraints.maxWidth : 720.0;
@@ -2009,6 +2096,32 @@ class _WelcomePanel extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: OrbitAppleTokens.secondaryBody,
                       ),
+                      const SizedBox(height: 22),
+                      Semantics(
+                        button: true,
+                        label: modelName == null
+                            ? 'Escolher modelo de IA'
+                            : 'Modelo atual: $modelName. Abrir seleção de modelos',
+                        child: ActionChip(
+                          key: const Key('welcome-model-chip'),
+                          onPressed: onOpenModels,
+                          avatar: const Icon(
+                            Icons.memory,
+                            size: 18,
+                            color: OrbitAppleTokens.secondaryLabel,
+                          ),
+                          label: Text(
+                            modelName == null
+                                ? 'Escolher modelo de IA'
+                                : 'Modelo: $modelName',
+                          ),
+                          backgroundColor: OrbitAppleTokens.groupedSurface,
+                          side: const BorderSide(
+                            color: OrbitAppleTokens.homeOutline,
+                          ),
+                          labelStyle: OrbitAppleTokens.callout,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -2017,6 +2130,7 @@ class _WelcomePanel extends StatelessWidget {
           );
         },
       );
+  }
 }
 
 class _ConversationView extends StatelessWidget {
@@ -3166,6 +3280,231 @@ class _ConnectorAction extends StatelessWidget {
       child: TextButton(
         onPressed: enabled ? onConnect : null,
         child: const Text('Conectar'),
+      ),
+    );
+  }
+}
+
+class _ModelsPage extends StatelessWidget {
+  const _ModelsPage({required this.selectedModelId, required this.onSelect});
+
+  final String selectedModelId;
+  final ValueChanged<LlmModel> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
+            children: [
+              const _PageIntro(
+                title: 'Modelos de IA',
+                description:
+                    'Catálogo GGUF Q4_K_M escolhido para rodar com velocidade e inteligência no POCO X7 (Dimensity 7300-Ultra), sem as quantizações de 1 bit que podem falhar no aparelho. Toque em um modelo para defini-lo como padrão do chat.',
+              ),
+              for (final tier in ModelTier.values) ...[
+                _ModelTierSection(
+                  tier: tier,
+                  selectedModelId: selectedModelId,
+                  onSelect: onSelect,
+                ),
+                const SizedBox(height: 24),
+              ],
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: OrbitAppleTokens.elevatedSurface,
+                  borderRadius:
+                      BorderRadius.circular(OrbitAppleTokens.controlRadius),
+                  border: Border.all(
+                    color: OrbitAppleTokens.separatorFor(context),
+                  ),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.memory,
+                        size: 18,
+                        color: OrbitAppleTokens.secondaryLabel,
+                      ),
+                    ),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'A escolha fica salva neste dispositivo. A inferência local ainda não está integrada: as respostas do chat seguem em modo demonstração. Para baixar um modelo, copie o link e abra no navegador ou no huggingface-cli.',
+                        style: OrbitAppleTokens.footnote,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _ModelTierSection extends StatelessWidget {
+  const _ModelTierSection({
+    required this.tier,
+    required this.selectedModelId,
+    required this.onSelect,
+  });
+
+  final ModelTier tier;
+  final String selectedModelId;
+  final ValueChanged<LlmModel> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final models =
+        kOrbitModelCatalog.where((model) => model.tier == tier).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(tier.label, style: OrbitAppleTokens.sectionHeader),
+        ),
+        const SizedBox(height: 4),
+        Text(tier.description, style: OrbitAppleTokens.footnote),
+        const SizedBox(height: 10),
+        for (final model in models) ...[
+          _ModelCard(
+            model: model,
+            selected: model.id == selectedModelId,
+            onTap: () => onSelect(model),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+}
+
+class _ModelCard extends StatelessWidget {
+  const _ModelCard({
+    required this.model,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final LlmModel model;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = '${model.developer} · ${model.parameters} parâmetros · '
+        '${model.sizeLabel} · $kModelQuantizationLabel';
+    return Semantics(
+      key: Key('model-card-${model.id}'),
+      button: true,
+      selected: selected,
+      label: '${model.name}, $meta. ${model.description}',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: OrbitAppleTokens.groupedSurface,
+              borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+              border: Border.all(
+                color: selected
+                    ? OrbitAppleTokens.accent
+                    : OrbitAppleTokens.separatorFor(context),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        model.name,
+                        style: OrbitAppleTokens.headline,
+                      ),
+                    ),
+                    if (model.isRecommended) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: OrbitAppleTokens.elevatedSurface,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Recomendado',
+                          style: OrbitAppleTokens.caption,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 10),
+                    if (selected)
+                      const ExcludeSemantics(
+                        child: Icon(
+                          OrbitIcons.checkCircle,
+                          size: 22,
+                          color: OrbitAppleTokens.accent,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(meta, style: OrbitAppleTokens.footnote),
+                const SizedBox(height: 8),
+                Text(
+                  model.description,
+                  style: OrbitAppleTokens.subhead.copyWith(
+                    color: OrbitAppleTokens.secondaryLabel,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SelectableText(
+                        '${model.repository}/${model.file}',
+                        maxLines: 2,
+                        style: OrbitAppleTokens.caption.copyWith(
+                          color: OrbitAppleTokens.tertiaryLabel,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      key: Key('model-copy-${model.id}'),
+                      tooltip: 'Copiar link de download no Hugging Face',
+                      iconSize: 18,
+                      onPressed: () => _copyDownloadLink(context, model),
+                      icon: const Icon(Icons.copy),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _copyDownloadLink(BuildContext context, LlmModel model) async {
+    await Clipboard.setData(ClipboardData(text: model.downloadUrl));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Link de download copiado. Cole no navegador ou no huggingface-cli.'),
+        duration: Duration(seconds: 3),
       ),
     );
   }

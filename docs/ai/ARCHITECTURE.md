@@ -88,3 +88,4 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-11: documentação para agentes criada em `docs/ai/`; `AGENTS.md` é a fonte única de instruções.
 - 2026-11: login/registro com Firebase Authentication e Google; login obrigatório em release e modo convidado só em desenvolvimento, mantendo o histórico local separado por UID.
 - 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.
+- 2026-12-03: tela 'Modelos de IA' com catálogo GGUF Q4_K_M (`models/llm_model.dart`) escolhido para o POCO X7 (Dimensity 7300-Ultra), em vez das quantizações de 1 bit com problemas de compatibilidade; a escolha fica em `services/model_settings_store.dart`. A inferência local continua não integrada: as respostas seguem demonstrativas e citam apenas o modelo selecionado.

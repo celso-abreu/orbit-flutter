@@ -32,12 +32,17 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
     │   ├── orbit_apple_tokens.dart   tokens visuais (cores, tipografia, medidas)
     │   ├── orbit_icons.dart          constantes geradas dos ícones locais
     │   ├── models/conversation.dart  Conversation, ChatTurn e JSON
+    │   ├── models/llm_model.dart     catálogo de modelos GGUF Q4_K_M e níveis
     │   └── services/
     │       ├── conversation_store.dart  persistência local por UID
+    │       ├── model_settings_store.dart  modelo selecionado no dispositivo
     │       └── orbit_auth_service.dart  Firebase Auth + Google Sign-In
     └── test/
         ├── auth_gate_test.dart              login, configuração e modo convidado
         ├── conversation_store_test.dart      isolamento local por UID
+        ├── llm_model_catalog_test.dart       integridade do catálogo de modelos
+        ├── model_settings_store_test.dart    persistência do modelo selecionado
+        ├── models_page_test.dart             tela Modelos de IA e seleção
         ├── widget_test.dart                  testes de widget da interface
         ├── orbit_icons_test.dart             fontes locais e integração dos ícones
         └── google_connector_icons_test.dart  carregamento e integração das imagens dos conectores
@@ -58,6 +63,8 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Barra lateral | `OrbitSidebar`, `_SidebarNavButton`, `_ConversationSidebarRow`, `_SidebarDragArea` |
 | Cabeçalho desktop | `_WorkspaceHeader` |
 | Conversa | `_WelcomePanel`, `_ConversationView`, `_Composer`, `_ComposerAddMenuItem` |
+| Modelos de IA | `_ModelsPage`, `_ModelTierSection`, `_ModelCard`, `LlmModel`, `ModelTier`, `kOrbitModelCatalog`, `llmModelById` em `models/llm_model.dart` |
+| Modelo selecionado | `ModelSettingsStore`, `SharedPreferencesModelSettingsStore` em `services/model_settings_store.dart`; `_OrbitShellState._selectModel` |
 | Conectores | `_ConnectorsPage`, `_ConnectorSection`, `_ConnectorServiceRow`, `_ConnectorAction`, `_ConnectedAccountCard`, `_ServiceIcon`, `_ConnectorFilter` |
 | Arquivadas | `_ArchivePage`, `_ArchiveConversationRow`, `_ArchiveConversationDetails`, `_ArchiveEmptyState` |
 | Comum | `_PageIntro` |
@@ -73,6 +80,9 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Renomear, arquivar, restaurar, excluir | `_OrbitShellState._renameConversation` e vizinhos |
 | Navegação e botão voltar | `_rememberCurrentScreen`, `_goBackOrHome`, `_handleSystemBack` |
 | Login/registro, sessão e logout | `services/orbit_auth_service.dart`, `_OrbitAuthGate`, `_GoogleSignInScreen` |
+| Adicionar/remover modelo do catálogo local | `models/llm_model.dart` (`kOrbitModelCatalog`) |
+| Trocar o padrão do seletor de modelos | `models/llm_model.dart` (`kDefaultLlmModelId`) |
+| Persistir/recuperar modelo selecionado | `services/model_settings_store.dart` |
 | Adicionar/remover conector Google | `_googleServices`, `_connectGoogleService`, `_disconnectGoogle` |
 | Campo de mensagem e anexos | `_Composer`, `_attachFiles` |
 | Formato salvo no histórico | `models/conversation.dart` (+ chave de versão em `conversation_store.dart`) |

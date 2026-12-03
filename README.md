@@ -31,6 +31,16 @@ Os tokens Google não são gravados no histórico local nem enviados às respost
 
 Os ícones Google Workspace 2026 de Gmail, Drive, Agenda, Docs, Sheets e Tasks são SVGs da [coleção theSVG](https://thesvg.org/category/google-2026). Contatos e YouTube usam os ícones de fallback porque não fazem parte da coleção 2026 indicada.
 
+## Modelos de IA (seletor local)
+
+A tela **Modelos** (ícone de chip na barra lateral) lista um catálogo de modelos GGUF `Q4_K_M` escolhido para rodar com velocidade e inteligência em aparelhos intermediários como o **POCO X7 (Dimensity 7300-Ultra)**, evitando as quantizações de 1 bit com problemas de compatibilidade. Os modelos ficam em três níveis:
+
+- **Rápidos (~0,5–1,3 GB):** Qwen3.5 0.8B, LFM2.5 1.2B Instruct, Llama 3.2 1B Instruct e Qwen3 1.7B.
+- **Equilibrados (~1,9–2,0 GB):** Qwen2.5 3B Instruct, Llama 3.2 3B Instruct (padrão, marcado como *Recomendado*) e SmolLM3 3B.
+- **Inteligentes (~2,5–3,5 GB):** Qwen3.5 4B, Phi-4-mini Instruct, Gemma 3 4B e Gemma 4 E2B.
+
+Cada cartão mostra tamanho aproximado, pontos fortes e o repositório no Hugging Face, com um botão para copiar o link direto do arquivo `.gguf` (para baixar no navegador ou com `huggingface-cli`). A escolha fica salva no dispositivo (`SharedPreferences`) e aparece na tela inicial e nas respostas demonstrativas do chat. A inferência local (llama.cpp) ainda **não** está integrada: o catálogo organiza e lembra quais modelos baixar e usar quando a integração real chegar.
+
 ## O que já funciona
 
 - Interface adaptável: menu móvel e barra lateral no desktop.
@@ -39,6 +49,7 @@ Os ícones Google Workspace 2026 de Gmail, Drive, Agenda, Docs, Sheets e Tasks s
 - Histórico salvo localmente e separado por UID autenticado.
 - Login e registro Google via Firebase Authentication; o primeiro acesso cria a conta.
 - Autorizações OAuth de leitura para os serviços Google listados acima, quando o OAuth está configurado.
+- Seletor de modelos de IA GGUF Q4_K_M com três níveis de desempenho e preferência salva no dispositivo.
 
 ## Desenvolvimento local (opcional)
 
