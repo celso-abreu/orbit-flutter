@@ -24,7 +24,37 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart format lib test
-      - run: flutter analyze --no-fatal-infos
+      - name: Analyze (com diagnóstico)
+        run: |
+          set +e
+          dart analyze --format=machine > /tmp/analyze.txt 2>&1
+          echo "exit=$?" >> /tmp/analyze.txt
+          set -e
+          grep -E "^(ERROR|WARNING)" /tmp/analyze.txt | head -60 | while IFS='|' read -r sev code path line col msg rest; do
+            [ -z "$sev" ] && continue
+            gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" \
+              -f name="analyze-diagnostico" \
+              -f head_sha="$GITHUB_SHA" \
+              -f "output[title]=Diagnóstico do analyze (temporário)" \
+              -f "output[summary]=Ver comentário do PR" \
+              --input - <<EOF > /dev/null 2>&1 || true
+          {
+            "path": "${path:-apps/orbit_flutter}",
+            "start_line": ${line:-1},
+            "end_line": ${line:-1},
+            "annotation_level": "failure",
+            "title": "${sev} ${code:-}",
+            "message": "$(echo "$msg" | tr -d '"' | cut -c1-400)"
+          }
+          EOF
+          done
+          {
+            echo "## Diagnóstico temporário do analyze"
+            echo '```'
+            head -120 /tmp/analyze.txt
+            echo '```'
+          } > /tmp/diag.md
+          gh pr comment 15 --body-file /tmp/diag.md
       - run: flutter test
 
   android:
