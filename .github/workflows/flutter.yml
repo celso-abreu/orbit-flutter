@@ -24,8 +24,6 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart format lib test
-      - name: Verifica diffs do format
-        run: git diff --stat || true
       - name: Analyze (com diagnóstico)
         run: |
           set +e
@@ -33,13 +31,14 @@ jobs:
           ANALYZE_EXIT=$?
           set -e
           echo "analyze exit=$ANALYZE_EXIT"
-          {
-            echo "## Diagnóstico do analyze (temporário)"
-            echo '```'
-            cat /tmp/analyze.txt
-            echo '```'
-          } > /tmp/analyze.md
-          gh pr comment 15 --body-file /tmp/analyze.md
+          grep -E "^  \|(ERROR|WARNING)" /tmp/analyze.txt | head -40 | while IFS='|' read -r _ code path line col msg rest; do
+            echo "::error title=analyzer::${code} ${path}:${line}:${col} ${msg}"
+          done
+          grep "exit=" /tmp/analyze.txt 2>/dev/null || true
+          echo "analyze exit=$ANALYZE_EXIT" | grep . > /dev/null
+          tail -1 /tmp/analyze.txt | cut -c1-450 | while IFS= read -r l; do
+            echo "::error title=analyze-tail::$l"
+          done
           exit $ANALYZE_EXIT
       - run: flutter test
 
