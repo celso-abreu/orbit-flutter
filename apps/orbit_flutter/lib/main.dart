@@ -1069,86 +1069,94 @@ class _OrbitShellState extends State<OrbitShell> {
                 ),
           appBar: isDesktop
               ? null
-              : SafeArea(
-                  bottom: false,
-                  child: Container(
-                    height: OrbitAppleTokens.usesLargeText(context) ? 72 : 60,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: OrbitAppleTokens.separatorFor(context),
+              : PreferredSize(
+                  // O slot appBar exige PreferredSizeWidget; a altura declara
+                  // a toolbar mais o inseto de topo que o SafeArea aplica.
+                  preferredSize: Size.fromHeight(
+                    (OrbitAppleTokens.usesLargeText(context) ? 72 : 60) +
+                        MediaQuery.viewPaddingOf(context).top,
+                  ),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Container(
+                      height: OrbitAppleTokens.usesLargeText(context) ? 72 : 60,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: OrbitAppleTokens.separatorFor(context),
+                          ),
                         ),
                       ),
-                    ),
-                    child: Row(
-                      children: [
-                        _buildTopBarButton(
-                          tooltip: isWorkspaceScreen
-                              ? 'Abrir navegação'
-                              : 'Voltar',
-                          onPressed: isWorkspaceScreen
-                              ? () => _scaffoldKey.currentState?.openDrawer()
-                              : _goBackOrHome,
-                          icon: Icon(
-                            isWorkspaceScreen
-                                ? OrbitIcons.menu
-                                : OrbitIcons.arrowBack,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              _page == _Page.models
-                                  ? 'Modelos'
-                                  : _page == _Page.connectors
-                                      ? 'Conectores'
-                                      : _page == _Page.archives
-                                          ? 'Arquivadas'
-                                          : selected?.title ?? 'Orbit',
-                              maxLines: OrbitAppleTokens.usesLargeText(context)
-                                  ? 2
-                                  : 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: OrbitAppleTokens.title3,
-                            ),
-                          ),
-                        ),
-                        if (_page == _Page.home &&
-                            _selectedConversationId == null)
+                      child: Row(
+                        children: [
                           _buildTopBarButton(
-                            key: const Key('anonymous-chat-button'),
-                            tooltip: _isAnonymousChat
-                                ? 'Desativar chat anônimo'
-                                : 'Chat anônimo',
-                            active: _isAnonymousChat,
+                            tooltip: isWorkspaceScreen
+                                ? 'Abrir navegação'
+                                : 'Voltar',
+                            onPressed: isWorkspaceScreen
+                                ? () => _scaffoldKey.currentState?.openDrawer()
+                                : _goBackOrHome,
                             icon: Icon(
-                              _isAnonymousChat
-                                  ? OrbitIcons.incognitoActive
-                                  : OrbitIcons.incognito,
+                              isWorkspaceScreen
+                                  ? OrbitIcons.menu
+                                  : OrbitIcons.arrowBack,
                             ),
-                            onPressed: () {
-                              setState(
-                                () => _isAnonymousChat = !_isAnonymousChat,
-                              );
-                              final messenger = ScaffoldMessenger.of(context);
-                              messenger
-                                ..removeCurrentSnackBar()
-                                ..showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      _isAnonymousChat
-                                          ? 'Modo anônimo ativado: nada será salvo no histórico.'
-                                          : 'Modo anônimo desativado.',
-                                    ),
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                            },
                           ),
-                      ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                _page == _Page.models
+                                    ? 'Modelos'
+                                    : _page == _Page.connectors
+                                        ? 'Conectores'
+                                        : _page == _Page.archives
+                                            ? 'Arquivadas'
+                                            : selected?.title ?? 'Orbit',
+                                maxLines: OrbitAppleTokens.usesLargeText(context)
+                                    ? 2
+                                    : 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: OrbitAppleTokens.title3,
+                              ),
+                            ),
+                          ),
+                          if (_page == _Page.home &&
+                              _selectedConversationId == null)
+                            _buildTopBarButton(
+                              key: const Key('anonymous-chat-button'),
+                              tooltip: _isAnonymousChat
+                                  ? 'Desativar chat anônimo'
+                                  : 'Chat anônimo',
+                              active: _isAnonymousChat,
+                              icon: Icon(
+                                _isAnonymousChat
+                                    ? OrbitIcons.incognitoActive
+                                    : OrbitIcons.incognito,
+                              ),
+                              onPressed: () {
+                                setState(
+                                  () => _isAnonymousChat = !_isAnonymousChat,
+                                );
+                                final messenger = ScaffoldMessenger.of(context);
+                                messenger
+                                  ..removeCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        _isAnonymousChat
+                                            ? 'Modo anônimo ativado: nada será salvo no histórico.'
+                                            : 'Modo anônimo desativado.',
+                                      ),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                              },
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
