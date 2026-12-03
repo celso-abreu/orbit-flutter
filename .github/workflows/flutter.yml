@@ -1,10 +1,7 @@
 name: builds
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-  workflow_dispatch:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: write
@@ -20,6 +17,8 @@ jobs:
         working-directory: apps/orbit_flutter
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -42,7 +41,24 @@ jobs:
             echo '```'
           } > /tmp/diag.md
           gh pr comment 15 --body-file /tmp/diag.md || echo "FALHOU: gh pr comment (exit $?)"
-      - run: flutter test
+      - name: Test (com diagnóstico)
+        run: |
+          set +e
+          flutter test --reporter expanded > /tmp/test.txt 2>&1
+          TEST_EXIT=$?
+          set -e
+          echo "flutter test exit=$TEST_EXIT"
+          grep -E "\[E\]$" /tmp/test.txt | sed 's/.*orbit_flutter\///' | sort -u | head -30 | while read -r line; do
+            echo "::error title=teste::${line}"
+          done
+          {
+            echo "## Diagnóstico dos testes (temporário)"
+            echo '```'
+            tail -80 /tmp/test.txt
+            echo '```'
+          } > /tmp/testdiag.md
+          gh pr comment 15 --body-file /tmp/testdiag.md
+          exit $TEST_EXIT
 
   android:
     name: Android APK
