@@ -112,6 +112,10 @@ class ModelDownloadManager {
 
   /// Caminho do arquivo GGUF já baixado, ou `null` se ainda não há download
   /// concluído (ou o armazenamento não está acessível).
+  ///
+  /// Chame somente com o estado do cartão já em `completed`: em testes de
+  /// widget o canal do `path_provider` não responde e a chamada não
+  /// completa.
   Future<String?> downloadedFilePath(LlmModel model) async {
     try {
       final directory = await _resolveDirectory();
@@ -122,10 +126,6 @@ class ModelDownloadManager {
     }
     return null;
   }
-
-  /// Se o arquivo GGUF do modelo já está completo no aparelho.
-  Future<bool> isDownloaded(LlmModel model) async =>
-      (await downloadedFilePath(model)) != null;
 
   /// Inicia (ou retoma) o download do modelo. A future completa quando o
   /// download termina, falha ou é cancelado.

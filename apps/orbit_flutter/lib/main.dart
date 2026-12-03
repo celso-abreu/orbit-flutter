@@ -291,24 +291,26 @@ class _OrbitShellState extends State<OrbitShell> {
   Future<void> _loadInitialState() async {
     await _loadConversations();
     await _loadModelSettings();
-    await _refreshModelReadiness();
+    // O prefetch confere o disco sem bloquear a abertura do app; se o
+    // armazenamento não responder, os cartões seguem em idle.
+    ModelDownloadManager.instance.prefetch();
+    _refreshModelReadiness();
   }
 
-  /// Verifica se o modelo escolhido já está no aparelho e acompanha o
-  /// download em andamento para alternar entre inferência real e demo.
-  Future<void> _refreshModelReadiness() async {
+  /// Acompanha o download do modelo escolhido para alternar entre
+  /// inferência real e modo demonstração. O estado observável do cartão
+  /// (atualizado por `prefetch`, `start` e `remove`) é a fonte da verdade —
+  /// sem tocar no disco aqui.
+  void _refreshModelReadiness() {
     _downloadListener?.removeListener(_onDownloadStateChanged);
     final model = _selectedModel;
     if (model == null) {
-      if (mounted) {
+      _downloadListener = null;
+      if (mounted && _selectedModelDownloaded) {
         setState(() => _selectedModelDownloaded = false);
       }
       return;
     }
-    final downloaded =
-        await ModelDownloadManager.instance.isDownloaded(model);
-    if (!mounted) return;
-    setState(() => _selectedModelDownloaded = downloaded);
     final listener = ModelDownloadManager.instance.listenable(model.id);
     _downloadListener = listener;
     listener.addListener(_onDownloadStateChanged);
@@ -348,7 +350,7 @@ class _OrbitShellState extends State<OrbitShell> {
     if (_selectedModelId == model.id) return;
     setState(() => _selectedModelId = model.id);
     unawaited(_saveModelSettings(model.id));
-    unawaited(_refreshModelReadiness());
+    _refreshModelReadiness();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -541,8 +543,14 @@ class _OrbitShellState extends State<OrbitShell> {
     }
 
     final model = _selectedModel;
+    final modelReady = model != null &&
+        ModelDownloadManager.instance
+            .listenable(model.id)
+            .value
+            .status ==
+        ModelDownloadStatus.completed;
     String? modelPath;
-    if (model != null && turn.attachments.isEmpty) {
+    if (modelReady && model != null && turn.attachments.isEmpty) {
       modelPath =
           await ModelDownloadManager.instance.downloadedFilePath(model);
       if (!mounted || token != _generationToken) return;

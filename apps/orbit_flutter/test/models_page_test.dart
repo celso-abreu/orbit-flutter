@@ -110,7 +110,7 @@ void main() {
 
     expect(
       find.textContaining(
-        'o modelo Gemma 4 E2B (GGUF Q4_K_M) ainda não está no aparelho',
+        'o modelo Gemma 4 E2B (GGUF · Q4_K_M) ainda não está no aparelho',
       ),
       findsOneWidget,
     );
