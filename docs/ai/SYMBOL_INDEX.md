@@ -170,8 +170,8 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `ModelDownloadStatus` | enum | 10-13 |
 | `ModelDownloadState` | class | 14-42 |
 | `DownloadOverview` | class | 43-69 |
-| `ModelDownloadManager` | class | 70-435 |
-| `_ggufMagicBytes` | const | 436-453 |
+| `ModelDownloadManager` | class | 70-452 |
+| `_ggufMagicBytes` | const | 453 |
 | `_DownloadHttpException` | class | 455-462 |
 | `_describeDownloadError` | func | 464-475 |
 | `formatDownloadSize` | func | 476-488 |
