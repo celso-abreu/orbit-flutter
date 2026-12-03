@@ -54,7 +54,7 @@ void main() {
         request.response.statusCode = HttpStatus.partialContent;
         request.response.headers.set(
           HttpHeaders.contentRangeHeader,
-          'bytes ${start}-${body.length - 1}/${body.length}',
+          'bytes $start-${body.length - 1}/${body.length}',
         );
         request.response.add(body.sublist(start));
       } else {
@@ -127,10 +127,10 @@ void main() {
 
   test('cancelar mantém o arquivo parcial para retomada', () async {
     slowChunks = true;
-    final manager = manager();
-    final future = manager.start(_model);
+    final downloads = manager();
+    final future = downloads.start(_model);
 
-    final listenable = manager.listenable(_model.id);
+    final listenable = downloads.listenable(_model.id);
     for (var tentativa = 0;
         tentativa < 150 &&
             listenable.value.status != ModelDownloadStatus.downloading;
@@ -140,7 +140,7 @@ void main() {
     expect(listenable.value.status, ModelDownloadStatus.downloading);
     await Future<void>.delayed(const Duration(milliseconds: 120));
 
-    await manager.cancel(_model.id);
+    await downloads.cancel(_model.id);
     final state = await future;
 
     expect(state.status, ModelDownloadStatus.idle);
@@ -162,14 +162,14 @@ void main() {
   });
 
   test('remove apaga o arquivo concluído e volta para idle', () async {
-    final manager = manager();
-    await manager.start(_model);
+    final downloads = manager();
+    await downloads.start(_model);
 
-    await manager.remove(_model.id);
+    await downloads.remove(_model.id);
 
     expect(File('${tempDir.path}/teste.gguf').existsSync(), isFalse);
     expect(
-      manager.listenable(_model.id).value.status,
+      downloads.listenable(_model.id).value.status,
       ModelDownloadStatus.idle,
     );
   });

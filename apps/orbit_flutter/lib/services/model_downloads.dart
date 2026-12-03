@@ -58,7 +58,7 @@ class ModelDownloadManager {
   bool _prefetched = false;
 
   /// Estado observável de um modelo; criado sob demanda como idle.
-  ValueListenable<ModelDownloadState> listenable(String modelId) =>
+  ValueNotifier<ModelDownloadState> listenable(String modelId) =>
       _notifiers.putIfAbsent(
         modelId,
         () => ValueNotifier(
@@ -202,9 +202,10 @@ class ModelDownloadManager {
         final total = contentLength > 0
             ? (resumed ? resumedBytes + contentLength : contentLength)
             : -1;
-        sink = partialFile.openSync(
+        final IOSink fileSink = partialFile.openWrite(
           mode: resumed ? FileMode.append : FileMode.write,
         );
+        sink = fileSink;
         _setState(
           modelId,
           ModelDownloadState(
@@ -221,11 +222,11 @@ class ModelDownloadManager {
         var speed = 0.0;
         var lastNotify = lastSample;
         await for (final chunk in response) {
-          sink!.addAll(chunk);
+          fileSink.add(chunk);
           received += chunk.length;
           sinceFlush += chunk.length;
           if (sinceFlush >= 2 * 1024 * 1024) {
-            await sink!.flush();
+            await fileSink.flush();
             sinceFlush = 0;
           }
           final now = DateTime.now();
@@ -249,8 +250,8 @@ class ModelDownloadManager {
             );
           }
         }
-        await sink!.flush();
-        await sink!.close();
+        await fileSink.flush();
+        await fileSink.close();
         sink = null;
 
         if (finalFile.existsSync()) await finalFile.delete();
@@ -267,7 +268,7 @@ class ModelDownloadManager {
     } catch (error) {
       if (sink != null) {
         try {
-          await sink!.close();
+          await sink.close();
         } catch (_) {
           // O arquivo parcial já existe; seguir com o estado final.
         }
