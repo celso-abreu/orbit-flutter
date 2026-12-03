@@ -81,8 +81,10 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  ModelDownloadManager manager() =>
-      ModelDownloadManager(modelsDirectory: () async => tempDir);
+  ModelDownloadManager manager() => ModelDownloadManager(
+        modelsDirectory: () async => tempDir,
+        downloadUrlFor: (_) => '$baseUrl/teste.gguf',
+      );
 
   test('baixa o arquivo completo e troca o .part pelo arquivo final',
       () async {

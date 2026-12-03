@@ -45,13 +45,19 @@ class ModelDownloadState {
 /// arquivo `.part` e retomam de onde pararam com o cabeçalho `Range` quando
 /// a conexão cai ou o usuário cancela.
 class ModelDownloadManager {
-  ModelDownloadManager({Future<Directory> Function()? modelsDirectory})
-      : _modelsDirectory = modelsDirectory;
+  ModelDownloadManager({
+    Future<Directory> Function()? modelsDirectory,
+    String Function(LlmModel)? downloadUrlFor,
+  })  : _modelsDirectory = modelsDirectory,
+        _downloadUrlFor = downloadUrlFor;
 
   /// Instância compartilhada pela interface.
   static final ModelDownloadManager instance = ModelDownloadManager();
 
   final Future<Directory> Function()? _modelsDirectory;
+
+  /// Injectable only for testing; in production, [LlmModel.downloadUrl] is used.
+  final String Function(LlmModel)? _downloadUrlFor;
   final _notifiers = <String, ValueNotifier<ModelDownloadState>>{};
   final _clients = <String, HttpClient>{};
   final _cancelRequested = <String>{};
@@ -178,7 +184,9 @@ class ModelDownloadManager {
     IOSink? sink;
     try {
       while (true) {
-        final request = await client.getUrl(Uri.parse(model.downloadUrl));
+        final request =
+            await client.getUrl(Uri.parse(_downloadUrlFor?.call(model) ??
+                model.downloadUrl));
         if (resumedBytes > 0) {
           request.headers.set(HttpHeaders.rangeHeader, 'bytes=$resumedBytes-');
         }
