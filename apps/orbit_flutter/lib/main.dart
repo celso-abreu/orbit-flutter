@@ -101,7 +101,7 @@ Future<void> loadOrbitIconFonts() async {
   ];
   for (final (family, asset) in families) {
     final data = await rootBundle.load(asset);
-    await FontLoader(family).addFont(Future.value(data)).load();
+    await (FontLoader(family)..addFont(Future.value(data))).load();
   }
 }
 
@@ -1472,9 +1472,15 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
           ),
         ),
         SizedBox(width: 10),
-        Semantics(
-          header: true,
-          child: Text('Orbit', style: OrbitAppleTokens.title),
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Orbit',
+              style: OrbitAppleTokens.title,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ],
     );
@@ -1529,8 +1535,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                   )
                 : Row(
                     children: [
-                      brand,
-                      const Spacer(),
+                      Expanded(child: brand),
                       actions,
                     ],
                   ),

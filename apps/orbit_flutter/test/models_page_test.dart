@@ -27,32 +27,38 @@ void main() {
     expect(find.text('Qwen3.5 0.8B'), findsOneWidget);
     expect(find.text('LFM2.5 1.2B Instruct'), findsOneWidget);
 
-    // Rola a lista até o texto ser construído. Os SelectableText dos cartões
-    // também criam Scrollables, então o arrasto é feito direto na ListView
-    // nomeada em vez de usar scrollUntilVisible.
-    Future<void> scrollToModel(String text) async {
-      for (var scroll = 0; scroll < 25; scroll++) {
-        if (find.text(text).evaluate().isNotEmpty) return;
-        await tester.drag(
-          find.byKey(const Key('models-list')),
-          const Offset(0, -320),
-        );
-        await tester.pumpAndSettle();
+    // A lista constrói os cartões sob demanda: rola até o fim coletando
+    // todos os textos esperados. Os SelectableText dos cartões também
+    // criam Scrollables, então o arrasto usa a ListView nomeada diretamente.
+    const alvos = [
+      'Llama 3.2 1B Instruct',
+      'Qwen3 1.7B',
+      'Equilibrados',
+      'Qwen2.5 3B Instruct',
+      'Llama 3.2 3B Instruct',
+      'Recomendado',
+      'SmolLM3 3B',
+      'Inteligentes',
+      'Qwen3.5 4B',
+      'Phi-4-mini Instruct',
+      'Gemma 3 4B',
+      'Gemma 4 E2B',
+    ];
+    final encontrados = <String>{};
+    for (var passo = 0; passo < 30; passo++) {
+      for (final alvo in alvos) {
+        if (find.text(alvo).evaluate().isNotEmpty) {
+          encontrados.add(alvo);
+        }
       }
-      fail('O modelo "$text" não apareceu na lista.');
+      if (encontrados.length == alvos.length) break;
+      await tester.drag(
+        find.byKey(const Key('models-list')),
+        const Offset(0, -260),
+      );
+      await tester.pumpAndSettle();
     }
-
-    await scrollToModel('Qwen3-1.7B');
-    expect(find.text('Equilibrados'), findsOneWidget);
-    expect(find.text('Llama 3.2 3B Instruct'), findsOneWidget);
-    expect(find.text('SmolLM3 3B'), findsOneWidget);
-
-    await scrollToModel('Gemma 4 E2B');
-    expect(find.text('Inteligentes'), findsOneWidget);
-    expect(find.text('Qwen3.5 4B'), findsOneWidget);
-    expect(find.text('Phi-4-mini Instruct'), findsOneWidget);
-    expect(find.text('Gemma 3 4B'), findsOneWidget);
-    expect(find.text('Gemma 4 E2B'), findsOneWidget);
+    expect(encontrados, containsAll(alvos));
 
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();

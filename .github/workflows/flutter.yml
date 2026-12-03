@@ -24,22 +24,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart format lib test
-      - name: Analyze (com diagnóstico)
-        run: |
-          set +e
-          dart analyze --format=machine > /tmp/analyze.txt 2>&1
-          ANALYZE_EXIT=$?
-          set -e
-          echo "analyze exit=$ANALYZE_EXIT"
-          grep -E "^  \|(ERROR|WARNING)" /tmp/analyze.txt | head -40 | while IFS='|' read -r _ code path line col msg rest; do
-            echo "::error title=analyzer::${code} ${path}:${line}:${col} ${msg}"
-          done
-          grep "exit=" /tmp/analyze.txt 2>/dev/null || true
-          echo "analyze exit=$ANALYZE_EXIT" | grep . > /dev/null
-          tail -1 /tmp/analyze.txt | cut -c1-450 | while IFS= read -r l; do
-            echo "::error title=analyze-tail::$l"
-          done
-          exit $ANALYZE_EXIT
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
   android:

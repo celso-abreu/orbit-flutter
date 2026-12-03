@@ -1,0 +1,61 @@
+# TEMPORÁRIO: publica analyze + testes como comentário no PR #15, pois os
+# logs do CI não são legíveis a partir do sandbox de edição. Remover quando
+# o CI estiver verde.
+name: analyze-diagnostics
+on:
+  push:
+    branches: ['arena/1fd1561b-orbit-flutter']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Coleta diagnósticos
+        run: |
+          flutter pub get > /tmp/pubget.txt 2>&1 || true
+          set +e
+          dart analyze --format=machine > /tmp/analyze.txt 2>&1
+          echo "analyze_exit=$?" >> /tmp/analyze.txt
+          flutter test --reporter expanded > /tmp/test.txt 2>&1
+          echo "test_exit=$?" >> /tmp/test.txt
+          set -e
+          {
+            echo "## Diagnóstico (push $(git rev-parse --short HEAD))"
+            echo ""
+            echo "### analyze — ERROR/WARNING"
+            echo '```'
+            grep -E "^(ERROR|WARNING)\|" /tmp/analyze.txt || echo "(nenhum ERROR/WARNING)"
+            grep "analyze_exit=" /tmp/analyze.txt
+            echo '```'
+            echo ""
+            echo "### testes — resumo e falhas"
+            echo '```'
+            tail -2 /tmp/test.txt
+            grep "test_exit=" /tmp/test.txt
+            grep -E "\[E\]$" /tmp/test.txt | sed 's|.*orbit-flutter/||' | sort -u
+            echo '```'
+            echo ""
+            echo "### exceções (blocos, primeiras linhas)"
+            echo '```'
+            grep -A14 "EXCEPTION CAUGHT" /tmp/test.txt | head -140
+            echo '```'
+            echo ""
+            echo "### fim do teste (últimas 15 linhas)"
+            echo '```'
+            tail -15 /tmp/test.txt
+            echo '```'
+          } > /tmp/diag.md
+          gh pr comment 15 --body-file /tmp/diag.md

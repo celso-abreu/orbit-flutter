@@ -57,7 +57,9 @@ const _icons = [
 void main() {
   // As famílias de ícones do pubspec só são registradas no ambiente de
   // produção; em testes widget o carregamento explícito evita .notdef e
-  // garante as métricas reais das fontes nos layouts.
+  // garante as métricas reais das fontes nos layouts. O binding precisa
+  // existir antes para o rootBundle do setUpAll funcionar.
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadOrbitIconFonts);
 
   testWidgets('registra e carrega as duas fontes TTF locais', (tester) async {
@@ -73,7 +75,7 @@ void main() {
       expect(fonts.single['asset'], entry.value);
       final data = await rootBundle.load(entry.value);
       expect(data.getUint32(0), 0x00010000, reason: entry.value);
-      expect(data.lengthInBytes, lessThan(512 * 1024));
+      expect(data.lengthInBytes, lessThan(64 * 1024));
       for (final icon in _icons.where((icon) => icon.fontFamily == entry.key)) {
         expect(
           _glyphIndex(data, icon.codePoint),
@@ -107,6 +109,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(Icon), findsNWidgets(_icons.length));
+    // O motor entrega a notificação de mudança de fontes de forma
+    // assíncrona; consome a notificação para não deixar um callback
+    // transitivo pendente quando a árvore for descartada.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
@@ -126,11 +134,13 @@ void main() {
     expect(find.byIcon(OrbitIcons.incognitoActive), findsOneWidget);
     expect(find.byTooltip('Desativar chat anônimo'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Adicionar conteúdo'));
+    // O snackbar do modo anônimo dura 2 s e cobre o composer; pumpAndSettle
+    // não espera timers, então avança o tempo para descartá-lo antes do
+    // próximo toque.
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
-    // Fecha o menu "Adicionar conteúdo" antes do próximo toque: o item
-    // "Modo anônimo ativado…" do snackbar anterior poderia cobri-lo.
-    await tester.tapAt(const Offset(8, 8));
+
+    await tester.tap(find.byTooltip('Adicionar conteúdo'));
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.camera), findsOneWidget);
     expect(find.byIcon(OrbitIcons.image), findsOneWidget);
@@ -171,9 +181,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SvgPicture), findsWidgets);
-    expect(find.byIcon(OrbitIcons.lock), findsOneWidget);
     expect(find.byTooltip('Voltar'), findsOneWidget);
     expect(find.byIcon(OrbitIcons.arrowBack), findsOneWidget);
+
+    // O aviso de privacidade fica no fim da lista e a ListView constrói os
+    // cartões sob demanda: rola até o ícone de cadeado ser construído.
+    for (var passo = 0;
+        passo < 12 && find.byIcon(OrbitIcons.lock).evaluate().isEmpty;
+        passo++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -450));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byIcon(OrbitIcons.lock), findsOneWidget);
+
+    // Volta ao topo para a busca ser reconstruída.
+    for (var passo = 0;
+        passo < 12 &&
+            find.byKey(const Key('connectors-search-field')).evaluate().isEmpty;
+        passo++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, 450));
+      await tester.pumpAndSettle();
+    }
 
     await tester.enterText(
       find.byKey(const Key('connectors-search-field')),
