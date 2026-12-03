@@ -1891,18 +1891,18 @@ class _WelcomePanel extends StatelessWidget {
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: const [
-                  ExcludeSemantics(
+                children: [
+                  const ExcludeSemantics(
                     child: Icon(
                       Icons.blur_circular,
                       size: 56,
                       color: OrbitAppleTokens.secondaryLabel,
                     ),
                   ),
-                  SizedBox(height: 24),
+                  const SizedBox(height: 24),
                   Semantics(
                     header: true,
-                    child: Text(
+                    child: const Text(
                       'O que.devos criar?',
                       textAlign: TextAlign.center,
                       style: OrbitAppleTokens.largeTitle,
