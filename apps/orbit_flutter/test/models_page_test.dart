@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_flutter/main.dart';
 import 'package:orbit_flutter/models/conversation.dart';
+import 'package:orbit_flutter/orbit_icons.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
 import 'package:orbit_flutter/services/model_settings_store.dart';
 
@@ -12,10 +13,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Modelo: Llama 3.2 3B Instruct'),
-      findsOneWidget,
-    );
+    expect(find.text('O que.devos criar?'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();
@@ -64,7 +62,7 @@ void main() {
     expect(find.text('O que devemos criar?'), findsOneWidget);
   });
 
-  testWidgets('selecionar um modelo salva a escolha e atualiza a tela inicial', (tester) async {
+  testWidgets('selecionar um modelo salva a escolha', (tester) async {
     final settingsStore = _MemoryModelSettingsStore();
     await tester.pumpWidget(
       OrbitApp(store: _MemoryConversationStore(), modelStore: settingsStore),
@@ -84,35 +82,47 @@ void main() {
 
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Modelo: Qwen3.5 0.8B'), findsOneWidget);
+    expect(find.text('O que.devos criar?'), findsOneWidget);
   });
 
-  testWidgets('restaura o modelo salvo na tela inicial', (tester) async {
+  testWidgets('restaura o modelo salvo como selecionado', (tester) async {
     final settingsStore = _MemoryModelSettingsStore(savedModelId: 'gemma-4-e2b');
     await tester.pumpWidget(
       OrbitApp(store: _MemoryConversationStore(), modelStore: settingsStore),
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Modelo: Gemma 4 E2B'), findsOneWidget);
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modelos'));
+    await tester.pumpAndSettle();
+
+    // O card do modelo salvo volta com a marca de seleção; a lista constrói
+    // os cartões sob demanda, então rola até ele aparecer.
+    final card = find.byKey(const Key('model-card-gemma-4-e2b'));
+    for (var passo = 0; passo < 30 && card.evaluate().isEmpty; passo++) {
+      await tester.drag(
+        find.byKey(const Key('models-list')),
+        const Offset(0, -260),
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(card, findsOneWidget);
     expect(
-      find.text('Baixe um modelo de IA para conversar offline.'),
+      find.descendant(of: card, matching: find.byIcon(OrbitIcons.checkCircle)),
       findsOneWidget,
     );
   });
 
-  testWidgets('tela inicial conduz ao download do modelo', (tester) async {
+  testWidgets('navegação leva ao download do modelo', (tester) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
-    // Sem demo: o chip da tela inicial mostra o modelo pendente de download
-    // e o toque leva direto à tela Modelos.
-    expect(
-      find.textContaining('Modelo: Llama 3.2 3B Instruct · baixar'),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byKey(const Key('welcome-model-chip')));
+    // Sem demo e sem chip na tela inicial: a navegação leva à tela Modelos,
+    // onde o modelo pendente aparece com o botão de download.
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modelos'));
     await tester.pumpAndSettle();
 
     expect(find.text('Rápidos'), findsOneWidget);

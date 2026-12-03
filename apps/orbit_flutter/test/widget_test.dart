@@ -41,8 +41,8 @@ void main() {
     );
     expect(store.conversations, isEmpty);
 
-    // O chip da tela inicial continua conduzindo ao download.
-    await tester.tap(find.byKey(const Key('welcome-model-chip')));
+    // A ação do aviso leva direto à tela Modelos para baixar.
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Modelos'));
     await tester.pumpAndSettle();
     expect(find.text('Rápidos'), findsOneWidget);
     expect(find.textContaining('Nenhum modelo baixado'), findsOneWidget);

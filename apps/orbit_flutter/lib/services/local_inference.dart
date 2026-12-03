@@ -26,9 +26,13 @@ const kInferenceHistoryTurns = 8;
 
 /// Erro de carregamento ou geração do motor local, com mensagem amigável.
 class InferenceException implements Exception {
-  const InferenceException(this.message);
+  const InferenceException(this.message, {this.corruptFile = false});
 
   final String message;
+
+  /// `true` quando o GGUF no aparelho está corrompido: a UI apaga o arquivo
+  /// e oferece um novo download, sem ação manual.
+  final bool corruptFile;
 
   @override
   String toString() => message;
@@ -165,7 +169,8 @@ class LlamaCppEngine implements LocalInferenceEngine {
       _modelPath = loaded.path;
     } catch (error) {
       await _disposeQuietly();
-      throw InferenceException(_describeLoadError(error));
+      final (message, corruptFile) = _describeLoadError(error);
+      throw InferenceException(message, corruptFile: corruptFile);
     }
   }
 
@@ -212,20 +217,41 @@ class LlamaCppEngine implements LocalInferenceEngine {
   }
 }
 
-String _describeLoadError(Object error) {
+/// Classifica o erro de carregamento em mensagem amigável e informa se o
+/// arquivo GGUF local está corrompido (caso a UI o apague para novo download).
+///
+/// Retorna `(mensagem, arquivoCorrompido)`.
+(String, bool) _describeLoadError(Object error) {
   final text = '$error'.toLowerCase();
-  if (text.contains('architecture') ||
-      text.contains('tensor') ||
+  if (text.contains('architecture')) {
+    return (
+      'a versão do app ainda não suporta a arquitetura deste modelo. '
+      'Escolha outro modelo na tela Modelos.',
+      false,
+    );
+  }
+  if (text.contains('tensor') ||
       text.contains('gguf') ||
       text.contains('magic') ||
       text.contains('corrupt')) {
-    return 'o arquivo do modelo parece corrompido ou incompatível. '
-        'Remova o download na tela Modelos e baixe de novo.';
+    return (
+      'o arquivo do modelo veio corrompido e foi removido. '
+      'Baixe de novo na tela Modelos.',
+      true,
+    );
   }
-  if (text.contains('memory') || text.contains('alloc') || text.contains('ram')) {
-    return 'o aparelho ficou sem memória para carregar este modelo. '
-        'Feche outros apps ou escolha um modelo menor.';
+  if (text.contains('memory') ||
+      text.contains('alloc') ||
+      text.contains('ram')) {
+    return (
+      'o aparelho ficou sem memória para carregar este modelo. '
+      'Feche outros apps ou escolha um modelo menor.',
+      false,
+    );
   }
-  return 'não foi possível carregar o modelo no aparelho. '
-      'Tente novamente em instantes.';
+  return (
+    'não foi possível carregar o modelo no aparelho. '
+    'Tente novamente em instantes.',
+    false,
+  );
 }

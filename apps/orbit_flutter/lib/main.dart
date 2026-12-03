@@ -662,6 +662,12 @@ class _OrbitShellState extends State<OrbitShell> {
       await LocalInferenceService.instance.ensureLoaded(model, modelPath);
     } on InferenceException catch (error) {
       if (!mounted || token != _generationToken) return;
+      if (error.corruptFile) {
+        // Arquivo inválido: apaga para que o próximo toque em Baixar na
+        // tela Modelos comece do zero, sem ação manual.
+        await ModelDownloadManager.instance.remove(model);
+        if (!mounted || token != _generationToken) return;
+      }
       _replaceTurnResponse(
         conversation.id,
         turn.id,
@@ -1081,13 +1087,6 @@ class _OrbitShellState extends State<OrbitShell> {
                     child: Container(
                       height: OrbitAppleTokens.usesLargeText(context) ? 72 : 60,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: OrbitAppleTokens.separatorFor(context),
-                          ),
-                        ),
-                      ),
                       child: Row(
                         children: [
                           _buildTopBarButton(
@@ -1277,17 +1276,7 @@ class _OrbitShellState extends State<OrbitShell> {
             onCopyResponse: _copyResponse,
           );
         }
-        final recent = _conversations
-            .where((item) => !item.isArchived && !item.id.startsWith('anon-'))
-            .toList()
-          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-        return _WelcomePanel(
-          model: _selectedModel,
-          modelDownloaded: _selectedModelDownloaded,
-          recentConversations: recent.take(3).toList(),
-          onOpenModels: () => _selectPage(_Page.models),
-          onOpenConversation: _selectConversation,
-        );
+        return _WelcomePanel();
     }
   }
 
@@ -1819,11 +1808,6 @@ class _WorkspaceHeader extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         constraints: const BoxConstraints(minHeight: 64),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: OrbitAppleTokens.separatorFor(context)),
-          ),
-        ),
         child: Row(
           children: [
             _buildTopBarButton(
@@ -1891,125 +1875,45 @@ class _WorkspaceHeader extends StatelessWidget {
 }
 
 class _WelcomePanel extends StatelessWidget {
-  const _WelcomePanel({
-    required this.model,
-    required this.modelDownloaded,
-    required this.recentConversations,
-    required this.onOpenModels,
-    required this.onOpenConversation,
-  });
-
-  final LlmModel? model;
-  final bool modelDownloaded;
-  final List<Conversation> recentConversations;
-  final VoidCallback onOpenModels;
-  final void Function(Conversation) onOpenConversation;
+  const _WelcomePanel();
 
   @override
-  Widget build(BuildContext context) {
-    final modelName = model?.name;
-    return LayoutBuilder(
-        builder: (context, constraints) {
-          final isCompact = constraints.maxWidth < 720;
-          final contentWidth = isCompact ? constraints.maxWidth : 720.0;
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              OrbitAppleTokens.screenMargin,
-              40,
-              OrbitAppleTokens.screenMargin,
-              28,
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - 68),
-              child: Center(
-                child: SizedBox(
-                  width: contentWidth,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const ExcludeSemantics(
-                        child: Icon(
-                          Icons.blur_circular,
-                          size: 56,
-                          color: OrbitAppleTokens.secondaryLabel,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Semantics(
-                        header: true,
-                        child: const Text(
-                          'O que devemos criar?',
-                          textAlign: TextAlign.center,
-                          style: OrbitAppleTokens.largeTitle,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        modelDownloaded
-                            ? 'Escreva sua mensagem abaixo para começar.'
-                            : 'Baixe um modelo de IA para conversar offline.',
-                        textAlign: TextAlign.center,
-                        style: OrbitAppleTokens.secondaryBody,
-                      ),
-                      const SizedBox(height: 22),
-                      Semantics(
-                        button: true,
-                        label: modelName == null
-                            ? 'Escolher modelo de IA'
-                            : 'Modelo atual: $modelName. Abrir seleção de modelos',
-                        child: ActionChip(
-                          key: const Key('welcome-model-chip'),
-                          onPressed: onOpenModels,
-                          avatar: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: modelDownloaded
-                                  ? OrbitAppleTokens.primaryLabel
-                                  : OrbitAppleTokens.warning,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          label: Text(
-                            modelName == null
-                                ? 'Escolher modelo de IA'
-                                : modelDownloaded
-                                    ? 'Modelo: $modelName · pronto offline'
-                                    : 'Modelo: $modelName · baixar ${model!.sizeLabel}',
-                          ),
-                          backgroundColor: OrbitAppleTokens.groupedSurface,
-                          side: const BorderSide(
-                            color: OrbitAppleTokens.homeOutline,
-                          ),
-                          labelStyle: OrbitAppleTokens.callout,
-                        ),
-                      ),
-                      const SizedBox(height: 26),
-                      if (recentConversations.isNotEmpty) ...[
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            'Recentes',
-                            style: OrbitAppleTokens.sectionHeader,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        for (final recent in recentConversations)
-                          _RecentConversationRow(
-                            conversation: recent,
-                            onTap: () => onOpenConversation(recent),
-                          ),
-                      ],
-                    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            OrbitAppleTokens.screenMargin,
+            40,
+            OrbitAppleTokens.screenMargin,
+            28,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight - 68),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.blur_circular,
+                      size: 56,
+                      color: OrbitAppleTokens.secondaryLabel,
+                    ),
                   ),
-                ),
+                  SizedBox(height: 24),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'O que.devos criar?',
+                      textAlign: TextAlign.center,
+                      style: OrbitAppleTokens.largeTitle,
+                    ),
+                  ),
+                ],
               ),
             ),
-          );
-        },
+          ),
+        ),
       );
-  }
 }
 
 class _ConversationView extends StatefulWidget {
@@ -3945,57 +3849,6 @@ Widget _buildTopBarButton({
       icon: icon,
     );
 
-/// Pílula que lembra que o chat atual não será salvo.
-/// Linha de conversa recente na tela inicial.
-class _RecentConversationRow extends StatelessWidget {
-  const _RecentConversationRow({
-    required this.conversation,
-    required this.onTap,
-  });
-
-  final Conversation conversation;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final date = conversation.updatedAt;
-    final stamp = '${date.day.toString().padLeft(2, '0')}/'
-        '${date.month.toString().padLeft(2, '0')} '
-        '${date.hour.toString().padLeft(2, '0')}:'
-        '${date.minute.toString().padLeft(2, '0')}';
-    return Semantics(
-      button: true,
-      label: 'Abrir conversa ${conversation.title}',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-          child: Row(
-            children: [
-              const Icon(
-                OrbitIcons.chat,
-                size: 16,
-                color: OrbitAppleTokens.secondaryLabel,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  conversation.title,
-                  style: OrbitAppleTokens.sidebarConversation,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(stamp, style: OrbitAppleTokens.caption),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Interpreta o [LlmModel.sizeLabel] ('533 MB', '1,9 GB') em bytes.
 int _modelSizeBytes(LlmModel model) {

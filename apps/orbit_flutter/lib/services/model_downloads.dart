@@ -342,6 +342,20 @@ class ModelDownloadManager {
         await fileSink.close();
         sink = null;
 
+        // Todo GGUF começa com os bytes mágicos 'GGUF'; qualquer outra
+        // coisa (página de erro, transferência cortada) vira estado de erro
+        // com o arquivo descartado, em vez de um 'concluído' falso.
+        if (!await _hasGgufMagic(partialFile)) {
+          await partialFile.delete();
+          return _setState(
+            modelId,
+            const ModelDownloadState(
+              status: ModelDownloadStatus.error,
+              errorMessage: 'O download terminou corrompido: o arquivo não '
+                  'é um GGUF válido. Toque em Baixar para tentar de novo.',
+            ),
+          );
+        }
         if (finalFile.existsSync()) await finalFile.delete();
         await partialFile.rename(finalFile.path);
         return _setState(
@@ -387,6 +401,20 @@ class ModelDownloadManager {
     }
   }
 
+  Future<bool> _hasGgufMagic(File file) async {
+    final raf = await file.open();
+    try {
+      final header = await raf.read(4);
+      return header.length == 4 &&
+          header[0] == _ggufMagicBytes[0] &&
+          header[1] == _ggufMagicBytes[1] &&
+          header[2] == _ggufMagicBytes[2] &&
+          header[3] == _ggufMagicBytes[3];
+    } finally {
+      await raf.close();
+    }
+  }
+
   ModelDownloadState _setState(String modelId, ModelDownloadState state) {
     listenable(modelId).value = state;
     var count = 0;
@@ -404,7 +432,10 @@ class ModelDownloadManager {
             : current.receivedBytes;
       } else if (current?.status == ModelDownloadStatus.downloading) {
         activeModelId = model.id;
-        activeReceived = current!.receivedBytes;
+        activeReceived = current!.received/// Os quatro bytes iniciais de todo arquivo GGUF ('GGUF' = 0x46554747).
+const List<int> _ggufMagicBytes = <int>[0x47, 0x47, 0x55, 0x46];
+
+Bytes;
         activeTotal = current.totalBytes;
         activeSpeed = current.bytesPerSecond;
       }

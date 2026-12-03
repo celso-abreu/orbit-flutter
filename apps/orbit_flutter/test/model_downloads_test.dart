@@ -16,8 +16,13 @@ const _model = LlmModel(
   file: 'teste.gguf',
 );
 
-List<int> _expectedBody() =>
-    List<int>.generate(64 * 1024, (index) => index % 251);
+List<int> _expectedBody() => <int>[
+      0x47,
+      0x47,
+      0x55,
+      0x46, // mágia 'GGUF' que todo arquivo real começa
+      ...List<int>.generate(64 * 1024 - 4, (index) => index % 251),
+    ];
 
 void main() {
   late Directory tempDir;
@@ -26,12 +31,14 @@ void main() {
   late List<String> rangeHeaders;
   late int statusCode;
   late bool slowChunks;
+  late bool serveInvalidGguf;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('model_downloads');
     rangeHeaders = <String>[];
     statusCode = HttpStatus.ok;
     slowChunks = false;
+    serveInvalidGguf = false;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     baseUrl = 'http://127.0.0.1:${server.port}';
     server.listen((request) async {
@@ -41,7 +48,8 @@ void main() {
         await request.response.close();
         return;
       }
-      final body = _expectedBody();
+      final body =
+          serveInvalidGguf ? List<int>.filled(64 * 1024, 7) : _expectedBody();
       final range = request.headers.value(HttpHeaders.rangeHeader);
       if (range != null && range.startsWith('bytes=')) {
         final start =
@@ -97,6 +105,17 @@ void main() {
     expect(file.existsSync(), isTrue);
     expect(file.readAsBytesSync(), _expectedBody());
     expect(File('${file.path}.part').existsSync(), isFalse);
+  });
+
+  test('download sem mágia GGUF vira erro e descarta o arquivo', () async {
+    serveInvalidGguf = true;
+
+    final state = await manager().start(_model);
+
+    expect(state.status, ModelDownloadStatus.error);
+    expect(state.errorMessage, contains('GGUF'));
+    expect(File('${tempDir.path}/teste.gguf').existsSync(), isFalse);
+    expect(File('${tempDir.path}/teste.gguf.part').existsSync(), isFalse);
   });
 
   test('retoma um download parcial usando o cabeçalho Range', () async {
