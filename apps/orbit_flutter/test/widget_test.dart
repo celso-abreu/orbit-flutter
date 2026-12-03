@@ -266,7 +266,7 @@ void main() {
     await tester.tap(find.text('Todos'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Dados da conta e canais (somente leitura)'),
+      find.text('Dados da conta e canais'),
       findsOneWidget,
     );
     expect(find.text('Gmail'), findsNothing);
