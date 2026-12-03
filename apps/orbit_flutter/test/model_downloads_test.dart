@@ -22,6 +22,7 @@ List<int> _expectedBody() =>
 void main() {
   late Directory tempDir;
   late HttpServer server;
+  late String baseUrl;
   late List<String> rangeHeaders;
   late int statusCode;
   late bool slowChunks;
@@ -32,6 +33,7 @@ void main() {
     statusCode = HttpStatus.ok;
     slowChunks = false;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    baseUrl = 'http://127.0.0.1:${server.port}';
     server.listen((request) async {
       rangeHeaders.add(request.headers.value(HttpHeaders.rangeHeader) ?? '');
       if (statusCode != HttpStatus.ok) {
