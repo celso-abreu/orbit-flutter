@@ -271,6 +271,67 @@ void main() {
     );
     expect(find.text('Gmail'), findsNothing);
   });
+
+  testWidgets('favoritar conversa fixa um atalho na tela Favoritos',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final date = DateTime.utc(2026, 12, 1);
+    final store = _MemoryConversationStore()
+      ..conversations = [
+        Conversation(
+          id: 'fav-1',
+          title: 'Ideias de produto',
+          createdAt: date,
+          updatedAt: date,
+          turns: const [],
+        ),
+      ];
+    await tester.pumpWidget(OrbitApp(store: store));
+    await tester.pumpAndSettle();
+
+    // A estrela no menu da conversa marca a favorita.
+    await tester.tap(find.byTooltip('Ações da conversa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Favoritar'));
+    await tester.pumpAndSettle();
+    expect(store.conversations.single.isFavorite, isTrue);
+
+    await tester.tap(find.byTooltip('Favoritos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Conversas com estrela, sempre à mão.'), findsOneWidget);
+    expect(find.text('Conversas favoritas'), findsOneWidget);
+    expect(find.byTooltip('Remover favorito'), findsOneWidget);
+
+    // Remover a estrela esvazia a tela.
+    await tester.tap(find.byTooltip('Remover favorito'));
+    await tester.pumpAndSettle();
+    expect(store.conversations.single.isFavorite, isFalse);
+    expect(find.text('Nenhum favorito ainda.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('automações abre a tela em breve', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Automações'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Automações em breve'), findsOneWidget);
+    expect(
+      find.text(
+        'Esta tela vai receber fluxos automáticos em uma próxima versão.',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 /// Sobe o app com o modelo padrão já "no aparelho" (estados de teste do

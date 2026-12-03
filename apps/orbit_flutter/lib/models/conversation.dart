@@ -61,6 +61,7 @@ class Conversation {
     required this.updatedAt,
     required this.turns,
     this.isArchived = false,
+    this.isFavorite = false,
   });
 
   final String id;
@@ -70,11 +71,15 @@ class Conversation {
   final List<ChatTurn> turns;
   final bool isArchived;
 
+  /// A conversa foi marcada com estrela e aparece na tela Favoritos.
+  final bool isFavorite;
+
   Conversation copyWith({
     String? title,
     DateTime? updatedAt,
     List<ChatTurn>? turns,
     bool? isArchived,
+    bool? isFavorite,
   }) =>
       Conversation(
         id: id,
@@ -83,6 +88,7 @@ class Conversation {
         updatedAt: updatedAt ?? this.updatedAt,
         turns: turns ?? this.turns,
         isArchived: isArchived ?? this.isArchived,
+        isFavorite: isFavorite ?? this.isFavorite,
       );
 
   Map<String, Object?> toJson() => {
@@ -92,6 +98,7 @@ class Conversation {
         'updatedAt': updatedAt.toIso8601String(),
         'turns': turns.map((turn) => turn.toJson()).toList(),
         'isArchived': isArchived,
+        'isFavorite': isFavorite,
       };
 
   factory Conversation.fromJson(Object? json) {
@@ -106,6 +113,7 @@ class Conversation {
       updatedAt: DateTime.parse(_requiredString(data, 'updatedAt')),
       turns: turns.map(ChatTurn.fromJson).toList(),
       isArchived: data['isArchived'] == true,
+      isFavorite: data['isFavorite'] == true,
     );
   }
 

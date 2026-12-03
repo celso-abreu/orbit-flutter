@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'models/conversation.dart';
 import 'models/llm_model.dart';
@@ -80,6 +81,9 @@ const _googleServices = [
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Mantém apenas as famílias Lucide realmente desenhadas no APK (no-op em
+  // runtime; vale para builds release e web).
+  LucideIcons.forceCompileTimeTreeShaking();
   final authService = await createOrbitAuthService();
   await loadOrbitIconFonts();
   runApp(
@@ -223,7 +227,7 @@ class OrbitApp extends StatelessWidget {
   }
 }
 
-enum _Page { home, models, connectors, archives }
+enum _Page { home, models, connectors, archives, favorites, automations }
 
 class _NavigationSnapshot {
   const _NavigationSnapshot({
@@ -899,6 +903,16 @@ class _OrbitShellState extends State<OrbitShell> {
     await _saveHistory();
   }
 
+  /// Liga/desliga a estrela da conversa; a marcação persiste no histórico.
+  Future<void> _toggleFavoriteConversation(Conversation conversation) async {
+    setState(() {
+      _upsertConversation(
+        conversation.copyWith(isFavorite: !conversation.isFavorite),
+      );
+    });
+    await _saveHistory();
+  }
+
   Future<void> _deleteConversation(Conversation conversation) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -948,6 +962,10 @@ class _OrbitShellState extends State<OrbitShell> {
         return;
       case 'restore':
         unawaited(_restoreConversation(conversation));
+        return;
+      case 'favorite':
+      case 'unfavorite':
+        unawaited(_toggleFavoriteConversation(conversation));
         return;
       case 'delete':
         unawaited(_deleteConversation(conversation));
@@ -1026,6 +1044,13 @@ class _OrbitShellState extends State<OrbitShell> {
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     final archivedConversations = _conversations
         .where((item) => item.isArchived && !item.id.startsWith('anon-'))
+        .toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final favoriteConversations = _conversations
+        .where((item) =>
+            item.isFavorite &&
+            !item.isArchived &&
+            !item.id.startsWith('anon-'))
         .toList()
       ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
@@ -1113,7 +1138,12 @@ class _OrbitShellState extends State<OrbitShell> {
                                         ? 'Conectores'
                                         : _page == _Page.archives
                                             ? 'Arquivadas'
-                                            : selected?.title ?? 'Orbit',
+                                            : _page == _Page.favorites
+                                                ? 'Favoritos'
+                                                : _page == _Page.automations
+                                                    ? 'Automações'
+                                                    : selected?.title ??
+                                                        'Orbit',
                                 maxLines: OrbitAppleTokens.usesLargeText(context)
                                     ? 2
                                     : 1,
@@ -1178,7 +1208,11 @@ class _OrbitShellState extends State<OrbitShell> {
                                     ? 'Conectores'
                                     : _page == _Page.archives
                                         ? 'Conversas arquivadas'
-                                        : selected?.title ?? 'Orbit',
+                                        : _page == _Page.favorites
+                                            ? 'Conversas favoritas'
+                                            : _page == _Page.automations
+                                                ? 'Automações'
+                                                : selected?.title ?? 'Orbit',
                             conversation: selected,
                             isWorkspaceScreen: isWorkspaceScreen,
                             sidebarVisible: _sidebarVisible,
@@ -1197,6 +1231,7 @@ class _OrbitShellState extends State<OrbitShell> {
                             child: _buildContent(
                               selected,
                               archivedConversations,
+                              favoriteConversations,
                             ),
                           ),
                         ),
@@ -1245,7 +1280,11 @@ class _OrbitShellState extends State<OrbitShell> {
     );
   }
 
-  Widget _buildContent(Conversation? selected, List<Conversation> archived) {
+  Widget _buildContent(
+    Conversation? selected,
+    List<Conversation> archived,
+    List<Conversation> favorites,
+  ) {
     switch (_page) {
       case _Page.models:
         return _ModelsPage(
@@ -1267,6 +1306,14 @@ class _OrbitShellState extends State<OrbitShell> {
           onRestore: _restoreConversation,
           onDelete: _deleteConversation,
         );
+      case _Page.favorites:
+        return _FavoritesPage(
+          conversations: favorites,
+          onSelect: _selectConversation,
+          onToggleFavorite: _toggleFavoriteConversation,
+        );
+      case _Page.automations:
+        return const _AutomationsPage();
       case _Page.home:
         if (selected != null) {
           return _ConversationView(
@@ -1403,24 +1450,6 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: _searchVisible ? 'Fechar busca' : 'Buscar conversas',
-          color: OrbitAppleTokens.secondaryLabel,
-          onPressed: () => setState(() {
-            _searchVisible = !_searchVisible;
-            if (!_searchVisible) _searchController.clear();
-          }),
-          icon: const Icon(OrbitIcons.search, size: 22),
-        ),
-        IconButton(
-          tooltip: 'Abrir conectores',
-          color: OrbitAppleTokens.secondaryLabel,
-          onPressed: () {
-            widget.onSelectPage(_Page.connectors);
-            _closeDrawer();
-          },
-          icon: const Icon(OrbitIcons.connectors, size: 22),
-        ),
-        IconButton(
           tooltip: 'Iniciar novo chat',
           color: OrbitAppleTokens.primaryLabel,
           onPressed: () {
@@ -1455,6 +1484,42 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                     ],
                   ),
           ),
+          // Linha horizontal de atalhos: Pesquisa, Arquivados e Favoritos.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: Row(
+              children: [
+                _SidebarQuickAction(
+                  tooltip: _searchVisible ? 'Fechar busca' : 'Buscar conversas',
+                  icon: LucideIcons.search,
+                  selected: _searchVisible,
+                  onTap: () => setState(() {
+                    _searchVisible = !_searchVisible;
+                    if (!_searchVisible) _searchController.clear();
+                  }),
+                ),
+                _SidebarQuickAction(
+                  tooltip: 'Arquivados',
+                  icon: LucideIcons.archive,
+                  selected: widget.page == _Page.archives,
+                  onTap: () {
+                    widget.onSelectPage(_Page.archives);
+                    _closeDrawer();
+                  },
+                ),
+                _SidebarQuickAction(
+                  tooltip: 'Favoritos',
+                  icon: LucideIcons.star,
+                  selected: widget.page == _Page.favorites,
+                  onTap: () {
+                    widget.onSelectPage(_Page.favorites);
+                    _closeDrawer();
+                  },
+                ),
+                const Spacer(),
+              ],
+            ),
+          ),
           if (_searchVisible)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -1471,7 +1536,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                     hintStyle: OrbitAppleTokens.secondaryBody,
                     prefixIcon: const ExcludeSemantics(
                       child: Icon(
-                        OrbitIcons.search,
+                        LucideIcons.search,
                         size: 20,
                         color: OrbitAppleTokens.secondaryLabel,
                       ),
@@ -1506,7 +1571,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
               ),
             ),
           _SidebarNavButton(
-            icon: OrbitIcons.chat,
+            icon: LucideIcons.messageSquare,
             label: 'Início',
             selected:
                 widget.page == _Page.home && widget.selectedConversationId == null,
@@ -1516,7 +1581,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             },
           ),
           _SidebarNavButton(
-            icon: Icons.memory,
+            icon: LucideIcons.cpu,
             label: 'Modelos',
             selected: widget.page == _Page.models,
             onTap: () {
@@ -1525,7 +1590,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             },
           ),
           _SidebarNavButton(
-            icon: OrbitIcons.connectors,
+            icon: LucideIcons.workflow,
             label: 'Conectores',
             selected: widget.page == _Page.connectors,
             onTap: () {
@@ -1534,16 +1599,16 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             },
           ),
           _SidebarNavButton(
-            icon: OrbitIcons.archive,
-            label: 'Arquivados',
-            selected: widget.page == _Page.archives,
+            icon: LucideIcons.zap,
+            label: 'Automações',
+            selected: widget.page == _Page.automations,
             onTap: () {
-              widget.onSelectPage(_Page.archives);
+              widget.onSelectPage(_Page.automations);
               _closeDrawer();
             },
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: Semantics(
               header: true,
               child: Text('Recentes', style: OrbitAppleTokens.sectionHeader),
@@ -1674,6 +1739,62 @@ class _SidebarNavButton extends StatelessWidget {
   }
 }
 
+/// Botão de ícone da linha horizontal de atalhos da sidebar
+/// (Pesquisa, Arquivados, Favoritos), com estado selecionado.
+class _SidebarQuickAction extends StatelessWidget {
+  const _SidebarQuickAction({
+    required this.tooltip,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground =
+        selected ? OrbitAppleTokens.accent : OrbitAppleTokens.secondaryLabel;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: tooltip,
+        child: Material(
+          color: selected
+              ? OrbitAppleTokens.sidebarSelected
+              : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              OrbitAppleTokens.controlRadius,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            splashFactory: NoSplash.splashFactory,
+            highlightColor: OrbitAppleTokens.sidebarSurfacePressed,
+            hoverColor: OrbitAppleTokens.sidebarSurface,
+            focusColor: OrbitAppleTokens.sidebarSurfacePressed,
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: OrbitAppleTokens.controlMinSize,
+              child: Center(
+                child: ExcludeSemantics(
+                  child: Icon(icon, size: 21, color: foreground),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ConversationSidebarRow extends StatelessWidget {
   const _ConversationSidebarRow({
     required this.conversation,
@@ -1695,7 +1816,8 @@ class _ConversationSidebarRow extends StatelessWidget {
 
     return Semantics(
       selected: selected,
-      label: 'Conversa: ${conversation.title}',
+      label: 'Conversa: ${conversation.title}'
+          '${conversation.isFavorite ? ', favoritada' : ''}',
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           minHeight: OrbitAppleTokens.sidebarRowMinHeight,
@@ -1739,6 +1861,17 @@ class _ConversationSidebarRow extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (conversation.isFavorite)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 2),
+                      child: ExcludeSemantics(
+                        child: Icon(
+                          LucideIcons.star,
+                          size: 14,
+                          color: OrbitAppleTokens.accent,
+                        ),
+                      ),
+                    ),
                   Semantics(
                     button: true,
                     label: 'Ações da conversa ${conversation.title}',
@@ -1749,10 +1882,20 @@ class _ConversationSidebarRow extends StatelessWidget {
                         tooltip: 'Ações da conversa',
                         padding: EdgeInsets.zero,
                         onSelected: onAction,
-                        itemBuilder: (context) => const [
+                        itemBuilder: (context) => [
                           PopupMenuItem(
                             value: 'rename',
                             child: Text('Renomear'),
+                          ),
+                          PopupMenuItem(
+                            value: conversation.isFavorite
+                                ? 'unfavorite'
+                                : 'favorite',
+                            child: Text(
+                              conversation.isFavorite
+                                  ? 'Remover favorito'
+                                  : 'Favoritar',
+                            ),
                           ),
                           PopupMenuItem(
                             value: 'archive',
@@ -1860,8 +2003,18 @@ class _WorkspaceHeader extends StatelessWidget {
                   tooltip: 'Ações da conversa',
                   padding: EdgeInsets.zero,
                   onSelected: (action) => onConversationAction(conversation!, action),
-                  itemBuilder: (context) => const [
+                  itemBuilder: (context) => [
                     PopupMenuItem(value: 'rename', child: Text('Renomear')),
+                    PopupMenuItem(
+                      value: conversation!.isFavorite
+                          ? 'unfavorite'
+                          : 'favorite',
+                      child: Text(
+                        conversation!.isFavorite
+                            ? 'Remover favorito'
+                            : 'Favoritar',
+                      ),
+                    ),
                     PopupMenuItem(value: 'archive', child: Text('Arquivar')),
                     PopupMenuItem(value: 'delete', child: Text('Excluir')),
                   ],
@@ -4059,5 +4212,193 @@ class _ArchiveConversationDetails extends StatelessWidget {
             ),
           ),
         ],
+      );
+}
+
+class _FavoritesPage extends StatelessWidget {
+  const _FavoritesPage({
+    required this.conversations,
+    required this.onSelect,
+    required this.onToggleFavorite,
+  });
+
+  final List<Conversation> conversations;
+  final ValueChanged<Conversation> onSelect;
+  final ValueChanged<Conversation> onToggleFavorite;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 780),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
+            children: [
+              const _PageIntro(
+                description: 'Conversas com estrela, sempre à mão.',
+              ),
+              if (conversations.isEmpty)
+                const _FavoritesEmptyState()
+              else
+                for (final conversation in conversations) ...[
+                  _FavoriteConversationRow(
+                    conversation: conversation,
+                    onSelect: () => onSelect(conversation),
+                    onToggleFavorite: () => onToggleFavorite(conversation),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+            ],
+          ),
+        ),
+      );
+}
+
+class _FavoritesEmptyState extends StatelessWidget {
+  const _FavoritesEmptyState();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: OrbitAppleTokens.groupedSurface,
+          borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+          border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+        ),
+        child: const Column(
+          children: [
+            ExcludeSemantics(
+              child: Icon(
+                LucideIcons.star,
+                size: 36,
+                color: OrbitAppleTokens.secondaryLabel,
+              ),
+            ),
+            SizedBox(height: 12),
+            Text('Nenhum favorito ainda.', style: OrbitAppleTokens.title3),
+            SizedBox(height: 6),
+            Text(
+              'Use Favoritar no menu da conversa para fixá-la aqui.',
+              style: OrbitAppleTokens.subhead,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+}
+
+class _FavoriteConversationRow extends StatelessWidget {
+  const _FavoriteConversationRow({
+    required this.conversation,
+    required this.onSelect,
+    required this.onToggleFavorite,
+  });
+
+  final Conversation conversation;
+  final VoidCallback onSelect;
+  final VoidCallback onToggleFavorite;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'Abrir conversa ${conversation.title}',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onSelect,
+            borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+            child: Container(
+              constraints: const BoxConstraints(
+                minHeight: OrbitAppleTokens.listRowMinHeight,
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              decoration: BoxDecoration(
+                color: OrbitAppleTokens.groupedSurface,
+                borderRadius:
+                    BorderRadius.circular(OrbitAppleTokens.cardRadius),
+                border: Border.all(
+                  color: OrbitAppleTokens.separatorFor(context),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _ServiceIcon(icon: LucideIcons.star),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                conversation.title,
+                                style: OrbitAppleTokens.headline,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                '${conversation.turns.length} mensagens',
+                                style: OrbitAppleTokens.subhead,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Semantics(
+                    button: true,
+                    label: 'Remover favorito ${conversation.title}',
+                    child: IconButton(
+                      tooltip: 'Remover favorito',
+                      color: OrbitAppleTokens.accent,
+                      onPressed: onToggleFavorite,
+                      icon: const Icon(LucideIcons.star),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _AutomationsPage extends StatelessWidget {
+  const _AutomationsPage();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 440),
+          margin: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: OrbitAppleTokens.groupedSurface,
+            borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+            border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+          ),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  LucideIcons.zap,
+                  size: 36,
+                  color: OrbitAppleTokens.secondaryLabel,
+                ),
+              ),
+              SizedBox(height: 12),
+              Text('Automações em breve', style: OrbitAppleTokens.title3),
+              SizedBox(height: 6),
+              Text(
+                'Esta tela vai receber fluxos automáticos em uma próxima versão.',
+                style: OrbitAppleTokens.subhead,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
       );
 }

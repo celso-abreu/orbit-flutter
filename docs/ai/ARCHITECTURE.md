@@ -24,15 +24,17 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 
 ## Navegação
 
-- Sem `Navigator` de rotas: a página é o enum `_Page` (`home`, `connectors`, `archives`).
+- Sem `Navigator` de rotas: a página é o enum `_Page` (`home`, `models`, `connectors`, `archives`, `favorites`, `automations`).
 - Histórico próprio em `_navigationHistory` (`_NavigationSnapshot`). `PopScope` com `canPop: false` encaminha o botão voltar para `_handleSystemBack`, que fecha o drawer, tira o foco do campo, volta no histórico ou fecha o app.
 - Layout responsivo: largura ≥ 900 usa barra lateral fixa (304 px) e `_WorkspaceHeader`; abaixo disso usa `Drawer` e `AppBar`.
+- Sidebar reorganizada a pedido do usuário: linha horizontal de atalhos com ícones Lucide (`lucide_icons_flutter`) — Pesquisa, Arquivados e Favoritos (`_SidebarQuickAction`) — acima da navegação vertical (Início `messageSquare`, Modelos `cpu`, Conectores `workflow` e Automações `zap`); 'Recentes' e a lista de conversas continuam abaixo. Os botões de busca e conectores saíram do cabeçalho da sidebar para não duplicar opções (novo chat permanece).
 
 ## Conversas e persistência
 
 - Modelos: `Conversation` e `ChatTurn` (imutáveis, `copyWith`, `toJson`/`fromJson` com validação).
 - Persistência: `SharedPreferencesConversationStore` grava a lista inteira como JSON local na chave legada `orbit.conversation-history.v1`, lendo no máximo 100 conversas. Não há sincronização em nuvem. O parâmetro `userId` da store continua existindo para chaves por conta, mas o app não o usa mais desde a remoção do login.
 - Chat anônimo: conversas com id iniciado em `anon-` ficam só em memória e são filtradas antes de salvar e nas listas.
+- Favoritos: `Conversation.isFavorite` persiste no JSON (histórico antigo carrega como `false`); a estrela fica no menu de ações da conversa (linha da sidebar e header), a marca aparece em 'Recentes' e a tela Favoritos (`_FavoritesPage`) lista as favoritas — remover a estrela esvazia a tela. 'Automações' é página nova com estado vazio 'em breve'.
 - Mudar o formato do JSON exige nova chave de versão ou migração, para não quebrar históricos existentes.
 
 ## Geração de resposta (local)
@@ -103,4 +105,5 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-12-03: inferência local integrada via `llm_llamacpp` (llama.cpp): `services/local_inference.dart` mantém um modelo carregado por vez e o chat responde em streaming com o GGUF baixado; sem download, mantém o modo demonstração com banner. O APK passou a `--split-per-abi` (arm64-v8a publicado) com `LLM_LLAMACPP_ANDROID_VULKAN=0` (CPU only, Mali instável em Vulkan).
 - 2026-12-03: modo demonstração removido a pedido do usuário: sem GGUF no aparelho o composer trava e a tela inicial conduz ao download; câmera e galeria viram anexos reais via `image_picker`; saíram da interface as sugestões iniciais, o selo 'Anônimo', o chip global de download e o banner de demonstração. O ícone de launcher próprio (círculo com margem segura) é aplicado pelo workflow a partir de `branding/`.
 - 2026-12-03: refinamento visual pedido pelo usuário: barra superior mobile própria com margens simétricas de 12px (mesma geometria dos círculos do header desktop, com gap de 12px até o título); cartões de modelo enxutos sem badge/pílulas e sem o botão de copiar link; textos de página resumidos; composer e upload sempre funcionais — enviar sem modelo avisa 'O chat precisa de um modelo no aparelho.' com ação para a tela Modelos.
-- 2026-12-03: a pedido do usuário: saiu a linha divisória da barra superior (mobile e desktop) e a tela inicial ficou mínima (só o ícone e 'O que devemos criar?' — sem subtítulo, chip de modelo e 'Recentes'; o histórico continua na barra lateral). Downloads de GGUF agora validam a mágia 'GGUF' e falha de carregamento por arquivo corrompido apaga o arquivo automaticamente; erro de arquitetura vira mensagem de 'não suportado pela versão do app' em vez de 'corrompido'.
+- 2026-12-03: a pedido do usuário: saiu a linha divisória da barra superior (mobile e desktop) e a tela inicial ficou mínima (só o ícone e 'O que devemos criar?' — sem subtítulo, chip de modelo e 'Recentes'; o histórico continua na barra lateral). Downloads de GGUF agora validam a magia 'GGUF' e falha de carregamento por arquivo corrompido apaga o arquivo automaticamente; erro de arquitetura vira mensagem de 'não suportado pela versão do app' em vez de 'corrompido'.
+- 2026-12-03: sidebar reorganizada a pedido do usuário: linha horizontal Pesquisa/Arquivados/Favoritos com ícones Lucide (`lucide_icons_flutter`, tree-shaking de fontes no `main()`) e navegação vertical Início/Modelos/Conectores/Automações; telas novas 'Favoritos' (estrela em `Conversation.isFavorite`, persistida no histórico) e 'Automações' (estado vazio 'em breve'); busca e conectores saíram do cabeçalho da sidebar por não duplicarem as novas posições.

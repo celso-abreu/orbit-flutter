@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:orbit_flutter/main.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/orbit_icons.dart';
@@ -164,8 +165,14 @@ void main() {
 
     expect(find.byIcon(OrbitIcons.sidebar), findsOneWidget);
     expect(find.byIcon(OrbitIcons.newChat), findsOneWidget);
-    expect(find.byIcon(OrbitIcons.archive), findsOneWidget);
-    expect(find.byIcon(OrbitIcons.search), findsOneWidget);
+    // Atalhos horizontais (Lucide) + navegação vertical (Lucide).
+    expect(find.byIcon(LucideIcons.search), findsOneWidget);
+    expect(find.byIcon(LucideIcons.archive), findsOneWidget);
+    expect(find.byIcon(LucideIcons.star), findsOneWidget);
+    expect(find.byIcon(LucideIcons.messageSquare), findsOneWidget);
+    expect(find.byIcon(LucideIcons.cpu), findsOneWidget);
+    expect(find.byIcon(LucideIcons.workflow), findsOneWidget);
+    expect(find.byIcon(LucideIcons.zap), findsOneWidget);
     expect(find.byIcon(Icons.blur_circular), findsWidgets);
 
     await tester.tap(find.byTooltip('Iniciar novo chat'));
@@ -236,7 +243,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Arquivados'));
+    // 'Arquivados' agora é um atalho horizontal só de ícone (tooltip).
+    await tester.tap(find.byTooltip('Arquivados'));
     await tester.pumpAndSettle();
 
     expect(find.byIcon(OrbitIcons.archive), findsOneWidget);
