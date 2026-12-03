@@ -70,7 +70,7 @@ void main() {
   });
 
   testWidgets('restaura o modelo salvo e menciona o modelo na resposta demonstrativa', (tester) async {
-    final settingsStore = _MemoryModelSettingsStore(saved: 'gemma-4-e2b');
+    final settingsStore = _MemoryModelSettingsStore(savedModelId: 'gemma-4-e2b');
     await tester.pumpWidget(
       OrbitApp(store: _MemoryConversationStore(), modelStore: settingsStore),
     );
@@ -111,7 +111,6 @@ class _MemoryConversationStore implements ConversationStore {
 class _MemoryModelSettingsStore implements ModelSettingsStore {
   _MemoryModelSettingsStore({this.savedModelId});
 
-  @override
   String? savedModelId;
 
   @override

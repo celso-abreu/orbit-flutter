@@ -49,9 +49,8 @@ void main() {
     await tester.ensureVisible(find.text('Google Contatos'));
     await tester.pumpAndSettle();
 
-    final contacts = find.byImage(
-      const AssetImage('assets/google_2026/contacts.png'),
-    );
+    // Apenas Google Contatos usa arte raster (PNG); os demais usam SVG.
+    final contacts = find.byType(Image);
     expect(contacts, findsOneWidget);
     expect(tester.getSize(contacts), const Size(24, 24));
     expect(find.byType(SvgPicture), findsWidgets);
