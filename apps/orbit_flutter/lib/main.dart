@@ -1140,6 +1140,7 @@ class _OrbitShellState extends State<OrbitShell> {
                             conversation: selected,
                             isWorkspaceScreen: isWorkspaceScreen,
                             sidebarVisible: _sidebarVisible,
+                            isAnonymousChat: _isAnonymousChat,
                             onToggleSidebar: () =>
                                 setState(() => _sidebarVisible = !_sidebarVisible),
                             onToggleAnonymous: () =>
@@ -1762,6 +1763,7 @@ class _WorkspaceHeader extends StatelessWidget {
     required this.onToggleSidebar,
     required this.onBack,
     required this.onConversationAction,
+    this.isAnonymousChat = false,
     this.onToggleAnonymous,
     this.accountMenu,
   });
@@ -1773,6 +1775,7 @@ class _WorkspaceHeader extends StatelessWidget {
   final VoidCallback onToggleSidebar;
   final VoidCallback onBack;
   final void Function(Conversation, String) onConversationAction;
+  final bool isAnonymousChat;
   final VoidCallback? onToggleAnonymous;
   final Widget? accountMenu;
 
@@ -1864,6 +1867,8 @@ class _WelcomePanel extends StatelessWidget {
   final bool modelDownloaded;
   final List<Conversation> recentConversations;
   final VoidCallback onOpenModels;
+  final void Function(Conversation) onOpenConversation;
+
   @override
   Widget build(BuildContext context) {
     final modelName = model?.name;
