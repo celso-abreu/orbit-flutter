@@ -164,7 +164,7 @@ class OrbitApp extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-            borderSide: const BorderSide(color: Color(0xFF38383A)),
+            borderSide: const BorderSide(color: OrbitAppleTokens.composerControlBorder),
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
@@ -322,6 +322,7 @@ class _OrbitShellState extends State<OrbitShell> {
     final downloaded =
         listener.value.status == ModelDownloadStatus.completed;
     if (downloaded != _selectedModelDownloaded) {
+      if (downloaded) HapticFeedback.mediumImpact();
       setState(() => _selectedModelDownloaded = downloaded);
     }
   }
@@ -476,14 +477,6 @@ class _OrbitShellState extends State<OrbitShell> {
     unawaited(SystemNavigator.pop());
   }
 
-  void _showVoiceInputComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('A entrada por voz estará disponível em breve.'),
-      ),
-    );
-  }
-
   void _upsertConversation(Conversation updated) {
     final index = _conversations.indexWhere((item) => item.id == updated.id);
     if (index == -1) {
@@ -528,6 +521,7 @@ class _OrbitShellState extends State<OrbitShell> {
 
     final isAnonymous = updated.id.startsWith('anon-');
 
+    HapticFeedback.selectionClick();
     setState(() {
       _upsertConversation(updated);
       _selectedConversationId = updated.id;
@@ -568,12 +562,28 @@ class _OrbitShellState extends State<OrbitShell> {
       return;
     }
 
-    final summary = prompt.isEmpty
+    await _generateDemoResponse(
+      updated,
+      turn,
+      isAnonymous: isAnonymous,
+      token: token,
+    );
+  }
+
+  /// Simula a resposta no modo demonstração (modelo não está no aparelho):
+  /// transmite palavra a palavra para o usuário ver o fluxo da conversa.
+  Future<void> _generateDemoResponse(
+    Conversation conversation,
+    ChatTurn turn, {
+    required bool isAnonymous,
+    required int token,
+  }) async {
+    final summary = turn.prompt.isEmpty
         ? '${turn.attachments.length} arquivo(s) anexado(s)'
-        : prompt.length > 160
-            ? '${prompt.substring(0, 160)}…'
-            : prompt;
-    final modelName = model?.name;
+        : turn.prompt.length > 160
+            ? '${turn.prompt.substring(0, 160)}…'
+            : turn.prompt;
+    final modelName = _selectedModel?.name;
     final response = modelName == null
         ? 'Entendi o pedido sobre “$summary”. Esta é uma resposta de demonstração do Orbit: escolha um modelo na tela Modelos para conversar.'
         : 'Entendi o pedido sobre “$summary”. Esta é uma resposta de demonstração do Orbit: o modelo $modelName ($kModelQuantizationLabel) ainda não está no aparelho. Baixe-o na tela Modelos para a IA responder de verdade, 100% offline.';
@@ -590,10 +600,71 @@ class _OrbitShellState extends State<OrbitShell> {
       generated.write(word);
       await Future<void>.delayed(responseDelay);
       if (!mounted || token != _generationToken) return;
-      _replaceTurnResponse(updated.id, turn.id, generated.toString());
+      _replaceTurnResponse(conversation.id, turn.id, generated.toString());
     }
 
     await _finishGeneration(token, isAnonymous);
+  }
+
+  /// Regenera a resposta de um turno que falhou, mantendo a mensagem do
+  /// usuário (boas práticas de chat: retry nomeado e sem apagar o pedido).
+  Future<void> _retryTurn(Conversation conversation, ChatTurn turn) async {
+    if (_isGenerating || !mounted) return;
+    final token = ++_generationToken;
+    final isAnonymous = conversation.id.startsWith('anon-');
+    setState(() {
+      _isGenerating = true;
+      _activeTurnId = turn.id;
+    });
+    _replaceTurnResponse(conversation.id, turn.id, '', failed: false);
+
+    final model = _selectedModel;
+    final modelReady = model != null
+        ? ModelDownloadManager.instance.listenable(model.id).value.status ==
+              ModelDownloadStatus.completed
+        : false;
+    if (model != null && modelReady && turn.attachments.isEmpty) {
+      final modelPath =
+          await ModelDownloadManager.instance.downloadedFilePath(model);
+      if (!mounted || token != _generationToken) return;
+      if (modelPath != null) {
+        await _runLocalInference(
+          model: model,
+          modelPath: modelPath,
+          conversation: conversation,
+          turn: turn,
+          prompt: turn.prompt,
+          token: token,
+          isAnonymous: isAnonymous,
+        );
+        return;
+      }
+    }
+    await _generateDemoResponse(
+      conversation,
+      turn,
+      isAnonymous: isAnonymous,
+      token: token,
+    );
+  }
+
+  void _copyResponse(String response) {
+    Clipboard.setData(ClipboardData(text: response));
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Resposta copiada.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+  }
+
+  void _applySuggestion(String prompt) {
+    _composerController.text = prompt;
+    _composerController.selection =
+        TextSelection.collapsed(offset: prompt.length);
+    _composerFocusNode.requestFocus();
   }
 
   /// Gera a resposta com o modelo GGUF rodando no aparelho (llama.cpp).
@@ -650,6 +721,7 @@ class _OrbitShellState extends State<OrbitShell> {
         text.isEmpty
             ? 'Falha ao gerar a resposta com ${model.name}. Tente novamente.'
             : '$text\n\nA resposta falhou ao ser concluída: $error',
+        failed: true,
       );
     }
     await _finishGeneration(token, isAnonymous);
@@ -666,12 +738,19 @@ class _OrbitShellState extends State<OrbitShell> {
     }
   }
 
-  void _replaceTurnResponse(String conversationId, String turnId, String text) {
+  void _replaceTurnResponse(
+    String conversationId,
+    String turnId,
+    String text, {
+    bool? failed,
+  }) {
     final index = _conversations.indexWhere((item) => item.id == conversationId);
     if (index == -1) return;
     final conversation = _conversations[index];
     final turns = conversation.turns.map((turn) {
-      return turn.id == turnId ? turn.copyWith(response: text) : turn;
+      return turn.id == turnId
+          ? turn.copyWith(response: text, failed: failed)
+          : turn;
     }).toList();
     setState(() {
       _upsertConversation(conversation.copyWith(turns: turns));
@@ -680,6 +759,7 @@ class _OrbitShellState extends State<OrbitShell> {
 
   Future<void> _stopGeneration() async {
     if (!_isGenerating) return;
+    HapticFeedback.lightImpact();
     ++_generationToken;
     setState(() {
       _isGenerating = false;
@@ -1033,7 +1113,7 @@ class _OrbitShellState extends State<OrbitShell> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  leading: IconButton(
+                  leading: _buildTopBarButton(
                     tooltip: isWorkspaceScreen
                         ? 'Abrir navegação'
                         : 'Voltar',
@@ -1045,19 +1125,22 @@ class _OrbitShellState extends State<OrbitShell> {
                     ),
                   ),
                   actions: [
-                    if (_page == _Page.home && _selectedConversationId == null)
-                      IconButton(
+                    if (_isAnonymousChat) const _AnonymousBadge(),
+                    _GlobalDownloadChip(
+                      onOpenModels: () => _selectPage(_Page.models),
+                    ),
+                    if (_page == _Page.home &&
+                        _selectedConversationId == null)
+                      _buildTopBarButton(
                         key: const Key('anonymous-chat-button'),
                         tooltip: _isAnonymousChat
                             ? 'Desativar chat anônimo'
                             : 'Chat anônimo',
+                        active: _isAnonymousChat,
                         icon: Icon(
                           _isAnonymousChat
                               ? OrbitIcons.incognitoActive
                               : OrbitIcons.incognito,
-                          color: _isAnonymousChat
-                              ? const Color(0xFFFF9F0A)
-                              : OrbitAppleTokens.secondaryLabel,
                         ),
                         onPressed: () {
                           setState(() => _isAnonymousChat = !_isAnonymousChat);
@@ -1109,10 +1192,17 @@ class _OrbitShellState extends State<OrbitShell> {
                                 setState(() => _isAnonymousChat = !_isAnonymousChat),
                             onBack: _goBackOrHome,
                             onConversationAction: _handleConversationAction,
+                            onOpenModels: () => _selectPage(_Page.models),
                             accountMenu: null,
                           ),
                         Expanded(
-                          child: _buildContent(selected, archivedConversations),
+                          child: _PageEnterTransition(
+                            key: ValueKey(_page),
+                            child: _buildContent(
+                              selected,
+                              archivedConversations,
+                            ),
+                          ),
                         ),
                         if (showComposer)
                           SafeArea(
@@ -1120,7 +1210,15 @@ class _OrbitShellState extends State<OrbitShell> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (_selectedModel != null &&
+                                if (selected != null &&
+                                    _selectedModel != null &&
+                                    _selectedModelDownloaded)
+                                  _ModelReadyChip(
+                                    model: _selectedModel!,
+                                    onOpenModels: () =>
+                                        _selectPage(_Page.models),
+                                  )
+                                else if (_selectedModel != null &&
                                     !_selectedModelDownloaded)
                                   _DemoModelBanner(
                                     model: _selectedModel!,
@@ -1133,7 +1231,6 @@ class _OrbitShellState extends State<OrbitShell> {
                                   attachments: _pendingAttachments,
                                   isGenerating: _isGenerating,
                                   onAttach: _attachFiles,
-                                  onVoiceInput: _showVoiceInputComingSoon,
                                   onOpenConnectors: () =>
                                       _selectPage(_Page.connectors),
                                   onRemoveAttachment: (name) => setState(
@@ -1190,11 +1287,21 @@ class _OrbitShellState extends State<OrbitShell> {
           return _ConversationView(
             conversation: selected,
             generatingTurnId: _isGenerating ? _activeTurnId : null,
+            onRetryTurn: _retryTurn,
+            onCopyResponse: _copyResponse,
           );
         }
+        final recent = _conversations
+            .where((item) => !item.isArchived && !item.id.startsWith('anon-'))
+            .toList()
+          ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
         return _WelcomePanel(
           model: _selectedModel,
+          modelDownloaded: _selectedModelDownloaded,
+          recentConversations: recent.take(3).toList(),
           onOpenModels: () => _selectPage(_Page.models),
+          onOpenConversation: _selectConversation,
+          onSuggestion: _applySuggestion,
         );
     }
   }
@@ -1682,6 +1789,7 @@ class _WorkspaceHeader extends StatelessWidget {
     required this.onToggleSidebar,
     required this.onBack,
     required this.onConversationAction,
+    required this.onOpenModels,
     this.isAnonymousChat = false,
     this.onToggleAnonymous,
     this.accountMenu,
@@ -1694,6 +1802,7 @@ class _WorkspaceHeader extends StatelessWidget {
   final VoidCallback onToggleSidebar;
   final VoidCallback onBack;
   final void Function(Conversation, String) onConversationAction;
+  final VoidCallback onOpenModels;
   final bool isAnonymousChat;
   final VoidCallback? onToggleAnonymous;
   final Widget? accountMenu;
@@ -1709,7 +1818,7 @@ class _WorkspaceHeader extends StatelessWidget {
         ),
         child: Row(
           children: [
-            IconButton(
+            _buildTopBarButton(
               tooltip: isWorkspaceScreen
                   ? sidebarVisible
                       ? 'Ocultar barra lateral'
@@ -1735,19 +1844,21 @@ class _WorkspaceHeader extends StatelessWidget {
                 ),
               ),
             ),
-            if (conversation == null && isWorkspaceScreen && onToggleAnonymous != null)
-              IconButton(
+            if (isAnonymousChat) const _AnonymousBadge(),
+            _GlobalDownloadChip(onOpenModels: onOpenModels),
+            if (conversation == null &&
+                isWorkspaceScreen &&
+                onToggleAnonymous != null)
+              _buildTopBarButton(
                 key: const Key('anonymous-chat-button-desktop'),
                 tooltip: isAnonymousChat
                     ? 'Desativar chat anônimo'
                     : 'Chat anônimo',
+                active: isAnonymousChat,
                 icon: Icon(
                   isAnonymousChat
                       ? OrbitIcons.incognitoActive
                       : OrbitIcons.incognito,
-                  color: isAnonymousChat
-                      ? const Color(0xFFFF9F0A)
-                      : OrbitAppleTokens.secondaryLabel,
                 ),
                 onPressed: onToggleAnonymous,
               ),
@@ -1774,10 +1885,41 @@ class _WorkspaceHeader extends StatelessWidget {
 }
 
 class _WelcomePanel extends StatelessWidget {
-  const _WelcomePanel({required this.model, required this.onOpenModels});
+  const _WelcomePanel({
+    required this.model,
+    required this.modelDownloaded,
+    required this.recentConversations,
+    required this.onOpenModels,
+    required this.onOpenConversation,
+    required this.onSuggestion,
+  });
 
   final LlmModel? model;
+  final bool modelDownloaded;
+  final List<Conversation> recentConversations;
   final VoidCallback onOpenModels;
+  final void Function(Conversation) onOpenConversation;
+  final void Function(String prompt) onSuggestion;
+
+  static const List<({String label, String prompt, IconData icon})>
+      _suggestions = [
+    (
+      label: 'Resuma um texto',
+      prompt: 'Resuma o texto a seguir em três tópicos objetivos:',
+      icon: OrbitIcons.document,
+    ),
+    (
+      label: 'Ideias de nome',
+      prompt: 'Me dê dez ideias de nome para um aplicativo de produtividade.',
+      icon: OrbitIcons.chat,
+    ),
+    (
+      label: 'Explique um código',
+      prompt:
+          'Explique este código passo a passo, como para quem está começando:',
+      icon: OrbitIcons.files,
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -1833,15 +1975,22 @@ class _WelcomePanel extends StatelessWidget {
                         child: ActionChip(
                           key: const Key('welcome-model-chip'),
                           onPressed: onOpenModels,
-                          avatar: const Icon(
-                            Icons.memory,
-                            size: 18,
-                            color: OrbitAppleTokens.secondaryLabel,
+                          avatar: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: modelDownloaded
+                                  ? OrbitAppleTokens.primaryLabel
+                                  : OrbitAppleTokens.warning,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                           label: Text(
                             modelName == null
                                 ? 'Escolher modelo de IA'
-                                : 'Modelo: $modelName',
+                                : modelDownloaded
+                                    ? 'Modelo: $modelName · pronto offline'
+                                    : 'Modelo: $modelName · baixar ${model!.sizeLabel}',
                           ),
                           backgroundColor: OrbitAppleTokens.groupedSurface,
                           side: const BorderSide(
@@ -1850,6 +1999,41 @@ class _WelcomePanel extends StatelessWidget {
                           labelStyle: OrbitAppleTokens.callout,
                         ),
                       ),
+                      const SizedBox(height: 26),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Sugestões',
+                          style: OrbitAppleTokens.sectionHeader,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      for (final suggestion in _suggestions)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _SuggestionCard(
+                            label: suggestion.label,
+                            prompt: suggestion.prompt,
+                            icon: suggestion.icon,
+                            onSelected: () => onSuggestion(suggestion.prompt),
+                          ),
+                        ),
+                      if (recentConversations.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Recentes',
+                            style: OrbitAppleTokens.sectionHeader,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        for (final recent in recentConversations)
+                          _RecentConversationRow(
+                            conversation: recent,
+                            onTap: () => onOpenConversation(recent),
+                          ),
+                      ],
                     ],
                   ),
                 ),
@@ -1861,105 +2045,386 @@ class _WelcomePanel extends StatelessWidget {
   }
 }
 
-class _ConversationView extends StatelessWidget {
-  const _ConversationView({required this.conversation, required this.generatingTurnId});
+class _ConversationView extends StatefulWidget {
+  const _ConversationView({
+    required this.conversation,
+    required this.generatingTurnId,
+    required this.onRetryTurn,
+    required this.onCopyResponse,
+  });
 
   final Conversation conversation;
   final String? generatingTurnId;
+  final void Function(Conversation conversation, ChatTurn turn) onRetryTurn;
+  final void Function(String response) onCopyResponse;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-            itemCount: conversation.turns.length,
-            itemBuilder: (context, index) {
-              final turn = conversation.turns[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 26),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 600),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                          decoration: BoxDecoration(
-                            color: OrbitAppleTokens.homeSurface,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: OrbitAppleTokens.homeOutline),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                turn.prompt.isEmpty
-                                    ? 'Analise os arquivos anexados.'
-                                    : turn.prompt,
-                                style: OrbitAppleTokens.body,
+  State<_ConversationView> createState() => _ConversationViewState();
+}
+
+class _ConversationViewState extends State<_ConversationView> {
+  final ScrollController _scrollController = ScrollController();
+  bool _stickToBottom = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_handleScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_handleScroll)
+      ..dispose();
+    super.dispose();
+  }
+
+  // Dono do scroll: enquanto o usuário está perto do fim, acompanha o
+  // streaming; ao rolar para ler o histórico, trava e oferece a pílula
+  // "Ir para o fim".
+  void _handleScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    var stick = _stickToBottom;
+    if (position.userScrollDirection == ScrollDirection.reverse) {
+      stick = false;
+    } else if (position.pixels >= position.maxScrollExtent - 100) {
+      stick = true;
+    }
+    if (stick != _stickToBottom) setState(() => _stickToBottom = stick);
+  }
+
+  void _jumpToLatest() {
+    setState(() => _stickToBottom = true);
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      _scrollController.position.maxScrollExtent,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_stickToBottom) return;
+      if (!_scrollController.hasClients) return;
+      final target = _scrollController.position.maxScrollExtent;
+      if (_scrollController.offset < target) {
+        _scrollController.jumpTo(target);
+      }
+    });
+    return Stack(
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+              itemCount: widget.conversation.turns.length,
+              itemBuilder: (context, index) {
+                final turn = widget.conversation.turns[index];
+                final generating = turn.id == widget.generatingTurnId;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 26),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 600),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                            decoration: BoxDecoration(
+                              color: OrbitAppleTokens.homeSurface,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: OrbitAppleTokens.homeOutline,
                               ),
-                              if (turn.attachments.isNotEmpty) ...[
-                                const SizedBox(height: 9),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: turn.attachments
-                                      .map((name) => Chip(
-                                            visualDensity: VisualDensity.compact,
-                                            avatar: const Icon(OrbitIcons.attachment, size: 15),
-                                            label: Text(name, overflow: TextOverflow.ellipsis),
-                                          ))
-                                      .toList(),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  turn.prompt.isEmpty
+                                      ? 'Analise os arquivos anexados.'
+                                      : turn.prompt,
+                                  style: OrbitAppleTokens.body,
                                 ),
+                                if (turn.attachments.isNotEmpty) ...[
+                                  const SizedBox(height: 9),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: turn.attachments
+                                        .map(
+                                          (name) => Chip(
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            avatar: const Icon(
+                                              OrbitIcons.attachment,
+                                              size: 15,
+                                            ),
+                                            label: Text(
+                                              name,
+                                              overflow:
+                                                  TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 2, right: 12),
-                          child: ExcludeSemantics(
-                            child: Icon(
-                              Icons.blur_circular,
-                              size: 22,
-                              color: OrbitAppleTokens.accent,
                             ),
                           ),
                         ),
-                        Expanded(
-                          child: turn.response.isEmpty && turn.id == generatingTurnId
-                              ? const Padding(
-                                  padding: EdgeInsets.only(top: 5),
-                                  child: SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(height: 15),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2, right: 12),
+                            child: ExcludeSemantics(
+                              child: Icon(
+                                Icons.blur_circular,
+                                size: 22,
+                                color: OrbitAppleTokens.accent,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: turn.response.isEmpty && generating
+                                ? const Padding(
+                                    padding: EdgeInsets.only(top: 5),
+                                    child: SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  )
+                                : Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Flexible(
+                                        child: SelectableText(
+                                          turn.response.isEmpty
+                                              ? 'Resposta interrompida.'
+                                              : turn.response,
+                                          style: OrbitAppleTokens.body
+                                              .copyWith(height: 1.5),
+                                        ),
+                                      ),
+                                      if (generating) ...[
+                                        const SizedBox(width: 6),
+                                        const _StreamingCaret(),
+                                      ],
+                                    ],
                                   ),
-                                )
-                              : SelectableText(
-                                  turn.response.isEmpty
-                                      ? 'Resposta interrompida.'
-                                      : turn.response,
-                                  style: OrbitAppleTokens.body.copyWith(height: 1.5),
+                          ),
+                        ],
+                      ),
+                      if (!generating && turn.response.isNotEmpty)
+                        Row(
+                          children: [
+                            _QuietActionButton(
+                              icon: Icons.copy_rounded,
+                              tooltip: 'Copiar resposta',
+                              onPressed: () =>
+                                  widget.onCopyResponse(turn.response),
+                            ),
+                            if (turn.failed)
+                              _QuietActionButton(
+                                icon: Icons.refresh_rounded,
+                                tooltip: 'Tentar novamente',
+                                onPressed: () => widget.onRetryTurn(
+                                  widget.conversation,
+                                  turn,
                                 ),
+                              ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
+        if (!_stickToBottom)
+          Align(
+            alignment: Alignment.bottomRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 16, bottom: 12),
+              child: Semantics(
+                button: true,
+                label: 'Ir para o fim da conversa',
+                child: InkWell(
+                  key: const Key('jump-to-latest'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: _jumpToLatest,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: OrbitAppleTokens.composerControl,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: OrbitAppleTokens.composerControlBorder,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Icon(
+                          Icons.arrow_downward,
+                          size: 16,
+                          color: OrbitAppleTokens.composerControlForeground,
+                        ),
+                        SizedBox(width: 6),
+                        Text('Ir para o fim', style: OrbitAppleTokens.caption),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Cursor que pisca no fim do texto durante o streaming ("sinal de vida").
+class _StreamingCaret extends StatelessWidget {
+  const _StreamingCaret();
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return _caretBar(opacity: 1);
+    }
+    return const _BlinkingCaret();
+  }
+}
+
+class _BlinkingCaret extends StatefulWidget {
+  const _BlinkingCaret();
+
+  @override
+  State<_BlinkingCaret> createState() => _BlinkingCaretState();
+}
+
+class _BlinkingCaretState extends State<_BlinkingCaret>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 530),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+        opacity: _controller,
+        child: _caretBar(opacity: 1),
       );
+}
+
+Widget _caretBar({required double opacity}) => Container(
+      width: 8,
+      height: 16,
+      margin: const EdgeInsets.only(top: 5),
+      decoration: BoxDecoration(
+        color: OrbitAppleTokens.primaryLabel.withValues(opacity: opacity),
+        borderRadius: BorderRadius.circular(2),
+      ),
+    );
+
+/// Ação discreta sob a mensagem (copiar/tentar novamente) com alvo de 44pt.
+class _QuietActionButton extends StatelessWidget {
+  const _QuietActionButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+        iconSize: 18,
+        style: IconButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
+          foregroundColor: OrbitAppleTokens.secondaryLabel,
+        ),
+        icon: Icon(icon),
+      );
+}
+
+/// Fade + slide curto ao trocar de página (easing standard, ~250ms).
+class _PageEnterTransition extends StatefulWidget {
+  const _PageEnterTransition({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<_PageEnterTransition> createState() => _PageEnterTransitionState();
+}
+
+class _PageEnterTransitionState extends State<_PageEnterTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+  )..forward();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    final curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.015),
+          end: Offset.zero,
+        ).animate(curved),
+        child: widget.child,
+      ),
+    );
+  }
 }
 
 enum _ComposerAddAction { camera, gallery, files, connectors }
@@ -1971,7 +2436,6 @@ class _Composer extends StatefulWidget {
     required this.attachments,
     required this.isGenerating,
     required this.onAttach,
-    required this.onVoiceInput,
     required this.onOpenConnectors,
     required this.onRemoveAttachment,
     required this.onSend,
@@ -1983,7 +2447,6 @@ class _Composer extends StatefulWidget {
   final List<String> attachments;
   final bool isGenerating;
   final VoidCallback onAttach;
-  final VoidCallback onVoiceInput;
   final VoidCallback onOpenConnectors;
   final ValueChanged<String> onRemoveAttachment;
   final VoidCallback onSend;
@@ -2034,14 +2497,14 @@ class _ComposerState extends State<_Composer> {
           style: OrbitAppleTokens.body.copyWith(
             height: 1.35,
             fontSize: 16,
-            color: const Color(0xFFF2F2F7),
+            color: OrbitAppleTokens.inputText,
           ),
           cursorColor: Colors.white,
           decoration: InputDecoration(
             hintText: compact ? 'Fazer uma pergunta…' : 'Escreva sua mensagem…',
             filled: false,
             hintStyle: const TextStyle(
-              color: Color(0xFF8E8E93),
+              color: OrbitAppleTokens.inputHint,
               fontSize: 16,
               height: 1.35,
             ),
@@ -2071,16 +2534,19 @@ class _ComposerState extends State<_Composer> {
         tooltip: tooltip,
         onPressed: onPressed,
         style: IconButton.styleFrom(
-          minimumSize: const Size(40, 40),
+          minimumSize: const Size(
+            OrbitAppleTokens.controlMinSize,
+            OrbitAppleTokens.controlMinSize,
+          ),
           padding: EdgeInsets.zero,
           backgroundColor: emphasized
               ? Colors.white
-              : const Color(0xFF2C2C2E),
+              : OrbitAppleTokens.composerControl,
           foregroundColor: emphasized
               ? Colors.black
-              : const Color(0xFFE5E5E7),
-          disabledBackgroundColor: const Color(0xFF242426),
-          disabledForegroundColor: const Color(0xFF636366),
+              : OrbitAppleTokens.composerControlForeground,
+          disabledBackgroundColor: OrbitAppleTokens.controlDisabled,
+          disabledForegroundColor: OrbitAppleTokens.controlDisabledForeground,
           shape: const CircleBorder(),
         ),
         icon: icon,
@@ -2091,26 +2557,30 @@ class _ComposerState extends State<_Composer> {
         tooltip: 'Adicionar conteúdo',
         offset: const Offset(0, -210),
         elevation: 12,
-        color: const Color(0xFF252528),
+        color: OrbitAppleTokens.menuSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFF38383A)),
+          side: const BorderSide(color: OrbitAppleTokens.composerControlBorder),
         ),
         enabled: !widget.isGenerating,
         onSelected: _handleAddAction,
         itemBuilder: (context) => const [
           PopupMenuItem(
             value: _ComposerAddAction.camera,
+            enabled: false,
             child: _ComposerAddMenuItem(
               icon: OrbitIcons.camera,
               label: 'Câmera',
+              badge: 'Em breve',
             ),
           ),
           PopupMenuItem(
             value: _ComposerAddAction.gallery,
+            enabled: false,
             child: _ComposerAddMenuItem(
               icon: OrbitIcons.image,
               label: 'Galeria',
+              badge: 'Em breve',
             ),
           ),
           PopupMenuItem(
@@ -2130,14 +2600,14 @@ class _ComposerState extends State<_Composer> {
           ),
         ],
         child: Container(
-          width: 40,
-          height: 40,
+          width: OrbitAppleTokens.controlMinSize,
+          height: OrbitAppleTokens.controlMinSize,
           decoration: const BoxDecoration(
-            color: Color(0xFF2C2C2E),
+            color: OrbitAppleTokens.composerControl,
             shape: BoxShape.circle,
           ),
           child: const ExcludeSemantics(
-            child: Icon(OrbitIcons.add, size: 22, color: Color(0xFFE5E5E7)),
+            child: Icon(OrbitIcons.add, size: 22, color: OrbitAppleTokens.composerControlForeground),
           ),
         ),
       );
@@ -2151,6 +2621,11 @@ class _ComposerState extends State<_Composer> {
         : canSend
             ? widget.onSend
             : null;
+    final visible = sendAction != null;
+    final duration = OrbitAppleTokens.motionDuration(
+      context,
+      const Duration(milliseconds: 180),
+    );
     return Row(
       key: key,
       mainAxisSize: MainAxisSize.min,
@@ -2167,20 +2642,40 @@ class _ComposerState extends State<_Composer> {
           ),
           const SizedBox(width: 12),
         ],
-        _buildRoundButton(
-          tooltip: 'Entrada por voz em breve',
-          onPressed: widget.isGenerating ? null : widget.onVoiceInput,
-          icon: const Icon(OrbitIcons.mic, size: 22),
-        ),
-        const SizedBox(width: 6),
-        _buildRoundButton(
-          key: const Key('send-button'),
-          tooltip: widget.isGenerating ? 'Parar resposta' : 'Enviar mensagem',
-          onPressed: sendAction,
-          emphasized: sendAction != null,
-          icon: Icon(
-            widget.isGenerating ? OrbitIcons.stop : OrbitIcons.arrowUpward,
-            size: 20,
+        // O botão de enviar só ganha espaço visível com texto/anexo (ou
+        // durante a geração, quando vira "parar"); sem isso o slot colapsa
+        // com uma animação curta e o campo ocupa a borda.
+        AnimatedContainer(
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          width: visible ? OrbitAppleTokens.controlMinSize : 0,
+          height: OrbitAppleTokens.controlMinSize,
+          clipBehavior: Clip.hardEdge,
+          alignment: Alignment.center,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: duration,
+            child: AnimatedScale(
+              scale: visible ? 1 : 0.85,
+              duration: duration,
+              child: ExcludeSemantics(
+                excluding: !visible,
+                child: _buildRoundButton(
+                  key: const Key('send-button'),
+                  tooltip: widget.isGenerating
+                      ? 'Parar resposta'
+                      : 'Enviar mensagem',
+                  onPressed: sendAction,
+                  emphasized: sendAction != null,
+                  icon: Icon(
+                    widget.isGenerating
+                        ? OrbitIcons.stop
+                        : OrbitIcons.arrowUpward,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -2267,8 +2762,8 @@ class _ComposerState extends State<_Composer> {
                 margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1E),
-                  border: Border.all(color: const Color(0xFF2C2C2E), width: 1),
+                  color: OrbitAppleTokens.composerSurface,
+                  border: Border.all(color: OrbitAppleTokens.composerControl, width: 1),
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
@@ -2295,10 +2790,15 @@ class _ComposerState extends State<_Composer> {
 }
 
 class _ComposerAddMenuItem extends StatelessWidget {
-  const _ComposerAddMenuItem({required this.icon, required this.label});
+  const _ComposerAddMenuItem({
+    required this.icon,
+    required this.label,
+    this.badge,
+  });
 
   final IconData icon;
   final String label;
+  final String? badge;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -2314,6 +2814,15 @@ class _ComposerAddMenuItem extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Text(label, style: OrbitAppleTokens.body),
+            if (badge != null) ...[
+              const SizedBox(width: 10),
+              Text(
+                badge!,
+                style: OrbitAppleTokens.caption.copyWith(
+                  color: OrbitAppleTokens.tertiaryLabel,
+                ),
+              ),
+            ],
           ],
         ),
       );
@@ -2511,9 +3020,9 @@ class _ConnectorsPageState extends State<_ConnectorsPage> {
             ],
             Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF1C1C1E),
+                color: OrbitAppleTokens.composerSurface,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF2C2C2E)),
+                border: Border.all(color: OrbitAppleTokens.composerControl),
               ),
               child: TextField(
                 key: const Key('connectors-search-field'),
@@ -2682,7 +3191,7 @@ class _ConnectorsPageState extends State<_ConnectorsPage> {
       },
       showCheckmark: false,
       selectedColor: OrbitAppleTokens.primaryLabel,
-      backgroundColor: const Color(0xFF1C1C1E),
+      backgroundColor: OrbitAppleTokens.composerSurface,
       labelStyle: TextStyle(
         color: isSelected
             ? OrbitAppleTokens.pageBackground
@@ -2693,7 +3202,7 @@ class _ConnectorsPageState extends State<_ConnectorsPage> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: isSelected ? Colors.transparent : const Color(0xFF2C2C2E),
+          color: isSelected ? Colors.transparent : OrbitAppleTokens.composerControl,
         ),
       ),
     );
@@ -3559,6 +4068,270 @@ class _Pill extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Botão circular da barra superior: mesma linguagem dos círculos do
+/// composer (alvo de 44pt, superfície tonal e contorno).
+Widget _buildTopBarButton({
+  Key? key,
+  required String tooltip,
+  required Widget icon,
+  VoidCallback? onPressed,
+  bool active = false,
+}) =>
+    IconButton(
+      key: key,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(
+          OrbitAppleTokens.controlMinSize,
+          OrbitAppleTokens.controlMinSize,
+        ),
+        padding: EdgeInsets.zero,
+        backgroundColor: active
+            ? OrbitAppleTokens.warning
+            : OrbitAppleTokens.composerControl,
+        foregroundColor: active
+            ? Colors.black
+            : OrbitAppleTokens.composerControlForeground,
+        shape: const CircleBorder(),
+        side: BorderSide(
+          color: active
+              ? OrbitAppleTokens.warning
+              : OrbitAppleTokens.composerControlBorder,
+          width: active ? 2 : 1,
+        ),
+      ),
+      icon: icon,
+    );
+
+/// Pílula que lembra que o chat atual não será salvo.
+class _AnonymousBadge extends StatelessWidget {
+  const _AnonymousBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: OrbitAppleTokens.warning,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          'Anônimo',
+          style: OrbitAppleTokens.caption.copyWith(
+            color: Colors.black,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+}
+
+/// Chip global de progresso enquanto um modelo está baixando em segundo
+/// plano; toca para abrir a tela Modelos.
+class _GlobalDownloadChip extends StatelessWidget {
+  const _GlobalDownloadChip({required this.onOpenModels});
+
+  final VoidCallback onOpenModels;
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<DownloadOverview>(
+        valueListenable: ModelDownloadManager.instance.overview,
+        builder: (context, overview, child) {
+          if (overview.activeModelId == null) return const SizedBox.shrink();
+          final total = overview.activeTotalBytes;
+          final label = total > 0
+              ? 'Baixando ${(overview.activeReceivedBytes / total * 100).round()}%'
+              : 'Baixando…';
+          return Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Semantics(
+              button: true,
+              label: '$label. Abrir tela de modelos',
+              child: InkWell(
+                key: const Key('global-download-chip'),
+                borderRadius: BorderRadius.circular(999),
+                onTap: onOpenModels,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: OrbitAppleTokens.composerControl,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: OrbitAppleTokens.composerControlBorder,
+                    ),
+                  ),
+                  child: Text(
+                    label,
+                    style: OrbitAppleTokens.caption.copyWith(
+                      color: OrbitAppleTokens.composerControlForeground,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// Chip sobre o composer quando o modelo escolhido já está no aparelho.
+class _ModelReadyChip extends StatelessWidget {
+  const _ModelReadyChip({required this.model, required this.onOpenModels});
+
+  final LlmModel model;
+  final VoidCallback onOpenModels;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: '${model.name} pronto para responder offline. '
+            'Abrir tela de modelos',
+        child: InkWell(
+          key: const Key('model-ready-chip'),
+          borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
+          onTap: onOpenModels,
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: OrbitAppleTokens.groupedSurface,
+              borderRadius:
+                  BorderRadius.circular(OrbitAppleTokens.controlRadius),
+              border:
+                  Border.all(color: OrbitAppleTokens.separatorFor(context)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: OrbitAppleTokens.primaryLabel,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '${model.name} · pronto offline',
+                    style: OrbitAppleTokens.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const Icon(
+                  Icons.keyboard_arrow_right,
+                  size: 18,
+                  color: OrbitAppleTokens.secondaryLabel,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// Cartão de sugestão da tela inicial: toca e preenche o composer.
+class _SuggestionCard extends StatelessWidget {
+  const _SuggestionCard({
+    required this.label,
+    required this.prompt,
+    required this.icon,
+    required this.onSelected,
+  });
+
+  final String label;
+  final String prompt;
+  final IconData icon;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: '$label. Preencher o composer',
+        child: InkWell(
+          borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+          onTap: onSelected,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: OrbitAppleTokens.groupedSurface,
+              borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+              border: Border.all(color: OrbitAppleTokens.homeOutline),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: OrbitAppleTokens.secondaryLabel),
+                const SizedBox(width: 12),
+                Expanded(child: Text(label, style: OrbitAppleTokens.callout)),
+                const Icon(
+                  Icons.keyboard_arrow_right,
+                  size: 18,
+                  color: OrbitAppleTokens.tertiaryLabel,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// Linha de conversa recente na tela inicial.
+class _RecentConversationRow extends StatelessWidget {
+  const _RecentConversationRow({
+    required this.conversation,
+    required this.onTap,
+  });
+
+  final Conversation conversation;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = conversation.updatedAt;
+    final stamp = '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')} '
+        '${date.hour.toString().padLeft(2, '0')}:'
+        '${date.minute.toString().padLeft(2, '0')}';
+    return Semantics(
+      button: true,
+      label: 'Abrir conversa ${conversation.title}',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          child: Row(
+            children: [
+              const Icon(
+                OrbitIcons.chat,
+                size: 16,
+                color: OrbitAppleTokens.secondaryLabel,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  conversation.title,
+                  style: OrbitAppleTokens.sidebarConversation,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(stamp, style: OrbitAppleTokens.caption),
+            ],
+          ),
+        ),
       ),
     );
   }

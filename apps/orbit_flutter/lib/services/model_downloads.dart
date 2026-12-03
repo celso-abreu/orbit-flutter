@@ -41,10 +41,24 @@ class ModelDownloadState {
 /// Resumo agregado dos downloads concluídos, para o cartão de armazenamento.
 @immutable
 class DownloadOverview {
-  const DownloadOverview({this.downloadedCount = 0, this.downloadedBytes = 0});
+  const DownloadOverview({
+    this.downloadedCount = 0,
+    this.downloadedBytes = 0,
+    this.activeModelId,
+    this.activeReceivedBytes = 0,
+    this.activeTotalBytes = -1,
+    this.activeBytesPerSecond = 0,
+  });
 
   final int downloadedCount;
   final int downloadedBytes;
+
+  /// Identificador do modelo em download neste momento, ou `null` quando não
+  /// há download ativo (alimenta o chip global de progresso).
+  final String? activeModelId;
+  final int activeReceivedBytes;
+  final int activeTotalBytes;
+  final double activeBytesPerSecond;
 }
 
 /// Gerencia o download dos modelos GGUF do catálogo direto do Hugging Face,
@@ -343,6 +357,10 @@ class ModelDownloadManager {
     listenable(modelId).value = state;
     var count = 0;
     var bytes = 0;
+    String? activeModelId;
+    var activeReceived = 0;
+    var activeTotal = -1;
+    var activeSpeed = 0.0;
     for (final model in kOrbitModelCatalog) {
       final current = _notifiers[model.id]?.value;
       if (current?.status == ModelDownloadStatus.completed) {
@@ -350,11 +368,20 @@ class ModelDownloadManager {
         bytes += current!.totalBytes > 0
             ? current.totalBytes
             : current.receivedBytes;
+      } else if (current?.status == ModelDownloadStatus.downloading) {
+        activeModelId = model.id;
+        activeReceived = current!.receivedBytes;
+        activeTotal = current.totalBytes;
+        activeSpeed = current.bytesPerSecond;
       }
     }
     _overview.value = DownloadOverview(
       downloadedCount: count,
       downloadedBytes: bytes,
+      activeModelId: activeModelId,
+      activeReceivedBytes: activeReceived,
+      activeTotalBytes: activeTotal,
+      activeBytesPerSecond: activeSpeed,
     );
     return state;
   }
