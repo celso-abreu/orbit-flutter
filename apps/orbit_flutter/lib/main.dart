@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -543,12 +542,13 @@ class _OrbitShellState extends State<OrbitShell> {
     }
 
     final model = _selectedModel;
-    final modelReady = model != null &&
-        ModelDownloadManager.instance
-            .listenable(model.id)
-            .value
-            .status ==
-        ModelDownloadStatus.completed;
+    final modelReady =
+        model != null &&
+            ModelDownloadManager.instance
+                .listenable(model.id)
+                .value
+                .status ==
+            ModelDownloadStatus.completed;
     String? modelPath;
     if (modelReady && model != null && turn.attachments.isEmpty) {
       modelPath =
@@ -556,7 +556,7 @@ class _OrbitShellState extends State<OrbitShell> {
       if (!mounted || token != _generationToken) return;
     }
 
-    if (model != null && modelPath != null) {
+    if (modelPath != null) {
       await _runLocalInference(
         model: model,
         modelPath: modelPath,
