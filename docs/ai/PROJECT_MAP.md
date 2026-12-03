@@ -34,11 +34,11 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
     │   ├── models/conversation.dart  Conversation, ChatTurn e JSON
     │   ├── models/llm_model.dart     catálogo de modelos GGUF Q4_K_M e níveis
     │   └── services/
-    │       ├── conversation_store.dart  persistência local por UID
+    │       ├── conversation_store.dart  persistência local das conversas
     │       ├── model_settings_store.dart  modelo selecionado no dispositivo
     │       └── orbit_auth_service.dart  Firebase Auth + Google Sign-In
     └── test/
-        ├── auth_gate_test.dart              login, configuração e modo convidado
+        ├── workspace_entry_test.dart         abertura direta do workspace sem login
         ├── conversation_store_test.dart      isolamento local por UID
         ├── llm_model_catalog_test.dart       integridade do catálogo de modelos
         ├── model_settings_store_test.dart    persistência do modelo selecionado
@@ -56,8 +56,8 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 
 | Área | Símbolos |
 |---|---|
-| Entrada, tema e autenticação | `main`, `OrbitApp`, `_OrbitAuthGate`, `_GoogleSignInScreen`, `_AuthLoadingScreen`, `_AuthMessage`, `_AccountMenu` |
-| Login/registro Firebase | `OrbitAuthService`, `FirebaseOrbitAuthService`, `GoogleSignInClient`, `OrbitAuthUser` em `services/orbit_auth_service.dart` |
+| Entrada e tema | `main`, `OrbitApp` |
+| Identidade Google dos conectores | `OrbitAuthService`, `FirebaseOrbitAuthService`, `UnavailableOrbitAuthService`, `GoogleSignInClient`, `OrbitAuthUser` em `services/orbit_auth_service.dart` |
 | Dados dos conectores | `_googleServices`, `_GoogleConnector` |
 | Estado e navegação | `OrbitShell`, `_OrbitShellState`, `_Page`, `_NavigationSnapshot` |
 | Barra lateral | `OrbitSidebar`, `_SidebarNavButton`, `_ConversationSidebarRow`, `_SidebarDragArea` |
@@ -79,7 +79,6 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Enviar mensagem, resposta demonstrativa, parar geração | `_OrbitShellState._sendMessage`, `_stopGeneration` |
 | Renomear, arquivar, restaurar, excluir | `_OrbitShellState._renameConversation` e vizinhos |
 | Navegação e botão voltar | `_rememberCurrentScreen`, `_goBackOrHome`, `_handleSystemBack` |
-| Login/registro, sessão e logout | `services/orbit_auth_service.dart`, `_OrbitAuthGate`, `_GoogleSignInScreen` |
 | Adicionar/remover modelo do catálogo local | `models/llm_model.dart` (`kOrbitModelCatalog`) |
 | Trocar o padrão do seletor de modelos | `models/llm_model.dart` (`kDefaultLlmModelId`) |
 | Persistir/recuperar modelo selecionado | `services/model_settings_store.dart` |

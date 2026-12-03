@@ -9,11 +9,11 @@ SDK Dart: `>=3.6.0 <4.0.0`.
 | Pacote | Versão | Uso | Onde |
 |---|---|---|---|
 | `file_picker` | ^8.1.7 | Seleção de anexos (guarda só os nomes) | `_attachFiles` em `main.dart` |
-| `firebase_auth` | ^6.1.2 | Sessão de usuário e login/registro via Google | `services/orbit_auth_service.dart` |
+| `firebase_auth` | ^6.1.2 | Credencial Firebase opcional do serviço de autenticação (sem tela de login no app) | `services/orbit_auth_service.dart` |
 | `firebase_core` | ^4.2.1 | Inicialização do Firebase | `createOrbitAuthService` em `services/orbit_auth_service.dart` |
 | `flutter_svg` | ^2.0.17 | Ícones SVG dos conectores Google | `_ServiceIcon`; `test/google_connector_icons_test.dart` |
-| `google_sign_in` | ^7.2.0 | Credencial de login Google e autorização OAuth dos conectores | `services/orbit_auth_service.dart`, `_connectGoogleService` |
-| `shared_preferences` | ^2.5.3 | Histórico local de conversas, separado por UID quando autenticado | `services/conversation_store.dart` |
+| `google_sign_in` | ^7.2.0 | Identidade Google e autorização OAuth dos conectores | `services/orbit_auth_service.dart`, `_connectGoogleService` |
+| `shared_preferences` | ^2.5.3 | Histórico local de conversas | `services/conversation_store.dart` |
 
 ## Desenvolvimento
 

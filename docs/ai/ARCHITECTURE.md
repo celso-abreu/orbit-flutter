@@ -8,9 +8,7 @@ App Flutter de camada única, sem pacote de gerenciamento de estado. A interface
 
 ```
 OrbitApp (tema escuro Material 3 + OrbitAppleTokens)
-  └── _OrbitAuthGate                  (sessão Firebase e modo convidado em desenvolvimento)
-        ├── _GoogleSignInScreen        (login/registro)
-        └── OrbitShell / _OrbitShellState   (estado, navegação, ações)
+  └── OrbitShell / _OrbitShellState   (estado, navegação, ações)
         ├── OrbitSidebar               (conversas, páginas)
         ├── _Page.home        → _WelcomePanel | _ConversationView + _Composer
         ├── _Page.connectors  → _ConnectorsPage
@@ -21,9 +19,8 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 
 ## Estado
 
-- O estado do shell fica em `_OrbitShellState` com `setState`: lista de conversas, página atual, conversa selecionada, anexos pendentes, estado de geração, identidade Firebase e conectores autorizados.
-- `_OrbitAuthGate` observa `authStateChanges`; em debug/profile permite continuar como convidado. Em release não há bypass.
-- `OrbitApp` recebe `ConversationStore` e `OrbitAuthService` por injeção. Isso permite testar a interface sem Firebase e trocar a persistência.
+- O estado do shell fica em `_OrbitShellState` com `setState`: lista de conversas, página atual, conversa selecionada, anexos pendentes, estado de geração e conectores autorizados.
+- `OrbitApp` recebe `ConversationStore` e, opcionalmente, `OrbitAuthService` por injeção. O serviço só alimenta a identidade Google dos conectores; não há mais tela de login nem gate de sessão.
 
 ## Navegação
 
@@ -34,7 +31,7 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 ## Conversas e persistência
 
 - Modelos: `Conversation` e `ChatTurn` (imutáveis, `copyWith`, `toJson`/`fromJson` com validação).
-- Persistência: `SharedPreferencesConversationStore` grava a lista inteira como JSON local, lendo no máximo 100 conversas. Convidados mantêm a chave legada `orbit.conversation-history.v1`; contas autenticadas usam uma chave com o UID, isolando o histórico por conta. Não há sincronização em nuvem nem migração automática do histórico legado.
+- Persistência: `SharedPreferencesConversationStore` grava a lista inteira como JSON local na chave legada `orbit.conversation-history.v1`, lendo no máximo 100 conversas. Não há sincronização em nuvem. O parâmetro `userId` da store continua existindo para chaves por conta, mas o app não o usa mais desde a remoção do login.
 - Chat anônimo: conversas com id iniciado em `anon-` ficam só em memória e são filtradas antes de salvar e nas listas.
 - Mudar o formato do JSON exige nova chave de versão ou migração, para não quebrar históricos existentes.
 
@@ -42,13 +39,13 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 
 `_sendMessage` cria o turno, salva o histórico e simula uma resposta palavra por palavra. `_generationToken` cancela a geração em andamento (parar ou nova geração). Não há chamada de rede nem integração de IA.
 
-## Login Google
+## Identidade Google (sem login)
 
-- `createOrbitAuthService` inicializa Firebase; `FirebaseOrbitAuthService` troca o ID token Google por uma credencial Firebase (`signInWithCredential`). O Firebase persiste a sessão e cria o usuário no primeiro login; não existe uma tela de registro separada.
-- `GoogleSignInClient.authenticate()` obtém a identidade sem pedir escopos de Gmail/Drive. Esses escopos continuam exclusivos dos conectores.
-- `_OrbitAuthGate` exige sessão em release; debug/profile oferecem o caminho de convidado. A falha de configuração não abre acesso em release.
-- O login Google é suportado no Android, iOS e macOS. Sem configuração nativa Firebase, a tela informa o problema; Windows/Linux não podem autenticar nesta implementação.
-- Sair encerra a sessão Firebase e a sessão do plugin Google. O histórico continua local e é separado pelo UID, sem sincronização.
+- A tela de login foi removida em 2026-12: o app abre direto no workspace, sem sessão obrigatória e sem modo convidado.
+- `createOrbitAuthService` continua existindo porque os conectores precisam do `GoogleSignInClient`; com Firebase configurado ele devolve `FirebaseOrbitAuthService`, sem configuração devolve `UnavailableOrbitAuthService`, e em ambos os casos os conectores funcionam.
+- `GoogleSignInClient.authenticate()` obtém a identidade só quando um conector é conectado, sem pedir escopos de Gmail/Drive antes da hora.
+- Os métodos `signInWithGoogle`/`signOut` do serviço existem mas nenhum widget os chama; o Firebase Auth não é mais exigido em runtime para abrir o app.
+- O Google Sign-In é suportado no Android, iOS e macOS; Windows/Linux informam a indisponibilidade ao tentar conectar um serviço.
 
 ## Conectores Google
 
@@ -89,3 +86,4 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-11: login/registro com Firebase Authentication e Google; login obrigatório em release e modo convidado só em desenvolvimento, mantendo o histórico local separado por UID.
 - 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.
 - 2026-12-03: tela 'Modelos de IA' com catálogo GGUF Q4_K_M (`models/llm_model.dart`) escolhido para o POCO X7 (Dimensity 7300-Ultra), em vez das quantizações de 1 bit com problemas de compatibilidade; a escolha fica em `services/model_settings_store.dart`. A inferência local continua não integrada: as respostas seguem demonstrativas e citam apenas o modelo selecionado.
+- 2026-12-03: tela de login removida a pedido do usuário; o app abre direto no workspace sem sessão Firebase, sem modo convidado e sem menu de conta. O histórico passa a usar sempre a chave local legada; a identidade Google permanece apenas para os conectores.
