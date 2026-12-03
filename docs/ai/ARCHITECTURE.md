@@ -39,6 +39,13 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 
 `_sendMessage` cria o turno, salva o histórico e simula uma resposta palavra por palavra. `_generationToken` cancela a geração em andamento (parar ou nova geração). Não há chamada de rede nem integração de IA.
 
+## Downloads de modelos GGUF
+
+- `ModelDownloadManager` em `services/model_downloads.dart` baixa o arquivo direto do Hugging Face com `dart:io` (sem dependência HTTP extra), gravando em `<documentos do app>/models/<arquivo>.gguf` via `path_provider`.
+- O download grava num `.part` e retoma com o cabeçalho `Range` quando a conexão cai, o app é fechado ou o usuário cancela; parcial obsoleto (416) recomeça do zero.
+- O cartão do modelo observa o estado com `ValueListenableBuilder`: botão **Baixar**, barra de progresso com velocidade, erro com nova tentativa e remoção do arquivo. `prefetch` marca como concluídos os modelos já baixados.
+- O APK de release precisa da permissão `INTERNET`: o runner gerado pelo `flutter create` só a declara nos manifests de debug/profile, então o workflow a insere no manifest de release.
+
 ## Identidade Google (sem login)
 
 - A tela de login foi removida em 2026-12: o app abre direto no workspace, sem sessão obrigatória e sem modo convidado.
@@ -71,7 +78,7 @@ Padrões repetidos nos widgets: `Semantics` com rótulos, `ExcludeSemantics` em 
 `.github/workflows/flutter.yml`:
 
 - `verify`: `pub get`, `dart format lib test`, `flutter analyze --no-fatal-infos`, `flutter test`.
-- `android` (depende de `verify`): gera runner com `flutter create`, ajusta `compileSdk` para 36 (app e `file_picker`), aplica Google Services e assinatura se houver secrets, compila o APK e publica em artifact, Release `apk-latest` e branch `release-apk`.
+- `android` (depende de `verify`): gera runner com `flutter create`, ajusta `compileSdk` para 36 (app e `file_picker`), garante a permissão `INTERNET` no manifest de release, aplica Google Services e assinatura se houver secrets, compila o APK e publica em artifact, Release `apk-latest` e branch `release-apk`.
 
 ## Pontos de atenção
 
@@ -87,3 +94,4 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.
 - 2026-12-03: tela 'Modelos de IA' com catálogo GGUF Q4_K_M (`models/llm_model.dart`) escolhido para o POCO X7 (Dimensity 7300-Ultra), em vez das quantizações de 1 bit com problemas de compatibilidade; a escolha fica em `services/model_settings_store.dart`. A inferência local continua não integrada: as respostas seguem demonstrativas e citam apenas o modelo selecionado.
 - 2026-12-03: tela de login removida a pedido do usuário; o app abre direto no workspace sem sessão Firebase, sem modo convidado e sem menu de conta. O histórico passa a usar sempre a chave local legada; a identidade Google permanece apenas para os conectores.
+- 2026-12-03: botão **Baixar** nos cartões de modelo salva o GGUF no aparelho com progresso, cancelamento e retomada via `Range`; o workflow garante a permissão `INTERNET` no manifest de release, sem a qual o download (e os conectores Google) falharia no APK.

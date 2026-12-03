@@ -28,19 +28,21 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
     ├── assets/google_2026/           SVGs/PNG dos conectores Google
     ├── assets/fonts/                 subconjuntos TTF de Luminous e Google Symbols
     ├── lib/
-    │   ├── main.dart                 app: tema, autenticação, shell, telas e widgets
+    │   ├── main.dart                 app: tema, shell, telas e widgets
     │   ├── orbit_apple_tokens.dart   tokens visuais (cores, tipografia, medidas)
     │   ├── orbit_icons.dart          constantes geradas dos ícones locais
     │   ├── models/conversation.dart  Conversation, ChatTurn e JSON
     │   ├── models/llm_model.dart     catálogo de modelos GGUF Q4_K_M e níveis
     │   └── services/
     │       ├── conversation_store.dart  persistência local das conversas
+    │       ├── model_downloads.dart  download de modelos com progresso e retomada
     │       ├── model_settings_store.dart  modelo selecionado no dispositivo
     │       └── orbit_auth_service.dart  Firebase Auth + Google Sign-In
     └── test/
         ├── workspace_entry_test.dart         abertura direta do workspace sem login
         ├── conversation_store_test.dart      isolamento local por UID
         ├── llm_model_catalog_test.dart       integridade do catálogo de modelos
+        ├── model_downloads_test.dart         download, retomada e cancelamento
         ├── model_settings_store_test.dart    persistência do modelo selecionado
         ├── models_page_test.dart             tela Modelos de IA e seleção
         ├── widget_test.dart                  testes de widget da interface
@@ -65,6 +67,7 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Conversa | `_WelcomePanel`, `_ConversationView`, `_Composer`, `_ComposerAddMenuItem` |
 | Modelos de IA | `_ModelsPage`, `_ModelTierSection`, `_ModelCard`, `LlmModel`, `ModelTier`, `kOrbitModelCatalog`, `llmModelById` em `models/llm_model.dart` |
 | Modelo selecionado | `ModelSettingsStore`, `SharedPreferencesModelSettingsStore` em `services/model_settings_store.dart`; `_OrbitShellState._selectModel` |
+| Download de modelos | `ModelDownloadManager`, `ModelDownloadState`, `ModelDownloadStatus`, `formatDownloadSize` em `services/model_downloads.dart`; `_ModelDownloadControls` em `main.dart` |
 | Conectores | `_ConnectorsPage`, `_ConnectorSection`, `_ConnectorServiceRow`, `_ConnectorAction`, `_ConnectedAccountCard`, `_ServiceIcon`, `_ConnectorFilter` |
 | Arquivadas | `_ArchivePage`, `_ArchiveConversationRow`, `_ArchiveConversationDetails`, `_ArchiveEmptyState` |
 | Comum | `_PageIntro` |
@@ -82,6 +85,7 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Adicionar/remover modelo do catálogo local | `models/llm_model.dart` (`kOrbitModelCatalog`) |
 | Trocar o padrão do seletor de modelos | `models/llm_model.dart` (`kDefaultLlmModelId`) |
 | Persistir/recuperar modelo selecionado | `services/model_settings_store.dart` |
+| Baixar/retomar/cancelar modelo GGUF | `services/model_downloads.dart`, `_ModelDownloadControls` |
 | Adicionar/remover conector Google | `_googleServices`, `_connectGoogleService`, `_disconnectGoogle` |
 | Campo de mensagem e anexos | `_Composer`, `_attachFiles` |
 | Formato salvo no histórico | `models/conversation.dart` (+ chave de versão em `conversation_store.dart`) |

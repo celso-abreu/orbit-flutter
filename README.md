@@ -36,7 +36,7 @@ A tela **Modelos** (ícone de chip na barra lateral) lista um catálogo de model
 - **Equilibrados (~1,9–2,0 GB):** Qwen2.5 3B Instruct, Llama 3.2 3B Instruct (padrão, marcado como *Recomendado*) e SmolLM3 3B.
 - **Inteligentes (~2,5–3,5 GB):** Qwen3.5 4B, Phi-4-mini Instruct, Gemma 3 4B e Gemma 4 E2B.
 
-Cada cartão mostra tamanho aproximado, pontos fortes e o repositório no Hugging Face, com um botão para copiar o link direto do arquivo `.gguf` (para baixar no navegador ou com `huggingface-cli`). A escolha fica salva no dispositivo (`SharedPreferences`) e aparece na tela inicial e nas respostas demonstrativas do chat. A inferência local (llama.cpp) ainda **não** está integrada: o catálogo organiza e lembra quais modelos baixar e usar quando a integração real chegar.
+Cada cartão mostra tamanho aproximado, pontos fortes e o repositório no Hugging Face, com um botão **Baixar** que salva o arquivo `.gguf` direto no aparelho — com progresso, velocidade, cancelamento e retomada automática se a conexão cair — além do botão para copiar o link direto (para usar no navegador ou com `huggingface-cli`). Os downloads ficam na pasta privada do app (Documentos/models) e podem ser removidos pelo próprio cartão. A escolha fica salva no dispositivo (`SharedPreferences`) e aparece na tela inicial e nas respostas demonstrativas do chat. A inferência local (llama.cpp) ainda **não** está integrada: o catálogo organiza e lembra quais modelos baixar e usar quando a integração real chegar.
 
 ## O que já funciona
 

@@ -44,6 +44,31 @@ jobs:
         run: |
           flutter create --no-pub --project-name orbit_flutter --org com.orbitapp --platforms android .ci_scaffold
           cp -R .ci_scaffold/android ./android
+      - name: Ensure INTERNET permission in release manifest
+        run: |
+          manifest="android/app/src/main/AndroidManifest.xml"
+          if [ ! -f "$manifest" ]; then
+            echo "::error title=manifest::$manifest nao encontrado"
+            exit 1
+          fi
+          if ! grep -q 'android.permission.INTERNET' "$manifest"; then
+            python3 - "$manifest" <<'PY'
+          import re, sys
+          path = sys.argv[1]
+          text = open(path, encoding='utf-8').read()
+          match = re.search(r'<manifest\b[^>]*>\n', text)
+          if match is None:
+              raise SystemExit('tag <manifest> nao encontrada')
+          permission = '    <uses-permission android:name="android.permission.INTERNET"/>\n'
+          text = text[:match.end()] + permission + text[match.end():]
+          open(path, 'w', encoding='utf-8').write(text)
+          PY
+          fi
+          if ! grep -q 'android.permission.INTERNET' "$manifest"; then
+            echo "::error title=manifest::permissao INTERNET nao aplicada"
+            exit 1
+          fi
+          echo "::notice title=manifest::INTERNET garantido em $manifest"
       - name: Set Android compile SDK
         run: |
           if [ -f android/app/build.gradle.kts ]; then

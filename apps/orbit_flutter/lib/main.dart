@@ -12,6 +12,7 @@ import 'models/llm_model.dart';
 import 'orbit_apple_tokens.dart';
 import 'orbit_icons.dart';
 import 'services/conversation_store.dart';
+import 'services/model_downloads.dart';
 import 'services/model_settings_store.dart';
 import 'services/orbit_auth_service.dart';
 
@@ -2873,11 +2874,23 @@ class _ConnectorAction extends StatelessWidget {
   }
 }
 
-class _ModelsPage extends StatelessWidget {
+class _ModelsPage extends StatefulWidget {
   const _ModelsPage({required this.selectedModelId, required this.onSelect});
 
   final String selectedModelId;
   final ValueChanged<LlmModel> onSelect;
+
+  @override
+  State<_ModelsPage> createState() => _ModelsPageState();
+}
+
+class _ModelsPageState extends State<_ModelsPage> {
+  @override
+  void initState() {
+    super.initState();
+    // Marca os cartões de modelos já baixados como concluídos.
+    ModelDownloadManager.instance.prefetch();
+  }
 
   @override
   Widget build(BuildContext context) => Center(
@@ -2895,8 +2908,8 @@ class _ModelsPage extends StatelessWidget {
               for (final tier in ModelTier.values) ...[
                 _ModelTierSection(
                   tier: tier,
-                  selectedModelId: selectedModelId,
-                  onSelect: onSelect,
+                  selectedModelId: widget.selectedModelId,
+                  onSelect: widget.onSelect,
                 ),
                 const SizedBox(height: 24),
               ],
@@ -2923,7 +2936,7 @@ class _ModelsPage extends StatelessWidget {
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'A escolha fica salva neste dispositivo. A inferência local ainda não está integrada: as respostas do chat seguem em modo demonstração. Para baixar um modelo, copie o link e abra no navegador ou no huggingface-cli.',
+                        'A escolha fica salva neste dispositivo. A inferência local ainda não está integrada: as respostas do chat seguem em modo demonstração. Toque em Baixar para salvar o arquivo GGUF no aparelho — dá para cancelar e o download retoma de onde parou se a conexão cair. Também é possível copiar o link e usar o navegador ou o huggingface-cli.',
                         style: OrbitAppleTokens.footnote,
                       ),
                     ),
@@ -3079,6 +3092,15 @@ class _ModelCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 6),
+                ValueListenableBuilder<ModelDownloadState>(
+                  valueListenable:
+                      ModelDownloadManager.instance.listenable(model.id),
+                  builder: (context, state, _) => _ModelDownloadControls(
+                    model: model,
+                    state: state,
+                  ),
+                ),
               ],
             ),
           ),
@@ -3097,6 +3119,125 @@ class _ModelCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ModelDownloadControls extends StatelessWidget {
+  const _ModelDownloadControls({required this.model, required this.state});
+
+  final LlmModel model;
+  final ModelDownloadState state;
+
+  @override
+  Widget build(BuildContext context) {
+    switch (state.status) {
+      case ModelDownloadStatus.downloading:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LinearProgressIndicator(value: state.progress),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _downloadProgressLabel(state),
+                    style: OrbitAppleTokens.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                IconButton(
+                  key: Key('model-download-cancel-${model.id}'),
+                  tooltip: 'Cancelar download',
+                  iconSize: 18,
+                  onPressed: () =>
+                      ModelDownloadManager.instance.cancel(model.id),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+          ],
+        );
+      case ModelDownloadStatus.completed:
+        return Row(
+          children: [
+            const Icon(
+              Icons.check_circle,
+              size: 18,
+              color: OrbitAppleTokens.accent,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Baixado no aparelho · ${formatDownloadSize(state.totalBytes)}',
+                style: OrbitAppleTokens.caption,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            IconButton(
+              key: Key('model-download-remove-${model.id}'),
+              tooltip: 'Remover download',
+              iconSize: 18,
+              onPressed: () => ModelDownloadManager.instance.remove(model.id),
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ],
+        );
+      case ModelDownloadStatus.error:
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: 18,
+              color: OrbitAppleTokens.destructive,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                state.errorMessage ?? 'Falha no download.',
+                style: OrbitAppleTokens.caption,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            IconButton(
+              key: Key('model-download-retry-${model.id}'),
+              tooltip: 'Tentar novamente',
+              iconSize: 18,
+              onPressed: () => ModelDownloadManager.instance.start(model),
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        );
+      case ModelDownloadStatus.idle:
+        return FilledButton.icon(
+          key: Key('model-download-${model.id}'),
+          onPressed: () => ModelDownloadManager.instance.start(model),
+          icon: const Icon(Icons.download, size: 18),
+          label: const Text('Baixar'),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(38),
+            visualDensity: VisualDensity.compact,
+          ),
+        );
+    }
+  }
+}
+
+String _downloadProgressLabel(ModelDownloadState state) {
+  final received = formatDownloadSize(state.receivedBytes);
+  final total = state.totalBytes > 0
+      ? ' de ${formatDownloadSize(state.totalBytes)}'
+      : '';
+  final percent = state.progress != null
+      ? ' · ${(state.progress! * 100).toStringAsFixed(0)}%'
+      : '';
+  final speed = state.bytesPerSecond > 0
+      ? ' · ${formatDownloadSize(state.bytesPerSecond.round())}/s'
+      : '';
+  return '$received$total$percent$speed';
 }
 
 class _ArchivePage extends StatelessWidget {

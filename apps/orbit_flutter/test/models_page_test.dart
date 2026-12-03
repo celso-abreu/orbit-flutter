@@ -113,6 +113,28 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('cartões de modelo mostram o botão de download', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modelos'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('model-download-qwen3.5-0.8b')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('model-card-qwen3.5-0.8b')),
+        matching: find.text('Baixar'),
+      ),
+      findsOneWidget,
+    );
+  });
 }
 
 class _MemoryConversationStore implements ConversationStore {

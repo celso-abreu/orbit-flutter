@@ -1,0 +1,340 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../models/llm_model.dart';
+
+/// Estado do download de um modelo GGUF em um instante.
+enum ModelDownloadStatus { idle, downloading, completed, error }
+
+/// Snapshot imutável do andamento de um download de modelo.
+@immutable
+class ModelDownloadState {
+  const ModelDownloadState({
+    required this.status,
+    this.receivedBytes = 0,
+    this.totalBytes = -1,
+    this.bytesPerSecond = 0,
+    this.errorMessage,
+  });
+
+  final ModelDownloadStatus status;
+
+  /// Bytes já gravados no arquivo parcial (inclui o retomar de antes).
+  final int receivedBytes;
+
+  /// Tamanho total esperado em bytes, ou -1 quando o servidor não informou.
+  final int totalBytes;
+
+  /// Velocidade média recent em bytes por segundo, durante o download.
+  final double bytesPerSecond;
+
+  final String? errorMessage;
+
+  /// Progresso entre 0 e 1, ou null quando o tamanho total é desconhecido.
+  double? get progress =>
+      totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0.0, 1.0) : null;
+}
+
+/// Gerencia o download dos modelos GGUF do catálogo direto do Hugging Face,
+/// gravando em `<documentos do app>/models/<arquivo>.gguf`.
+///
+/// Downloads usam `dart:io` (sem dependência HTTP extra), gravam em um
+/// arquivo `.part` e retomam de onde pararam com o cabeçalho `Range` quando
+/// a conexão cai ou o usuário cancela.
+class ModelDownloadManager {
+  ModelDownloadManager({Future<Directory> Function()? modelsDirectory})
+      : _modelsDirectory = modelsDirectory;
+
+  /// Instância compartilhada pela interface.
+  static final ModelDownloadManager instance = ModelDownloadManager();
+
+  final Future<Directory> Function()? _modelsDirectory;
+  final _notifiers = <String, ValueNotifier<ModelDownloadState>>{};
+  final _clients = <String, HttpClient>{};
+  final _cancelRequested = <String>{};
+  bool _prefetched = false;
+
+  /// Estado observável de um modelo; criado sob demanda como idle.
+  ValueListenable<ModelDownloadState> listenable(String modelId) =>
+      _notifiers.putIfAbsent(
+        modelId,
+        () => ValueNotifier(
+          const ModelDownloadState(status: ModelDownloadStatus.idle),
+        ),
+      );
+
+  /// Marca como concluídos os modelos cujo arquivo já existe no aparelho.
+  Future<void> prefetch() async {
+    if (_prefetched) return;
+    _prefetched = true;
+    try {
+      final directory = await _resolveDirectory();
+      for (final model in kOrbitModelCatalog) {
+        final file = File('${directory.path}/${model.file}');
+        if (!file.existsSync()) continue;
+        final length = file.lengthSync();
+        if (length <= 0) continue;
+        listenable(model.id).value = ModelDownloadState(
+          status: ModelDownloadStatus.completed,
+          receivedBytes: length,
+          totalBytes: length,
+        );
+      }
+    } catch (_) {
+      // Sem acesso ao armazenamento os cartões seguem em idle.
+    }
+  }
+
+  /// Inicia (ou retoma) o download do modelo. A future completa quando o
+  /// download termina, falha ou é cancelado.
+  Future<ModelDownloadState> start(LlmModel model) async {
+    final modelId = model.id;
+    final current = listenable(modelId).value;
+    if (current.status == ModelDownloadStatus.downloading) return current;
+
+    final Directory directory;
+    try {
+      directory = await _resolveDirectory();
+    } catch (_) {
+      return _setState(
+        modelId,
+        const ModelDownloadState(
+          status: ModelDownloadStatus.error,
+          errorMessage:
+              'Não foi possível acessar o armazenamento do app.',
+        ),
+      );
+    }
+
+    final finalFile = File('${directory.path}/${model.file}');
+    if (finalFile.existsSync() && finalFile.lengthSync() > 0) {
+      final length = finalFile.lengthSync();
+      return _setState(
+        modelId,
+        ModelDownloadState(
+          status: ModelDownloadStatus.completed,
+          receivedBytes: length,
+          totalBytes: length,
+        ),
+      );
+    }
+
+    return _runDownload(model, finalFile, File('${finalFile.path}.part'));
+  }
+
+  /// Cancela o download em andamento mantendo o arquivo parcial para a
+  /// próxima retomada.
+  Future<void> cancel(String modelId) async {
+    _cancelRequested.add(modelId);
+    _clients[modelId]?.close(force: true);
+  }
+
+  /// Remove o arquivo baixado (ou parcial) do aparelho.
+  Future<void> remove(String modelId) async {
+    await cancel(modelId);
+    try {
+      final directory = await _resolveDirectory();
+      for (final model in kOrbitModelCatalog.where((m) => m.id == modelId)) {
+        final base = File('${directory.path}/${model.file}');
+        if (base.existsSync()) await base.delete();
+        final partial = File('${base.path}.part');
+        if (partial.existsSync()) await partial.delete();
+      }
+    } catch (_) {
+      // Ignora falhas de exclusão; o estado volta a idle do mesmo jeito.
+    }
+    _setState(
+      modelId,
+      const ModelDownloadState(status: ModelDownloadStatus.idle),
+    );
+  }
+
+  Future<Directory> _resolveDirectory() async {
+    final factory = _modelsDirectory ?? _defaultModelsDirectory;
+    final directory = await factory();
+    if (!directory.existsSync()) {
+      directory.createSync(recursive: true);
+    }
+    return directory;
+  }
+
+  static Future<Directory> _defaultModelsDirectory() async => Directory(
+        '${(await getApplicationDocumentsDirectory()).path}/models',
+      );
+
+  Future<ModelDownloadState> _runDownload(
+    LlmModel model,
+    File finalFile,
+    File partialFile,
+  ) async {
+    final modelId = model.id;
+    final client = HttpClient();
+    _clients[modelId] = client;
+    var resumedBytes =
+        partialFile.existsSync() ? partialFile.lengthSync() : 0;
+    IOSink? sink;
+    try {
+      while (true) {
+        final request = await client.getUrl(Uri.parse(model.downloadUrl));
+        if (resumedBytes > 0) {
+          request.headers.set(HttpHeaders.rangeHeader, 'bytes=$resumedBytes-');
+        }
+        final response = await request.close();
+        if (response.statusCode ==
+                HttpStatus.requestedRangeNotSatisfiable &&
+            resumedBytes > 0) {
+          // O parcial não bate com o servidor: recomeça do zero.
+          resumedBytes = 0;
+          if (partialFile.existsSync()) await partialFile.delete();
+          continue;
+        }
+        if (response.statusCode != HttpStatus.ok &&
+            response.statusCode != HttpStatus.partialContent) {
+          throw _DownloadHttpException(response.statusCode);
+        }
+        final contentLength = response.contentLength;
+        final resumed = response.statusCode == HttpStatus.partialContent &&
+            resumedBytes > 0;
+        if (!resumed) resumedBytes = 0;
+        final total = contentLength > 0
+            ? (resumed ? resumedBytes + contentLength : contentLength)
+            : -1;
+        sink = partialFile.openSync(
+          mode: resumed ? FileMode.append : FileMode.write,
+        );
+        _setState(
+          modelId,
+          ModelDownloadState(
+            status: ModelDownloadStatus.downloading,
+            receivedBytes: resumedBytes,
+            totalBytes: total,
+          ),
+        );
+
+        var received = resumedBytes;
+        var sinceFlush = 0;
+        var lastSample = DateTime.now();
+        var lastReceived = received;
+        var speed = 0.0;
+        var lastNotify = lastSample;
+        await for (final chunk in response) {
+          sink!.addAll(chunk);
+          received += chunk.length;
+          sinceFlush += chunk.length;
+          if (sinceFlush >= 2 * 1024 * 1024) {
+            await sink!.flush();
+            sinceFlush = 0;
+          }
+          final now = DateTime.now();
+          final elapsedMs = now.difference(lastSample).inMilliseconds;
+          if (elapsedMs >= 500) {
+            speed = (received - lastReceived) * 1000 / elapsedMs;
+            lastSample = now;
+            lastReceived = received;
+          }
+          if (now.difference(lastNotify) >=
+              const Duration(milliseconds: 150)) {
+            lastNotify = now;
+            _setState(
+              modelId,
+              ModelDownloadState(
+                status: ModelDownloadStatus.downloading,
+                receivedBytes: received,
+                totalBytes: total,
+                bytesPerSecond: speed,
+              ),
+            );
+          }
+        }
+        await sink!.flush();
+        await sink!.close();
+        sink = null;
+
+        if (finalFile.existsSync()) await finalFile.delete();
+        await partialFile.rename(finalFile.path);
+        return _setState(
+          modelId,
+          ModelDownloadState(
+            status: ModelDownloadStatus.completed,
+            receivedBytes: received,
+            totalBytes: received,
+          ),
+        );
+      }
+    } catch (error) {
+      if (sink != null) {
+        try {
+          await sink!.close();
+        } catch (_) {
+          // O arquivo parcial já existe; seguir com o estado final.
+        }
+      }
+      final partialSize =
+          partialFile.existsSync() ? partialFile.lengthSync() : 0;
+      if (_cancelRequested.remove(modelId)) {
+        return _setState(
+          modelId,
+          ModelDownloadState(
+            status: ModelDownloadStatus.idle,
+            receivedBytes: partialSize,
+          ),
+        );
+      }
+      return _setState(
+        modelId,
+        ModelDownloadState(
+          status: ModelDownloadStatus.error,
+          receivedBytes: partialSize,
+          errorMessage: _describeDownloadError(error),
+        ),
+      );
+    } finally {
+      _clients.remove(modelId);
+      _cancelRequested.remove(modelId);
+      client.close();
+    }
+  }
+
+  ModelDownloadState _setState(String modelId, ModelDownloadState state) {
+    listenable(modelId).value = state;
+    return state;
+  }
+}
+
+class _DownloadHttpException implements Exception {
+  const _DownloadHttpException(this.statusCode);
+
+  final int statusCode;
+
+  @override
+  String toString() => 'HTTP $statusCode';
+}
+
+String _describeDownloadError(Object error) {
+  if (error is _DownloadHttpException) {
+    return 'O servidor de download respondeu ${error.statusCode}.';
+  }
+  if (error is SocketException) {
+    return 'Sem conexão estável. Toque em Baixar para retomar quando a rede voltar.';
+  }
+  return 'Não foi possível baixar o modelo. Toque em Tentar novamente.';
+}
+
+/// Formata bytes como '1,0 GB', '731 MB' ou '512 KB', com vírgula decimal
+/// como no restante da interface.
+String formatDownloadSize(int bytes) {
+  if (bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  var value = bytes.toDouble();
+  var unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  final decimals = (unit == 0 || value >= 100) ? 0 : 1;
+  final text = value.toStringAsFixed(decimals).replaceAll('.', ',');
+  return '$text ${units[unit]}';
+}
