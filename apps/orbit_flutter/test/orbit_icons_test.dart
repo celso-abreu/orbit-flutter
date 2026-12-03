@@ -9,6 +9,7 @@ import 'package:orbit_flutter/main.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/orbit_icons.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
+import 'package:orbit_flutter/services/model_downloads.dart';
 
 const _fontAssets = {
   'OrbitLuminousSymbols': 'assets/fonts/orbit_luminous_symbols.ttf',
@@ -119,6 +120,12 @@ void main() {
   });
 
   testWidgets('composer e modo anônimo usam os novos ícones', (tester) async {
+    // O menu do composer só habilita com um modelo no aparelho.
+    ModelDownloadManager.instance.debugSetStatus(
+      'llama-3.2-3b',
+      ModelDownloadStatus.completed,
+    );
+    addTearDown(ModelDownloadManager.instance.debugReset);
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
@@ -147,8 +154,8 @@ void main() {
     expect(find.byIcon(OrbitIcons.image), findsOneWidget);
     expect(find.byIcon(OrbitIcons.files), findsOneWidget);
     expect(find.text('Conectores'), findsOneWidget);
-    // Câmera e galeria seguem no menu, desabilitadas com legenda "Em breve".
-    expect(find.text('Em breve'), findsNWidgets(2));
+    // Câmera e galeria agora capturam/selecionam de verdade: sem "Em breve".
+    expect(find.text('Em breve'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

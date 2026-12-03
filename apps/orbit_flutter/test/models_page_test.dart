@@ -88,7 +88,7 @@ void main() {
     expect(find.textContaining('Modelo: Qwen3.5 0.8B'), findsOneWidget);
   });
 
-  testWidgets('restaura o modelo salvo e menciona o modelo na resposta demonstrativa', (tester) async {
+  testWidgets('restaura o modelo salvo na tela inicial', (tester) async {
     final settingsStore = _MemoryModelSettingsStore(savedModelId: 'gemma-4-e2b');
     await tester.pumpWidget(
       OrbitApp(store: _MemoryConversationStore(), modelStore: settingsStore),
@@ -96,38 +96,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Modelo: Gemma 4 E2B'), findsOneWidget);
-
-    await tester.enterText(
-      find.byKey(const Key('composer-input')),
-      'Explique o Dimensity 7300-Ultra',
-    );
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('send-button')));
-    for (var index = 0; index < 90; index++) {
-      await tester.pump(const Duration(milliseconds: 25));
-    }
-    await tester.pumpAndSettle();
-
     expect(
-      find.textContaining(
-        'o modelo Gemma 4 E2B (GGUF · Q4_K_M) ainda não está no aparelho',
-      ),
+      find.text('Baixe um modelo de IA para conversar offline.'),
       findsOneWidget,
     );
   });
 
-  testWidgets('avisa no chat que o modelo precisa ser baixado', (tester) async {
+  testWidgets('tela inicial conduz ao download do modelo', (tester) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
+    // Sem demo: o chip da tela inicial mostra o modelo pendente de download
+    // e o toque leva direto à tela Modelos.
     expect(
-      find.textContaining(
-        'Modo demonstração: baixe Llama 3.2 3B Instruct',
-      ),
+      find.textContaining('Modelo: Llama 3.2 3B Instruct · baixar'),
       findsOneWidget,
     );
 
-    await tester.tap(find.byKey(const Key('demo-banner-download')));
+    await tester.tap(find.byKey(const Key('welcome-model-chip')));
     await tester.pumpAndSettle();
 
     expect(find.text('Modelos de IA'), findsOneWidget);

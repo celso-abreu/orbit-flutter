@@ -67,7 +67,7 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Barra lateral | `OrbitSidebar`, `_SidebarNavButton`, `_ConversationSidebarRow`, `_SidebarDragArea` |
 | Cabeçalho desktop | `_WorkspaceHeader` |
 | Conversa | `_WelcomePanel`, `_ConversationView`, `_Composer`, `_ComposerAddMenuItem` |
-| Modelos de IA | `_ModelsPage`, `_ModelTierSection`, `_ModelCard`, `_ModelBadge`, `_ModelStorageCard`, `_Pill`, `_DemoModelBanner`, `LlmModel`, `ModelTier`, `kOrbitModelCatalog`, `llmModelById` em `models/llm_model.dart` |
+| Modelos de IA | `_ModelsPage`, `_ModelTierSection`, `_ModelCard`, `_ModelBadge`, `_ModelStorageCard`, `_Pill`, `LlmModel`, `ModelTier`, `kOrbitModelCatalog`, `llmModelById` em `models/llm_model.dart` |
 | Modelo selecionado | `ModelSettingsStore`, `SharedPreferencesModelSettingsStore` em `services/model_settings_store.dart`; `_OrbitShellState._selectModel` |
 | Download de modelos | `ModelDownloadManager`, `ModelDownloadState`, `ModelDownloadStatus`, `DownloadOverview`, `formatDownloadSize` em `services/model_downloads.dart`; `_ModelDownloadControls` em `main.dart` |
 | Resposta local da IA | `LocalInferenceService`, `LocalInferenceEngine`, `LlamaCppEngine`, `InferenceMessage`, `buildInferenceHistory` em `services/local_inference.dart`; `_runLocalInference` em `main.dart` |
@@ -82,7 +82,7 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Cor, fonte, raio, tamanho | `orbit_apple_tokens.dart` |
 | Ícones da interface | `orbit_icons.dart`, `tools/orbit_icons.json`; análise em [ICONOGRAPHY.md](ICONOGRAPHY.md) |
 | Tema global | `OrbitApp.build` em `main.dart` |
-| Enviar mensagem, resposta local ou demonstrativa, parar geração | `_OrbitShellState._sendMessage`, `_runLocalInference`, `_stopGeneration` |
+| Enviar mensagem, resposta local, parar geração | `_OrbitShellState._sendMessage`, `_runLocalInference`, `_stopGeneration` |
 | Renomear, arquivar, restaurar, excluir | `_OrbitShellState._renameConversation` e vizinhos |
 | Navegação e botão voltar | `_rememberCurrentScreen`, `_goBackOrHome`, `_handleSystemBack` |
 | Adicionar/remover modelo do catálogo local | `models/llm_model.dart` (`kOrbitModelCatalog`) |

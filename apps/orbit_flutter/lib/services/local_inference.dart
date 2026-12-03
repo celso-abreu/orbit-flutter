@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:llm_llamacpp/llm_llamacpp.dart';
 
 import '../models/conversation.dart';
@@ -88,6 +89,11 @@ class LocalInferenceService {
   /// Instância compartilhada pela interface.
   static final LocalInferenceService instance = LocalInferenceService();
 
+  /// Dublê de motor usado por [instance] apenas em testes de widget; em
+  /// produção permanece nulo e o llama.cpp é usado.
+  @visibleForTesting
+  static LocalInferenceEngine Function()? debugEngineFactory;
+
   final LocalInferenceEngine Function()? _engineFactory;
   LocalInferenceEngine? _engine;
   String? _loadedModelId;
@@ -100,7 +106,9 @@ class LocalInferenceService {
   Future<void> ensureLoaded(LlmModel model, String modelPath) async {
     if (_loadedModelId == model.id && _engine != null) return;
     await release();
-    final engine = _engineFactory?.call() ?? LlamaCppEngine();
+    final engine = _engineFactory?.call() ??
+        debugEngineFactory?.call() ??
+        LlamaCppEngine();
     try {
       await engine.load(model, modelPath);
     } catch (_) {

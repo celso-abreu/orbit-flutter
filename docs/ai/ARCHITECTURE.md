@@ -35,11 +35,11 @@ ConversationStore (interface) ← SharedPreferencesConversationStore
 - Chat anônimo: conversas com id iniciado em `anon-` ficam só em memória e são filtradas antes de salvar e nas listas.
 - Mudar o formato do JSON exige nova chave de versão ou migração, para não quebrar históricos existentes.
 
-## Geração de resposta (local + demonstração)
+## Geração de resposta (local)
 
 - Com o modelo escolhido **baixado**, `_sendMessage` carrega o GGUF no aparelho e gera a resposta em streaming: `LocalInferenceService` (`services/local_inference.dart`) mantém um único modelo carregado por vez (llama.cpp via `llm_llamacpp`, inferência em isolate, contexto de 2048 tokens, CPU) e troca descarregando o anterior quando o usuário seleciona outro modelo.
 - O histórico enviado ao modelo vem de `buildInferenceHistory`: prompt de sistema em português + até 8 trocas anteriores + a pergunta atual.
-- Sem download (ou com anexos, que o modelo local ainda não lê), o chat responde em modo demonstração palavra por palavra e mostra um banner 'Modo demonstração' com atalho para a tela Modelos.
+- Não há modo demonstração: sem o GGUF no aparelho o composer fica travado com a dica 'Baixe um modelo de IA para conversar' e a tela inicial conduz para o download. Com anexos (câmera, galeria ou arquivos via `image_picker`/`file_picker`), a inferência roda apenas com o texto — o modelo local não lê imagens.
 - `_generationToken` cancela a geração em andamento (parar ou nova geração); tokens que chegam após o cancelamento são ignorados.
 
 ## Downloads de modelos GGUF
@@ -99,3 +99,4 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-12-03: tela de login removida a pedido do usuário; o app abre direto no workspace sem sessão Firebase, sem modo convidado e sem menu de conta. O histórico passa a usar sempre a chave local legada; a identidade Google permanece apenas para os conectores.
 - 2026-12-03: botão **Baixar** nos cartões de modelo salva o GGUF no aparelho com progresso, cancelamento e retomada via `Range`; o workflow garante a permissão `INTERNET` no manifest de release, sem a qual o download (e os conectores Google) falharia no APK.
 - 2026-12-03: inferência local integrada via `llm_llamacpp` (llama.cpp): `services/local_inference.dart` mantém um modelo carregado por vez e o chat responde em streaming com o GGUF baixado; sem download, mantém o modo demonstração com banner. O APK passou a `--split-per-abi` (arm64-v8a publicado) com `LLM_LLAMACPP_ANDROID_VULKAN=0` (CPU only, Mali instável em Vulkan).
+- 2026-12-03: modo demonstração removido a pedido do usuário: sem GGUF no aparelho o composer trava e a tela inicial conduz ao download; câmera e galeria viram anexos reais via `image_picker`; saíram da interface as sugestões iniciais, o selo 'Anônimo', o chip global de download e o banner de demonstração. O ícone de launcher próprio (círculo com margem segura) é aplicado pelo workflow a partir de `branding/`.

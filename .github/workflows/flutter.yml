@@ -44,6 +44,12 @@ jobs:
         run: |
           flutter create --no-pub --project-name orbit_flutter --org com.orbitapp --platforms android .ci_scaffold
           cp -R .ci_scaffold/android ./android
+      - name: Apply Orbit launcher icon
+        run: |
+          cp -R "$GITHUB_WORKSPACE/branding/res/." android/app/src/main/res/
+          sed -i 's/android:label="orbit_flutter"/android:label="Orbit"/' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:label="Orbit"' android/app/src/main/AndroidManifest.xml \
+            || echo '::warning title=launcher::label do launcher não aplicado'
       - name: Ensure INTERNET permission in release manifest
         run: |
           manifest="android/app/src/main/AndroidManifest.xml"

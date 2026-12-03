@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:image_picker/image_picker.dart';
 
 import 'models/conversation.dart';
 import 'models/llm_model.dart';
@@ -353,9 +354,7 @@ class _OrbitShellState extends State<OrbitShell> {
     _refreshModelReadiness();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'Modelo selecionado: ${model.name} ($kModelQuantizationLabel).',
-        ),
+        content: Text('Modelo selecionado: ${model.name}.'),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -540,70 +539,34 @@ class _OrbitShellState extends State<OrbitShell> {
         ? ModelDownloadManager.instance.listenable(model.id).value.status ==
               ModelDownloadStatus.completed
         : false;
-    String? modelPath;
-    LlmModel? inferenceModel;
-    if (model != null && modelReady && turn.attachments.isEmpty) {
-      modelPath =
-          await ModelDownloadManager.instance.downloadedFilePath(model);
-      if (!mounted || token != _generationToken) return;
-      inferenceModel = model;
-    }
+    if (model == null || !modelReady) return;
 
-    if (modelPath != null && inferenceModel != null) {
-      await _runLocalInference(
-        model: inferenceModel,
-        modelPath: modelPath,
-        conversation: updated,
-        turn: turn,
-        prompt: prompt,
-        token: token,
-        isAnonymous: isAnonymous,
+    final modelPath =
+        await ModelDownloadManager.instance.downloadedFilePath(model);
+    if (!mounted || token != _generationToken) return;
+    if (modelPath == null) {
+      _replaceTurnResponse(
+        updated.id,
+        turn.id,
+        'O modelo ${model.name} não está mais no aparelho. '
+        'Baixe-o de novo na tela Modelos.',
+        failed: true,
       );
+      await _finishGeneration(token, isAnonymous);
       return;
     }
 
-    await _generateDemoResponse(
-      updated,
-      turn,
-      isAnonymous: isAnonymous,
+    await _runLocalInference(
+      model: model,
+      modelPath: modelPath,
+      conversation: updated,
+      turn: turn,
+      prompt: prompt.isEmpty && turn.attachments.isNotEmpty
+          ? '(O usuário anexou ${turn.attachments.join(', ')} sem texto.)'
+          : prompt,
       token: token,
+      isAnonymous: isAnonymous,
     );
-  }
-
-  /// Simula a resposta no modo demonstração (modelo não está no aparelho):
-  /// transmite palavra a palavra para o usuário ver o fluxo da conversa.
-  Future<void> _generateDemoResponse(
-    Conversation conversation,
-    ChatTurn turn, {
-    required bool isAnonymous,
-    required int token,
-  }) async {
-    final summary = turn.prompt.isEmpty
-        ? '${turn.attachments.length} arquivo(s) anexado(s)'
-        : turn.prompt.length > 160
-            ? '${turn.prompt.substring(0, 160)}…'
-            : turn.prompt;
-    final modelName = _selectedModel?.name;
-    final response = modelName == null
-        ? 'Entendi o pedido sobre “$summary”. Esta é uma resposta de demonstração do Orbit: escolha um modelo na tela Modelos para conversar.'
-        : 'Entendi o pedido sobre “$summary”. Esta é uma resposta de demonstração do Orbit: o modelo $modelName ($kModelQuantizationLabel) ainda não está no aparelho. Baixe-o na tela Modelos para a IA responder de verdade, 100% offline.';
-    final words = response.split(' ');
-    final generated = StringBuffer();
-    final responseDelay = OrbitAppleTokens.motionDuration(
-      context,
-      const Duration(milliseconds: 24),
-    );
-
-    for (final word in words) {
-      if (!mounted || token != _generationToken) return;
-      if (generated.isNotEmpty) generated.write(' ');
-      generated.write(word);
-      await Future<void>.delayed(responseDelay);
-      if (!mounted || token != _generationToken) return;
-      _replaceTurnResponse(conversation.id, turn.id, generated.toString());
-    }
-
-    await _finishGeneration(token, isAnonymous);
   }
 
   /// Regenera a resposta de um turno que falhou, mantendo a mensagem do
@@ -623,28 +586,31 @@ class _OrbitShellState extends State<OrbitShell> {
         ? ModelDownloadManager.instance.listenable(model.id).value.status ==
               ModelDownloadStatus.completed
         : false;
-    if (model != null && modelReady && turn.attachments.isEmpty) {
-      final modelPath =
+    String? modelPath;
+    if (model != null && modelReady) {
+      modelPath =
           await ModelDownloadManager.instance.downloadedFilePath(model);
       if (!mounted || token != _generationToken) return;
-      if (modelPath != null) {
-        await _runLocalInference(
-          model: model,
-          modelPath: modelPath,
-          conversation: conversation,
-          turn: turn,
-          prompt: turn.prompt,
-          token: token,
-          isAnonymous: isAnonymous,
-        );
-        return;
-      }
     }
-    await _generateDemoResponse(
-      conversation,
-      turn,
-      isAnonymous: isAnonymous,
+    if (model == null || !modelReady || modelPath == null) {
+      _replaceTurnResponse(
+        conversation.id,
+        turn.id,
+        'Baixe o modelo ${model?.name ?? 'selecionado'} na tela Modelos '
+        'para a IA responder no aparelho.',
+        failed: true,
+      );
+      await _finishGeneration(token, isAnonymous);
+      return;
+    }
+    await _runLocalInference(
+      model: model,
+      modelPath: modelPath,
+      conversation: conversation,
+      turn: turn,
+      prompt: turn.prompt,
       token: token,
+      isAnonymous: isAnonymous,
     );
   }
 
@@ -658,13 +624,6 @@ class _OrbitShellState extends State<OrbitShell> {
           duration: Duration(seconds: 2),
         ),
       );
-  }
-
-  void _applySuggestion(String prompt) {
-    _composerController.text = prompt;
-    _composerController.selection =
-        TextSelection.collapsed(offset: prompt.length);
-    _composerFocusNode.requestFocus();
   }
 
   /// Gera a resposta com o modelo GGUF rodando no aparelho (llama.cpp).
@@ -1125,10 +1084,6 @@ class _OrbitShellState extends State<OrbitShell> {
                     ),
                   ),
                   actions: [
-                    if (_isAnonymousChat) const _AnonymousBadge(),
-                    _GlobalDownloadChip(
-                      onOpenModels: () => _selectPage(_Page.models),
-                    ),
                     if (_page == _Page.home &&
                         _selectedConversationId == null)
                       _buildTopBarButton(
@@ -1151,7 +1106,7 @@ class _OrbitShellState extends State<OrbitShell> {
                               SnackBar(
                                 content: Text(
                                   _isAnonymousChat
-                                      ? 'Modo anônimo ativado: esta conversa não será salva no histórico.'
+                                      ? 'Modo anônimo ativado: nada será salvo no histórico.'
                                       : 'Modo anônimo desativado.',
                                 ),
                                 duration: const Duration(seconds: 2),
@@ -1185,14 +1140,12 @@ class _OrbitShellState extends State<OrbitShell> {
                             conversation: selected,
                             isWorkspaceScreen: isWorkspaceScreen,
                             sidebarVisible: _sidebarVisible,
-                            isAnonymousChat: _isAnonymousChat,
                             onToggleSidebar: () =>
                                 setState(() => _sidebarVisible = !_sidebarVisible),
                             onToggleAnonymous: () =>
                                 setState(() => _isAnonymousChat = !_isAnonymousChat),
                             onBack: _goBackOrHome,
                             onConversationAction: _handleConversationAction,
-                            onOpenModels: () => _selectPage(_Page.models),
                             accountMenu: null,
                           ),
                         Expanded(
@@ -1210,27 +1163,17 @@ class _OrbitShellState extends State<OrbitShell> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (selected != null &&
-                                    _selectedModel != null &&
-                                    _selectedModelDownloaded)
-                                  _ModelReadyChip(
-                                    model: _selectedModel!,
-                                    onOpenModels: () =>
-                                        _selectPage(_Page.models),
-                                  )
-                                else if (_selectedModel != null &&
-                                    !_selectedModelDownloaded)
-                                  _DemoModelBanner(
-                                    model: _selectedModel!,
-                                    onOpenModels: () =>
-                                        _selectPage(_Page.models),
-                                  ),
                                 _Composer(
                                   controller: _composerController,
                                   focusNode: _composerFocusNode,
                                   attachments: _pendingAttachments,
                                   isGenerating: _isGenerating,
+                                  modelReady: _selectedModelDownloaded,
                                   onAttach: _attachFiles,
+                                  onCamera: () =>
+                                      _pickImage(ImageSource.camera),
+                                  onGallery: () =>
+                                      _pickImage(ImageSource.gallery),
                                   onOpenConnectors: () =>
                                       _selectPage(_Page.connectors),
                                   onRemoveAttachment: (name) => setState(
@@ -1301,7 +1244,6 @@ class _OrbitShellState extends State<OrbitShell> {
           recentConversations: recent.take(3).toList(),
           onOpenModels: () => _selectPage(_Page.models),
           onOpenConversation: _selectConversation,
-          onSuggestion: _applySuggestion,
         );
     }
   }
@@ -1319,13 +1261,44 @@ class _OrbitShellState extends State<OrbitShell> {
       });
       if (merged.length > 10) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('O limite é de 10 anexos por mensagem.')),
+          const SnackBar(content: Text('Máximo de 10 anexos por mensagem.')),
         );
       }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Não foi possível escolher os arquivos: $error')),
+      );
+    }
+  }
+
+  /// Tira uma foto ou escolhe da galeria e anexa o arquivo à próxima
+  /// mensagem (o modelo de texto recebe apenas o nome do anexo).
+  Future<void> _pickImage(ImageSource source) async {
+    final label = source == ImageSource.camera ? 'a câmera' : 'a galeria';
+    try {
+      final file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1920,
+        imageQuality: 88,
+      );
+      if (file == null || !mounted) return;
+      final merged = {..._pendingAttachments, file.name};
+      final next = merged.take(10).toList();
+      setState(() {
+        _pendingAttachments
+          ..clear()
+          ..addAll(next);
+      });
+      if (merged.length > 10) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Máximo de 10 anexos por mensagem.')),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível abrir $label.')),
       );
     }
   }
@@ -1789,8 +1762,6 @@ class _WorkspaceHeader extends StatelessWidget {
     required this.onToggleSidebar,
     required this.onBack,
     required this.onConversationAction,
-    required this.onOpenModels,
-    this.isAnonymousChat = false,
     this.onToggleAnonymous,
     this.accountMenu,
   });
@@ -1802,8 +1773,6 @@ class _WorkspaceHeader extends StatelessWidget {
   final VoidCallback onToggleSidebar;
   final VoidCallback onBack;
   final void Function(Conversation, String) onConversationAction;
-  final VoidCallback onOpenModels;
-  final bool isAnonymousChat;
   final VoidCallback? onToggleAnonymous;
   final Widget? accountMenu;
 
@@ -1844,8 +1813,6 @@ class _WorkspaceHeader extends StatelessWidget {
                 ),
               ),
             ),
-            if (isAnonymousChat) const _AnonymousBadge(),
-            _GlobalDownloadChip(onOpenModels: onOpenModels),
             if (conversation == null &&
                 isWorkspaceScreen &&
                 onToggleAnonymous != null)
@@ -1891,38 +1858,12 @@ class _WelcomePanel extends StatelessWidget {
     required this.recentConversations,
     required this.onOpenModels,
     required this.onOpenConversation,
-    required this.onSuggestion,
   });
 
   final LlmModel? model;
   final bool modelDownloaded;
   final List<Conversation> recentConversations;
   final VoidCallback onOpenModels;
-  final void Function(Conversation) onOpenConversation;
-  final void Function(String prompt) onSuggestion;
-
-  static const List<({String label, String prompt, IconData icon})>
-      _suggestions = [
-    (
-      label: 'Resuma um texto',
-      prompt: 'Resuma o texto a seguir em três tópicos objetivos:',
-      icon: OrbitIcons.document,
-    ),
-    (
-      label: 'Ideias de nome',
-      prompt: 'Me dê dez ideias de nome para um aplicativo de produtividade.',
-      icon: OrbitIcons.chat,
-    ),
-    (
-      label: 'Explique um código',
-      prompt:
-          'Explique este código passo a passo, como para quem está começando:',
-      // Ícone de código do Material: OrbitIcons.files conflitaria com o
-      // item "Arquivos" do menu do composer (teste de ícones).
-      icon: Icons.code_rounded,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final modelName = model?.name;
@@ -1963,8 +1904,10 @@ class _WelcomePanel extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Escreva sua mensagem abaixo para começar.',
+                      Text(
+                        modelDownloaded
+                            ? 'Escreva sua mensagem abaixo para começar.'
+                            : 'Baixe um modelo de IA para conversar offline.',
                         textAlign: TextAlign.center,
                         style: OrbitAppleTokens.secondaryBody,
                       ),
@@ -2002,26 +1945,7 @@ class _WelcomePanel extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 26),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Sugestões',
-                          style: OrbitAppleTokens.sectionHeader,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      for (final suggestion in _suggestions)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _SuggestionCard(
-                            label: suggestion.label,
-                            prompt: suggestion.prompt,
-                            icon: suggestion.icon,
-                            onSelected: () => onSuggestion(suggestion.prompt),
-                          ),
-                        ),
                       if (recentConversations.isNotEmpty) ...[
-                        const SizedBox(height: 10),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
@@ -2441,7 +2365,10 @@ class _Composer extends StatefulWidget {
     required this.focusNode,
     required this.attachments,
     required this.isGenerating,
+    required this.modelReady,
     required this.onAttach,
+    required this.onCamera,
+    required this.onGallery,
     required this.onOpenConnectors,
     required this.onRemoveAttachment,
     required this.onSend,
@@ -2452,7 +2379,13 @@ class _Composer extends StatefulWidget {
   final FocusNode focusNode;
   final List<String> attachments;
   final bool isGenerating;
+
+  /// Sem modelo baixado o composer fica travado e orienta o usuário para a
+  /// tela Modelos — não há mais modo demonstração.
+  final bool modelReady;
   final VoidCallback onAttach;
+  final VoidCallback onCamera;
+  final VoidCallback onGallery;
   final VoidCallback onOpenConnectors;
   final ValueChanged<String> onRemoveAttachment;
   final VoidCallback onSend;
@@ -2474,18 +2407,12 @@ class _ComposerState extends State<_Composer> {
         widget.onOpenConnectors();
         return;
       case _ComposerAddAction.camera:
-        _showUnavailable('A captura pela câmera estará disponível em breve.');
+        widget.onCamera();
         return;
       case _ComposerAddAction.gallery:
-        _showUnavailable('A seleção pela galeria estará disponível em breve.');
+        widget.onGallery();
         return;
     }
-  }
-
-  void _showUnavailable(String message) {
-    ScaffoldMessenger.of(context)
-      ..removeCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _buildMessageField({required bool compact}) => Semantics(
@@ -2495,7 +2422,7 @@ class _ComposerState extends State<_Composer> {
           key: const Key('composer-input'),
           controller: widget.controller,
           focusNode: widget.focusNode,
-          enabled: !widget.isGenerating,
+          enabled: widget.modelReady && !widget.isGenerating,
           minLines: 1,
           maxLines: compact ? 1 : 6,
           keyboardType: TextInputType.multiline,
@@ -2507,7 +2434,11 @@ class _ComposerState extends State<_Composer> {
           ),
           cursorColor: Colors.white,
           decoration: InputDecoration(
-            hintText: compact ? 'Fazer uma pergunta…' : 'Escreva sua mensagem…',
+            hintText: !widget.modelReady
+                ? 'Baixe um modelo de IA para conversar'
+                : compact
+                    ? 'Pergunte algo…'
+                    : 'Escreva sua mensagem…',
             filled: false,
             hintStyle: const TextStyle(
               color: OrbitAppleTokens.inputHint,
@@ -2568,25 +2499,21 @@ class _ComposerState extends State<_Composer> {
           borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: OrbitAppleTokens.composerControlBorder),
         ),
-        enabled: !widget.isGenerating,
+        enabled: widget.modelReady && !widget.isGenerating,
         onSelected: _handleAddAction,
         itemBuilder: (context) => const [
           PopupMenuItem(
             value: _ComposerAddAction.camera,
-            enabled: false,
             child: _ComposerAddMenuItem(
               icon: OrbitIcons.camera,
               label: 'Câmera',
-              badge: 'Em breve',
             ),
           ),
           PopupMenuItem(
             value: _ComposerAddAction.gallery,
-            enabled: false,
             child: _ComposerAddMenuItem(
               icon: OrbitIcons.image,
               label: 'Galeria',
-              badge: 'Em breve',
             ),
           ),
           PopupMenuItem(
@@ -2750,7 +2677,8 @@ class _ComposerState extends State<_Composer> {
               final hasDraft = value.text.trim().isNotEmpty;
               final isExpanded =
                   hasDraft || widget.attachments.isNotEmpty || widget.isGenerating;
-              final canSend = hasDraft || widget.attachments.isNotEmpty;
+              final canSend = widget.modelReady &&
+                  (hasDraft || widget.attachments.isNotEmpty);
               final duration = OrbitAppleTokens.motionDuration(
                 context,
                 const Duration(milliseconds: 180),
@@ -2792,12 +2720,10 @@ class _ComposerAddMenuItem extends StatelessWidget {
   const _ComposerAddMenuItem({
     required this.icon,
     required this.label,
-    this.badge,
   });
 
   final IconData icon;
   final String label;
-  final String? badge;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -2812,8 +2738,7 @@ class _ComposerAddMenuItem extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 14),
-            // Expanded mantém a linha dentro dos 256 px do menu mesmo
-            // com o selo "Em breve" acoplado.
+            // Expanded mantém a linha dentro dos 256 px do menu.
             Expanded(
               child: Text(
                 label,
@@ -2821,15 +2746,6 @@ class _ComposerAddMenuItem extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (badge != null) ...[
-              const SizedBox(width: 10),
-              Text(
-                badge!,
-                style: OrbitAppleTokens.caption.copyWith(
-                  color: OrbitAppleTokens.tertiaryLabel,
-                ),
-              ),
-            ],
           ],
         ),
       );
@@ -4117,182 +4033,6 @@ Widget _buildTopBarButton({
     );
 
 /// Pílula que lembra que o chat atual não será salvo.
-class _AnonymousBadge extends StatelessWidget {
-  const _AnonymousBadge();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(right: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: OrbitAppleTokens.warning,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          'Anônimo',
-          style: OrbitAppleTokens.caption.copyWith(
-            color: Colors.black,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
-}
-
-/// Chip global de progresso enquanto um modelo está baixando em segundo
-/// plano; toca para abrir a tela Modelos.
-class _GlobalDownloadChip extends StatelessWidget {
-  const _GlobalDownloadChip({required this.onOpenModels});
-
-  final VoidCallback onOpenModels;
-
-  @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<DownloadOverview>(
-        valueListenable: ModelDownloadManager.instance.overview,
-        builder: (context, overview, child) {
-          if (overview.activeModelId == null) return const SizedBox.shrink();
-          final total = overview.activeTotalBytes;
-          final label = total > 0
-              ? 'Baixando ${(overview.activeReceivedBytes / total * 100).round()}%'
-              : 'Baixando…';
-          return Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: Semantics(
-              button: true,
-              label: '$label. Abrir tela de modelos',
-              child: InkWell(
-                key: const Key('global-download-chip'),
-                borderRadius: BorderRadius.circular(999),
-                onTap: onOpenModels,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: OrbitAppleTokens.composerControl,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: OrbitAppleTokens.composerControlBorder,
-                    ),
-                  ),
-                  child: Text(
-                    label,
-                    style: OrbitAppleTokens.caption.copyWith(
-                      color: OrbitAppleTokens.composerControlForeground,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      );
-}
-
-/// Chip sobre o composer quando o modelo escolhido já está no aparelho.
-class _ModelReadyChip extends StatelessWidget {
-  const _ModelReadyChip({required this.model, required this.onOpenModels});
-
-  final LlmModel model;
-  final VoidCallback onOpenModels;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: '${model.name} pronto para responder offline. '
-            'Abrir tela de modelos',
-        child: InkWell(
-          key: const Key('model-ready-chip'),
-          borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-          onTap: onOpenModels,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: OrbitAppleTokens.groupedSurface,
-              borderRadius:
-                  BorderRadius.circular(OrbitAppleTokens.controlRadius),
-              border:
-                  Border.all(color: OrbitAppleTokens.separatorFor(context)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: OrbitAppleTokens.primaryLabel,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    '${model.name} · pronto offline',
-                    style: OrbitAppleTokens.caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const Icon(
-                  Icons.keyboard_arrow_right,
-                  size: 18,
-                  color: OrbitAppleTokens.secondaryLabel,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
-/// Cartão de sugestão da tela inicial: toca e preenche o composer.
-class _SuggestionCard extends StatelessWidget {
-  const _SuggestionCard({
-    required this.label,
-    required this.prompt,
-    required this.icon,
-    required this.onSelected,
-  });
-
-  final String label;
-  final String prompt;
-  final IconData icon;
-  final VoidCallback onSelected;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: '$label. Preencher o composer',
-        child: InkWell(
-          borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
-          onTap: onSelected,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: OrbitAppleTokens.groupedSurface,
-              borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
-              border: Border.all(color: OrbitAppleTokens.homeOutline),
-            ),
-            child: Row(
-              children: [
-                Icon(icon, size: 18, color: OrbitAppleTokens.secondaryLabel),
-                const SizedBox(width: 12),
-                Expanded(child: Text(label, style: OrbitAppleTokens.callout)),
-                const Icon(
-                  Icons.keyboard_arrow_right,
-                  size: 18,
-                  color: OrbitAppleTokens.tertiaryLabel,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
 /// Linha de conversa recente na tela inicial.
 class _RecentConversationRow extends StatelessWidget {
   const _RecentConversationRow({
@@ -4342,50 +4082,6 @@ class _RecentConversationRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Aviso no chat quando o modelo escolhido ainda não foi baixado.
-class _DemoModelBanner extends StatelessWidget {
-  const _DemoModelBanner({required this.model, required this.onOpenModels});
-
-  final LlmModel model;
-  final VoidCallback onOpenModels;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        decoration: BoxDecoration(
-          color: OrbitAppleTokens.groupedSurface,
-          borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-          border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
-        ),
-        child: Row(
-          children: [
-            const ExcludeSemantics(
-              child: Icon(
-                Icons.info_outline,
-                size: 18,
-                color: OrbitAppleTokens.secondaryLabel,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Modo demonstração: baixe ${model.name} para a IA responder no aparelho.',
-                style: OrbitAppleTokens.caption,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            TextButton(
-              key: const Key('demo-banner-download'),
-              onPressed: onOpenModels,
-              child: const Text('Baixar modelo'),
-            ),
-          ],
-        ),
-      );
 }
 
 /// Interpreta o [LlmModel.sizeLabel] ('533 MB', '1,9 GB') em bytes.

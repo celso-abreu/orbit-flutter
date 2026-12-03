@@ -87,6 +87,38 @@ class ModelDownloadManager {
   final _overview = ValueNotifier(const DownloadOverview());
   bool _prefetched = false;
 
+  /// Caminho devolvido por [downloadedFilePath] em testes de widget, onde o
+  /// canal do `path_provider` não responde. Nulo em produção.
+  @visibleForTesting
+  String? debugModelFilePath;
+
+  /// Marca o estado de um modelo sem tocar no disco (testes de widget).
+  @visibleForTesting
+  void debugSetStatus(String modelId, ModelDownloadStatus status) {
+    _prefetched = true;
+    final completed = status == ModelDownloadStatus.completed;
+    _setState(
+      modelId,
+      ModelDownloadState(
+        status: status,
+        receivedBytes: completed ? 1024 : 0,
+        totalBytes: completed ? 1024 : -1,
+      ),
+    );
+  }
+
+  /// Devolve todos os estados para idle (testes de widget).
+  @visibleForTesting
+  void debugReset() {
+    for (final notifier in _notifiers.values) {
+      notifier.value = const ModelDownloadState(
+        status: ModelDownloadStatus.idle,
+      );
+    }
+    _overview.value = const DownloadOverview();
+    _prefetched = false;
+  }
+
   /// Estado observável de um modelo; criado sob demanda como idle.
   ValueNotifier<ModelDownloadState> listenable(String modelId) =>
       _notifiers.putIfAbsent(
@@ -131,6 +163,8 @@ class ModelDownloadManager {
   /// widget o canal do `path_provider` não responde e a chamada não
   /// completa.
   Future<String?> downloadedFilePath(LlmModel model) async {
+    final debugPath = debugModelFilePath;
+    if (debugPath != null) return debugPath;
     try {
       final directory = await _resolveDirectory();
       final file = File('${directory.path}/${model.file}');
