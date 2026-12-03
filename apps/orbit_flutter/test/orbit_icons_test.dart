@@ -123,11 +123,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(OrbitIcons.add), findsOneWidget);
-    expect(find.byIcon(OrbitIcons.mic), findsOneWidget);
+    // Microfone stub removido do composer (volta quando a voz existir).
+    expect(find.byIcon(OrbitIcons.mic), findsNothing);
     expect(find.byIcon(OrbitIcons.arrowUpward), findsOneWidget);
     expect(find.byIcon(OrbitIcons.incognito), findsOneWidget);
     expect(find.byIcon(Icons.blur_circular), findsWidgets);
-    expect(find.byTooltip('Entrada por voz em breve'), findsOneWidget);
+    expect(find.byTooltip('Entrada por voz em breve'), findsNothing);
 
     await tester.tap(find.byKey(const Key('anonymous-chat-button')));
     await tester.pumpAndSettle();
@@ -146,6 +147,8 @@ void main() {
     expect(find.byIcon(OrbitIcons.image), findsOneWidget);
     expect(find.byIcon(OrbitIcons.files), findsOneWidget);
     expect(find.text('Conectores'), findsOneWidget);
+    // Câmera e galeria seguem no menu, desabilitadas com legenda "Em breve".
+    expect(find.text('Em breve'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 

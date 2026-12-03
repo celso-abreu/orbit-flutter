@@ -38,7 +38,8 @@ void main() {
     expect(find.byKey(const Key('composer-inline-actions')), findsOneWidget);
     expect(find.byKey(const Key('composer-bottom-actions')), findsNothing);
     expect(find.byTooltip('Adicionar conteúdo'), findsOneWidget);
-    expect(find.byTooltip('Entrada por voz em breve'), findsOneWidget);
+    // O microfone stub saiu do composer: só entra quando a voz existir.
+    expect(find.byTooltip('Entrada por voz em breve'), findsNothing);
 
     await tester.enterText(find.byKey(const Key('composer-input')), 'Olá, Orbit');
     await tester.pumpAndSettle();

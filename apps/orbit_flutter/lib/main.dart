@@ -2646,37 +2646,30 @@ class _ComposerState extends State<_Composer> {
           ),
           const SizedBox(width: 12),
         ],
-        // O botão de enviar só ganha espaço visível com texto/anexo (ou
-        // durante a geração, quando vira "parar"); sem isso o slot colapsa
-        // com uma animação curta e o campo ocupa a borda.
-        AnimatedContainer(
+        // O botão de enviar só fica visível com texto/anexo (ou durante a
+        // geração, quando vira "parar"): o slot permanece reservado para o
+        // campo não pular, e a entrada sai em fade + scale curtos.
+        AnimatedOpacity(
+          opacity: visible ? 1 : 0,
           duration: duration,
-          curve: Curves.easeOutCubic,
-          width: visible ? OrbitAppleTokens.controlMinSize : 0,
-          height: OrbitAppleTokens.controlMinSize,
-          clipBehavior: Clip.hardEdge,
-          alignment: Alignment.center,
-          child: AnimatedOpacity(
-            opacity: visible ? 1 : 0,
+          child: AnimatedScale(
+            scale: visible ? 1 : 0.85,
             duration: duration,
-            child: AnimatedScale(
-              scale: visible ? 1 : 0.85,
-              duration: duration,
-              child: ExcludeSemantics(
-                excluding: !visible,
-                child: _buildRoundButton(
-                  key: const Key('send-button'),
-                  tooltip: widget.isGenerating
-                      ? 'Parar resposta'
-                      : 'Enviar mensagem',
-                  onPressed: sendAction,
-                  emphasized: sendAction != null,
-                  icon: Icon(
-                    widget.isGenerating
-                        ? OrbitIcons.stop
-                        : OrbitIcons.arrowUpward,
-                    size: 20,
-                  ),
+            curve: Curves.easeOutCubic,
+            child: ExcludeSemantics(
+              excluding: !visible,
+              child: _buildRoundButton(
+                key: const Key('send-button'),
+                tooltip: widget.isGenerating
+                    ? 'Parar resposta'
+                    : 'Enviar mensagem',
+                onPressed: sendAction,
+                emphasized: sendAction != null,
+                icon: Icon(
+                  widget.isGenerating
+                      ? OrbitIcons.stop
+                      : OrbitIcons.arrowUpward,
+                  size: 20,
                 ),
               ),
             ),
