@@ -542,23 +542,22 @@ class _OrbitShellState extends State<OrbitShell> {
     }
 
     final model = _selectedModel;
-    final modelReady =
-        model != null &&
-            ModelDownloadManager.instance
-                .listenable(model.id)
-                .value
-                .status ==
-            ModelDownloadStatus.completed;
+    final modelReady = model != null
+        ? ModelDownloadManager.instance.listenable(model.id).value.status ==
+              ModelDownloadStatus.completed
+        : false;
     String? modelPath;
-    if (modelReady && model != null && turn.attachments.isEmpty) {
+    LlmModel? inferenceModel;
+    if (model != null && modelReady && turn.attachments.isEmpty) {
       modelPath =
           await ModelDownloadManager.instance.downloadedFilePath(model);
       if (!mounted || token != _generationToken) return;
+      inferenceModel = model;
     }
 
-    if (modelPath != null) {
+    if (modelPath != null && inferenceModel != null) {
       await _runLocalInference(
-        model: model,
+        model: inferenceModel,
         modelPath: modelPath,
         conversation: updated,
         turn: turn,
