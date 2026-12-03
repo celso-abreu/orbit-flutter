@@ -27,13 +27,28 @@ void main() {
     expect(find.text('Qwen3.5 0.8B'), findsOneWidget);
     expect(find.text('LFM2.5 1.2B Instruct'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Recomendado'), 240);
+    // O SelectableText de cada cartão também cria Scrollables, então o
+    // scrollable da lista precisa ser indicado explicitamente.
+    final modelsScrollable = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Scrollable),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Recomendado'),
+      240,
+      scrollable: modelsScrollable,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Equilibrados'), findsOneWidget);
     expect(find.text('Llama 3.2 3B Instruct'), findsOneWidget);
     expect(find.text('SmolLM3 3B'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Gemma 4 E2B'), 320);
+    await tester.scrollUntilVisible(
+      find.text('Gemma 4 E2B'),
+      320,
+      scrollable: modelsScrollable,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Inteligentes'), findsOneWidget);
     expect(find.text('Qwen3.5 4B'), findsOneWidget);
