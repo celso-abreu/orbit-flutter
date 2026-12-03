@@ -8,9 +8,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
-  checks: write
-  actions: write
 
 jobs:
   verify:
@@ -26,43 +23,25 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Analisa com saída capturada
+      - run: dart format lib test
+      - name: Verifica diffs do format
+        run: git diff --stat || true
+      - name: Analyze (com diagnóstico)
         run: |
           set +e
           dart analyze --format=machine > /tmp/analyze.txt 2>&1
-          echo "exit=$?" >> /tmp/analyze.txt
+          ANALYZE_EXIT=$?
           set -e
-          grep -E "^  \|ERROR" /tmp/analyze.txt | head -20 | while IFS='|' read -r _ code path line col msg rest; do
-            echo "::error title=analyzer::${code} ${path}:${line}:${col} ${msg}"
-          done
-          grep -E "^  \|WARNING" /tmp/analyze.txt | head -10 | while IFS='|' read -r _ code path line col msg rest; do
-            echo "::warning title=analyzer::${code} ${path}:${line}:${col} ${msg}"
-          done
-          echo "::notice title=analyze-exit::$(grep 'exit=' /tmp/analyze.txt) $(wc -l < /tmp/analyze.txt) linhas"
-          tail -3 /tmp/analyze.txt | cut -c1-450 | while IFS= read -r l; do
-            echo "::warning title=analyze-tail::$l"
-          done
-      - run: flutter pub get
-      - run: dart format lib test
-      - run: flutter analyze --no-fatal-infos
-      - name: Test (com diagnóstico)
-        run: |
-          set +e
-          flutter test --reporter expanded > /tmp/test.txt 2>&1
-          TEST_EXIT=$?
-          set -e
-          echo "flutter test exit=$TEST_EXIT"
-          grep -E "\[E\]$" /tmp/test.txt | sed 's/.*orbit_flutter\///' | sort -u | head -30 | while read -r line; do
-            echo "::error title=teste::${line}"
-          done
+          echo "analyze exit=$ANALYZE_EXIT"
           {
-            echo "## Diagnóstico dos testes (temporário)"
+            echo "## Diagnóstico do analyze (temporário)"
             echo '```'
-            tail -80 /tmp/test.txt
+            cat /tmp/analyze.txt
             echo '```'
-          } > /tmp/testdiag.md
-          gh pr comment 15 --body-file /tmp/testdiag.md
-          exit $TEST_EXIT
+          } > /tmp/analyze.md
+          gh pr comment 15 --body-file /tmp/analyze.md
+          exit $ANALYZE_EXIT
+      - run: flutter test
 
   android:
     name: Android APK
