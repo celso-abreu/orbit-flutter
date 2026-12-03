@@ -22,7 +22,7 @@ void main() {
     await tester.tap(find.text('Modelos'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Modelos de IA'), findsOneWidget);
+    expect(find.textContaining('GGUF Q4_K_M escolhidos'), findsOneWidget);
     expect(find.text('Rápidos'), findsOneWidget);
     expect(find.text('Qwen3.5 0.8B'), findsOneWidget);
     expect(find.text('LFM2.5 1.2B Instruct'), findsOneWidget);
@@ -36,7 +36,6 @@ void main() {
       'Equilibrados',
       'Qwen2.5 3B Instruct',
       'Llama 3.2 3B Instruct',
-      'Recomendado',
       'SmolLM3 3B',
       'Inteligentes',
       'Qwen3.5 4B',
@@ -116,7 +115,7 @@ void main() {
     await tester.tap(find.byKey(const Key('welcome-model-chip')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Modelos de IA'), findsOneWidget);
+    expect(find.text('Rápidos'), findsOneWidget);
     expect(
       find.textContaining('Nenhum modelo baixado'),
       findsOneWidget,

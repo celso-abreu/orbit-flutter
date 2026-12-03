@@ -8,32 +8,43 @@ import 'package:orbit_flutter/services/local_inference.dart';
 import 'package:orbit_flutter/services/model_downloads.dart';
 
 void main() {
-  testWidgets('sem modelo baixado o composer trava e conduz para os modelos',
+  testWidgets('sem modelo o composer aceita texto e o envio pede o download',
       (tester) async {
-    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    final store = _MemoryConversationStore();
+    await tester.pumpWidget(OrbitApp(store: store));
     await tester.pumpAndSettle();
 
     expect(find.text('O que devemos criar?'), findsOneWidget);
     expect(find.byTooltip('Abrir navegação'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
 
-    // Sem modelo no aparelho o chat fica travado: o modo demonstração
-    // não existe mais e a tela inicial conduz para o download.
-    expect(
-      find.text('Baixe um modelo de IA para conversar offline.'),
-      findsOneWidget,
-    );
+    // A caixa de texto e o upload funcionam sempre; sem modelo no
+    // aparelho, enviar aponta para a tela Modelos em vez de responder
+    // com demonstração.
     expect(
       tester
           .widget<TextField>(find.byKey(const Key('composer-input')))
           .enabled,
-      isFalse,
+      isTrue,
     );
-    expect(find.text('Baixe um modelo de IA para conversar'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('composer-input')),
+      'Olá, Orbit',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('send-button')));
+    await tester.pumpAndSettle();
 
+    expect(
+      find.text('O chat precisa de um modelo no aparelho.'),
+      findsOneWidget,
+    );
+    expect(store.conversations, isEmpty);
+
+    // O chip da tela inicial continua conduzindo ao download.
     await tester.tap(find.byKey(const Key('welcome-model-chip')));
     await tester.pumpAndSettle();
-    expect(find.text('Modelos de IA'), findsOneWidget);
+    expect(find.text('Rápidos'), findsOneWidget);
     expect(find.textContaining('Nenhum modelo baixado'), findsOneWidget);
   });
 

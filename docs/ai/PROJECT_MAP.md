@@ -67,7 +67,7 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Barra lateral | `OrbitSidebar`, `_SidebarNavButton`, `_ConversationSidebarRow`, `_SidebarDragArea` |
 | Cabeçalho desktop | `_WorkspaceHeader` |
 | Conversa | `_WelcomePanel`, `_ConversationView`, `_Composer`, `_ComposerAddMenuItem` |
-| Modelos de IA | `_ModelsPage`, `_ModelTierSection`, `_ModelCard`, `_ModelBadge`, `_ModelStorageCard`, `_Pill`, `LlmModel`, `ModelTier`, `kOrbitModelCatalog`, `llmModelById` em `models/llm_model.dart` |
+| Modelos de IA | `_ModelsPage`, `_ModelTierSection`, `_ModelCard`, `_ModelStorageCard`, `LlmModel`, `ModelTier`, `kOrbitModelCatalog`, `llmModelById` em `models/llm_model.dart` |
 | Modelo selecionado | `ModelSettingsStore`, `SharedPreferencesModelSettingsStore` em `services/model_settings_store.dart`; `_OrbitShellState._selectModel` |
 | Download de modelos | `ModelDownloadManager`, `ModelDownloadState`, `ModelDownloadStatus`, `DownloadOverview`, `formatDownloadSize` em `services/model_downloads.dart`; `_ModelDownloadControls` em `main.dart` |
 | Resposta local da IA | `LocalInferenceService`, `LocalInferenceEngine`, `LlamaCppEngine`, `InferenceMessage`, `buildInferenceHistory` em `services/local_inference.dart`; `_runLocalInference` em `main.dart` |

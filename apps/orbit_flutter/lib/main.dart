@@ -21,28 +21,28 @@ const _googleServices = [
   _GoogleConnector(
     id: 'gmail',
     name: 'Gmail',
-    description: 'Mensagens e caixas de correio (somente leitura)',
+    description: 'Mensagens e caixas de correio',
     icon: OrbitIcons.mail, iconAsset: 'assets/google_2026/gmail.svg',
     scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
   ),
   _GoogleConnector(
     id: 'drive',
     name: 'Google Drive',
-    description: 'Arquivos e documentos (somente leitura)',
+    description: 'Arquivos e documentos',
     icon: OrbitIcons.folder, iconAsset: 'assets/google_2026/drive.svg',
     scopes: ['https://www.googleapis.com/auth/drive.readonly'],
   ),
   _GoogleConnector(
     id: 'calendar',
     name: 'Google Agenda',
-    description: 'Eventos e calendários (somente leitura)',
+    description: 'Eventos e calendários',
     icon: OrbitIcons.calendar, iconAsset: 'assets/google_2026/calendar.svg',
     scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
   ),
   _GoogleConnector(
     id: 'contacts',
     name: 'Google Contatos',
-    description: 'Contatos da conta (somente leitura)',
+    description: 'Contatos da conta',
     icon: OrbitIcons.contacts,
     iconAsset: 'assets/google_2026/contacts.png',
     scopes: ['https://www.googleapis.com/auth/contacts.readonly'],
@@ -50,28 +50,28 @@ const _googleServices = [
   _GoogleConnector(
     id: 'docs',
     name: 'Google Docs',
-    description: 'Documentos (somente leitura)',
+    description: 'Documentos',
     icon: OrbitIcons.document, iconAsset: 'assets/google_2026/docs.svg',
     scopes: ['https://www.googleapis.com/auth/documents.readonly'],
   ),
   _GoogleConnector(
     id: 'sheets',
     name: 'Google Sheets',
-    description: 'Planilhas (somente leitura)',
+    description: 'Planilhas',
     icon: OrbitIcons.spreadsheet, iconAsset: 'assets/google_2026/sheets.svg',
     scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
   ),
   _GoogleConnector(
     id: 'tasks',
     name: 'Google Tasks',
-    description: 'Tarefas e listas (somente leitura)',
+    description: 'Tarefas e listas',
     icon: OrbitIcons.checkCircle, iconAsset: 'assets/google_2026/tasks.svg',
     scopes: ['https://www.googleapis.com/auth/tasks.readonly'],
   ),
   _GoogleConnector(
     id: 'youtube',
     name: 'YouTube',
-    description: 'Dados da conta e canais (somente leitura)',
+    description: 'Dados da conta e canais',
     icon: OrbitIcons.video,
     iconAsset: 'assets/google_2026/youtube.svg',
     scopes: ['https://www.googleapis.com/auth/youtube.readonly'],
@@ -491,6 +491,26 @@ class _OrbitShellState extends State<OrbitShell> {
     final prompt = _composerController.text.trim();
     if ((prompt.isEmpty && _pendingAttachments.isEmpty) || _isGenerating) return;
 
+    // Sem modelo no aparelho o envio não cria conversa: orienta para o
+    // download em vez de responder com demonstração.
+    final model = _selectedModel;
+    if (model == null ||
+        ModelDownloadManager.instance.listenable(model.id).value.status !=
+            ModelDownloadStatus.completed) {
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('O chat precisa de um modelo no aparelho.'),
+            action: SnackBarAction(
+              label: 'Modelos',
+              onPressed: () => _selectPage(_Page.models),
+            ),
+          ),
+        );
+      return;
+    }
+
     final now = DateTime.now();
     final existing = _selectedConversation;
     final isAnon = _isAnonymousChat && existing == null;
@@ -533,13 +553,6 @@ class _OrbitShellState extends State<OrbitShell> {
     if (!isAnonymous) {
       await _saveHistory();
     }
-
-    final model = _selectedModel;
-    final modelReady = model != null
-        ? ModelDownloadManager.instance.listenable(model.id).value.status ==
-              ModelDownloadStatus.completed
-        : false;
-    if (model == null || !modelReady) return;
 
     final modelPath =
         await ModelDownloadManager.instance.downloadedFilePath(model);
@@ -1056,66 +1069,88 @@ class _OrbitShellState extends State<OrbitShell> {
                 ),
           appBar: isDesktop
               ? null
-              : AppBar(
-                  toolbarHeight: OrbitAppleTokens.usesLargeText(context) ? 72 : 60,
-                  title: Semantics(
-                    header: true,
-                    child: Text(
-                      _page == _Page.models
-                          ? 'Modelos'
-                          : _page == _Page.connectors
-                              ? 'Conectores'
-                              : _page == _Page.archives
-                                  ? 'Arquivadas'
-                                  : selected?.title ?? 'Orbit',
-                      maxLines: OrbitAppleTokens.usesLargeText(context) ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  leading: _buildTopBarButton(
-                    tooltip: isWorkspaceScreen
-                        ? 'Abrir navegação'
-                        : 'Voltar',
-                    onPressed: isWorkspaceScreen
-                        ? () => _scaffoldKey.currentState?.openDrawer()
-                        : _goBackOrHome,
-                    icon: Icon(
-                      isWorkspaceScreen ? OrbitIcons.menu : OrbitIcons.arrowBack,
-                    ),
-                  ),
-                  actions: [
-                    if (_page == _Page.home &&
-                        _selectedConversationId == null)
-                      _buildTopBarButton(
-                        key: const Key('anonymous-chat-button'),
-                        tooltip: _isAnonymousChat
-                            ? 'Desativar chat anônimo'
-                            : 'Chat anônimo',
-                        active: _isAnonymousChat,
-                        icon: Icon(
-                          _isAnonymousChat
-                              ? OrbitIcons.incognitoActive
-                              : OrbitIcons.incognito,
+              : SafeArea(
+                  bottom: false,
+                  child: Container(
+                    height: OrbitAppleTokens.usesLargeText(context) ? 72 : 60,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: OrbitAppleTokens.separatorFor(context),
                         ),
-                        onPressed: () {
-                          setState(() => _isAnonymousChat = !_isAnonymousChat);
-                          final messenger = ScaffoldMessenger.of(context);
-                          messenger
-                            ..removeCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  _isAnonymousChat
-                                      ? 'Modo anônimo ativado: nada será salvo no histórico.'
-                                      : 'Modo anônimo desativado.',
-                                ),
-                                duration: const Duration(seconds: 2),
-                              ),
-                            );
-                        },
                       ),
-                    const SizedBox(width: 8),
-                  ],
+                    ),
+                    child: Row(
+                      children: [
+                        _buildTopBarButton(
+                          tooltip: isWorkspaceScreen
+                              ? 'Abrir navegação'
+                              : 'Voltar',
+                          onPressed: isWorkspaceScreen
+                              ? () => _scaffoldKey.currentState?.openDrawer()
+                              : _goBackOrHome,
+                          icon: Icon(
+                            isWorkspaceScreen
+                                ? OrbitIcons.menu
+                                : OrbitIcons.arrowBack,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              _page == _Page.models
+                                  ? 'Modelos'
+                                  : _page == _Page.connectors
+                                      ? 'Conectores'
+                                      : _page == _Page.archives
+                                          ? 'Arquivadas'
+                                          : selected?.title ?? 'Orbit',
+                              maxLines: OrbitAppleTokens.usesLargeText(context)
+                                  ? 2
+                                  : 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: OrbitAppleTokens.title3,
+                            ),
+                          ),
+                        ),
+                        if (_page == _Page.home &&
+                            _selectedConversationId == null)
+                          _buildTopBarButton(
+                            key: const Key('anonymous-chat-button'),
+                            tooltip: _isAnonymousChat
+                                ? 'Desativar chat anônimo'
+                                : 'Chat anônimo',
+                            active: _isAnonymousChat,
+                            icon: Icon(
+                              _isAnonymousChat
+                                  ? OrbitIcons.incognitoActive
+                                  : OrbitIcons.incognito,
+                            ),
+                            onPressed: () {
+                              setState(
+                                () => _isAnonymousChat = !_isAnonymousChat,
+                              );
+                              final messenger = ScaffoldMessenger.of(context);
+                              messenger
+                                ..removeCurrentSnackBar()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      _isAnonymousChat
+                                          ? 'Modo anônimo ativado: nada será salvo no histórico.'
+                                          : 'Modo anônimo desativado.',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
           body: Stack(
             children: [
@@ -1169,7 +1204,6 @@ class _OrbitShellState extends State<OrbitShell> {
                                   focusNode: _composerFocusNode,
                                   attachments: _pendingAttachments,
                                   isGenerating: _isGenerating,
-                                  modelReady: _selectedModelDownloaded,
                                   onAttach: _attachFiles,
                                   onCamera: () =>
                                       _pickImage(ImageSource.camera),
@@ -1249,22 +1283,27 @@ class _OrbitShellState extends State<OrbitShell> {
     }
   }
 
+  /// Anexa nomes respeitando o limite de 10 por mensagem.
+  void _addAttachmentNames(Iterable<String> names) {
+    final merged = {..._pendingAttachments, ...names};
+    final next = merged.take(10).toList();
+    setState(() {
+      _pendingAttachments
+        ..clear()
+        ..addAll(next);
+    });
+    if (merged.length > 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Máximo de 10 anexos por mensagem.')),
+      );
+    }
+  }
+
   Future<void> _attachFiles() async {
     try {
       final result = await FilePicker.platform.pickFiles(allowMultiple: true);
       if (result == null || !mounted) return;
-      final merged = {..._pendingAttachments, ...result.files.map((file) => file.name)};
-      final next = merged.take(10).toList();
-      setState(() {
-        _pendingAttachments
-          ..clear()
-          ..addAll(next);
-      });
-      if (merged.length > 10) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Máximo de 10 anexos por mensagem.')),
-        );
-      }
+      _addAttachmentNames(result.files.map((file) => file.name));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1284,18 +1323,7 @@ class _OrbitShellState extends State<OrbitShell> {
         imageQuality: 88,
       );
       if (file == null || !mounted) return;
-      final merged = {..._pendingAttachments, file.name};
-      final next = merged.take(10).toList();
-      setState(() {
-        _pendingAttachments
-          ..clear()
-          ..addAll(next);
-      });
-      if (merged.length > 10) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Máximo de 10 anexos por mensagem.')),
-        );
-      }
+      _addAttachmentNames([file.name]);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1804,7 +1832,7 @@ class _WorkspaceHeader extends StatelessWidget {
                 size: 22,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             Expanded(
               child: Semantics(
                 header: true,
@@ -2370,7 +2398,6 @@ class _Composer extends StatefulWidget {
     required this.focusNode,
     required this.attachments,
     required this.isGenerating,
-    required this.modelReady,
     required this.onAttach,
     required this.onCamera,
     required this.onGallery,
@@ -2384,10 +2411,6 @@ class _Composer extends StatefulWidget {
   final FocusNode focusNode;
   final List<String> attachments;
   final bool isGenerating;
-
-  /// Sem modelo baixado o composer fica travado e orienta o usuário para a
-  /// tela Modelos — não há mais modo demonstração.
-  final bool modelReady;
   final VoidCallback onAttach;
   final VoidCallback onCamera;
   final VoidCallback onGallery;
@@ -2427,7 +2450,7 @@ class _ComposerState extends State<_Composer> {
           key: const Key('composer-input'),
           controller: widget.controller,
           focusNode: widget.focusNode,
-          enabled: widget.modelReady && !widget.isGenerating,
+          enabled: !widget.isGenerating,
           minLines: 1,
           maxLines: compact ? 1 : 6,
           keyboardType: TextInputType.multiline,
@@ -2439,11 +2462,7 @@ class _ComposerState extends State<_Composer> {
           ),
           cursorColor: Colors.white,
           decoration: InputDecoration(
-            hintText: !widget.modelReady
-                ? 'Baixe um modelo de IA para conversar'
-                : compact
-                    ? 'Pergunte algo…'
-                    : 'Escreva sua mensagem…',
+            hintText: compact ? 'Pergunte algo…' : 'Escreva sua mensagem…',
             filled: false,
             hintStyle: const TextStyle(
               color: OrbitAppleTokens.inputHint,
@@ -2504,7 +2523,7 @@ class _ComposerState extends State<_Composer> {
           borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: OrbitAppleTokens.composerControlBorder),
         ),
-        enabled: widget.modelReady && !widget.isGenerating,
+        enabled: !widget.isGenerating,
         onSelected: _handleAddAction,
         itemBuilder: (context) => const [
           PopupMenuItem(
@@ -2682,8 +2701,7 @@ class _ComposerState extends State<_Composer> {
               final hasDraft = value.text.trim().isNotEmpty;
               final isExpanded =
                   hasDraft || widget.attachments.isNotEmpty || widget.isGenerating;
-              final canSend = widget.modelReady &&
-                  (hasDraft || widget.attachments.isNotEmpty);
+              final canSend = hasDraft || widget.attachments.isNotEmpty;
               final duration = OrbitAppleTokens.motionDuration(
                 context,
                 const Duration(milliseconds: 180),
@@ -2830,9 +2848,9 @@ class _GoogleConnector {
 }
 
 class _PageIntro extends StatelessWidget {
-  const _PageIntro({required this.title, required this.description});
+  const _PageIntro({this.title, required this.description});
 
-  final String title;
+  final String? title;
   final String description;
 
   @override
@@ -2841,11 +2859,13 @@ class _PageIntro extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-              header: true,
-              child: Text(title, style: OrbitAppleTokens.largeTitle),
-            ),
-            const SizedBox(height: 8),
+            if (title != null) ...[
+              Semantics(
+                header: true,
+                child: Text(title!, style: OrbitAppleTokens.largeTitle),
+              ),
+              const SizedBox(height: 8),
+            ],
             Text(description, style: OrbitAppleTokens.secondaryBody),
           ],
         ),
@@ -2935,8 +2955,7 @@ class _ConnectorsPageState extends State<_ConnectorsPage> {
           children: [
             const _PageIntro(
               title: 'Serviços Google',
-              description:
-                  'Conecte apenas o que deseja consultar. Todas as permissões são somente leitura.',
+              description: 'Somente leitura; conecte só o que for consultar.',
             ),
             if (widget.accountEmail != null) ...[
               _ConnectedAccountCard(
@@ -3478,10 +3497,9 @@ class _ModelsPageState extends State<_ModelsPage> {
             key: const Key('models-list'),
             padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
             children: [
-              const _PageIntro(
-                title: 'Modelos de IA',
-                description:
-                    'Catálogo GGUF Q4_K_M escolhido para rodar com velocidade e inteligência no POCO X7 (Dimensity 7300-Ultra), sem as quantizações de 1 bit que podem falhar no aparelho. Toque em um modelo para defini-lo como padrão do chat.',
+              const Text(
+                'GGUF Q4_K_M escolhidos para rodar bem no aparelho.',
+                style: OrbitAppleTokens.secondaryBody,
               ),
               const SizedBox(height: 18),
               const _ModelStorageCard(),
@@ -3592,8 +3610,8 @@ class _ModelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final meta = '${model.developer} · ${model.parameters} parâmetros · '
-        '${model.sizeLabel}';
+    final meta = '${model.developer} · ${model.sizeLabel} · '
+        '${kModelQuantizationLabel}';
     return Semantics(
       key: Key('model-card-${model.id}'),
       button: true,
@@ -3605,7 +3623,7 @@ class _ModelCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             decoration: BoxDecoration(
               color: OrbitAppleTokens.groupedSurface,
               borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
@@ -3613,83 +3631,61 @@ class _ModelCard extends StatelessWidget {
                 color: selected
                     ? OrbitAppleTokens.accent
                     : OrbitAppleTokens.separatorFor(context),
-                width: selected ? 1.6 : 1,
+                width: selected ? 1.5 : 1,
               ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _ModelBadge(model: model),
-                    const SizedBox(width: 12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  model.name,
-                                  style: OrbitAppleTokens.headline,
-                                ),
-                              ),
-                              if (model.isRecommended) ...[
-                                const SizedBox(width: 8),
-                                const _Pill(
-                                  label: 'Recomendado',
-                                  icon: Icons.star,
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(meta, style: OrbitAppleTokens.footnote),
-                        ],
+                      child: Text(
+                        model.name,
+                        style: OrbitAppleTokens.headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    IconButton(
-                      key: Key('model-copy-${model.id}'),
-                      tooltip: 'Copiar link de download no Hugging Face',
-                      iconSize: 18,
-                      onPressed: () => _copyDownloadLink(context, model),
-                      icon: const Icon(Icons.copy),
-                    ),
-                    if (selected)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 12),
-                        child: ExcludeSemantics(
-                          child: Icon(
-                            OrbitIcons.checkCircle,
-                            size: 22,
-                            color: OrbitAppleTokens.accent,
-                          ),
+                    if (model.isRecommended) ...[
+                      const SizedBox(width: 8),
+                      const ExcludeSemantics(
+                        child: Icon(
+                          Icons.star,
+                          size: 16,
+                          color: OrbitAppleTokens.secondaryLabel,
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    _Pill(label: kModelQuantizationLabel),
-                    if (selected)
-                      const _Pill(
-                        label: 'Ativo no chat',
-                        icon: Icons.auto_awesome,
-                        filled: true,
+                    ],
+                    if (selected) ...[
+                      const SizedBox(width: 8),
+                      const ExcludeSemantics(
+                        child: Icon(
+                          OrbitIcons.checkCircle,
+                          size: 20,
+                          color: OrbitAppleTokens.accent,
+                        ),
                       ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 2),
+                Text(
+                  meta,
+                  style: OrbitAppleTokens.footnote.copyWith(
+                    color: OrbitAppleTokens.secondaryLabel,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 8),
                 Text(
                   model.description,
                   style: OrbitAppleTokens.subhead.copyWith(
                     color: OrbitAppleTokens.secondaryLabel,
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 12),
                 ValueListenableBuilder<ModelDownloadState>(
@@ -3710,16 +3706,6 @@ class _ModelCard extends StatelessWidget {
     );
   }
 
-  Future<void> _copyDownloadLink(BuildContext context, LlmModel model) async {
-    await Clipboard.setData(ClipboardData(text: model.downloadUrl));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Link de download copiado. Cole no navegador ou no huggingface-cli.'),
-        duration: Duration(seconds: 3),
-      ),
-    );
-  }
 }
 
 class _ModelDownloadControls extends StatelessWidget {
@@ -3885,25 +3871,6 @@ class _ModelStorageCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: OrbitAppleTokens.elevatedSurface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: OrbitAppleTokens.separatorFor(context),
-                    ),
-                  ),
-                  child: const ExcludeSemantics(
-                    child: Icon(
-                      Icons.sd_storage,
-                      size: 22,
-                      color: OrbitAppleTokens.primaryLabel,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -3932,74 +3899,7 @@ class _ModelStorageCard extends StatelessWidget {
       );
 }
 
-/// Avatar do cartão de modelo com um ícone por nível de desempenho.
-class _ModelBadge extends StatelessWidget {
-  const _ModelBadge({required this.model});
 
-  final LlmModel model;
-
-  IconData get _icon => switch (model.tier) {
-        ModelTier.fast => Icons.bolt,
-        ModelTier.balanced => Icons.balance,
-        ModelTier.smart => Icons.psychology,
-      };
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: OrbitAppleTokens.elevatedSurface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
-        ),
-        child: ExcludeSemantics(
-          child: Icon(_icon, size: 22, color: OrbitAppleTokens.primaryLabel),
-        ),
-      );
-}
-
-/// Etiqueta compacta usada nos cartões de modelo.
-class _Pill extends StatelessWidget {
-  const _Pill({required this.label, this.icon, this.filled = false});
-
-  final String label;
-  final IconData? icon;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = filled ? Colors.black : OrbitAppleTokens.secondaryLabel;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: filled
-            ? OrbitAppleTokens.accent
-            : OrbitAppleTokens.elevatedSurface,
-        borderRadius: BorderRadius.circular(999),
-        border: filled
-            ? null
-            : Border.all(color: OrbitAppleTokens.separatorFor(context)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 13, color: foreground),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            style: OrbitAppleTokens.caption.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Botão circular da barra superior: mesma linguagem dos círculos do
 /// composer (alvo de 44pt, superfície tonal e contorno).
@@ -4136,9 +4036,7 @@ class _ArchivePage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
           children: [
             const _PageIntro(
-              title: 'Conversas arquivadas',
-              description:
-                  'Guarde conversas fora da lista principal e restaure-as quando precisar.',
+              description: 'Restaure ou exclua conversas guardadas.',
             ),
             if (conversations.isEmpty)
               const _ArchiveEmptyState()
