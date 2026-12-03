@@ -109,7 +109,30 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('com o modelo Gemma 4 E2B (GGUF Q4_K_M)'),
+      find.textContaining(
+        'o modelo Gemma 4 E2B (GGUF Q4_K_M) ainda não está no aparelho',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('avisa no chat que o modelo precisa ser baixado', (tester) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining(
+        'Modo demonstração: baixe Llama 3.2 3B Instruct',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('demo-banner-download')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Modelos de IA'), findsOneWidget);
+    expect(
+      find.textContaining('Nenhum modelo baixado'),
       findsOneWidget,
     );
   });

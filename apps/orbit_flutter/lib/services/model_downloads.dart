@@ -38,6 +38,15 @@ class ModelDownloadState {
       totalBytes > 0 ? (receivedBytes / totalBytes).clamp(0.0, 1.0) : null;
 }
 
+/// Resumo agregado dos downloads concluídos, para o cartão de armazenamento.
+@immutable
+class DownloadOverview {
+  const DownloadOverview({this.downloadedCount = 0, this.downloadedBytes = 0});
+
+  final int downloadedCount;
+  final int downloadedBytes;
+}
+
 /// Gerencia o download dos modelos GGUF do catálogo direto do Hugging Face,
 /// gravando em `<documentos do app>/models/<arquivo>.gguf`.
 ///
@@ -61,6 +70,7 @@ class ModelDownloadManager {
   final _notifiers = <String, ValueNotifier<ModelDownloadState>>{};
   final _clients = <String, HttpClient>{};
   final _cancelRequested = <String>{};
+  final _overview = ValueNotifier(const DownloadOverview());
   bool _prefetched = false;
 
   /// Estado observável de um modelo; criado sob demanda como idle.
@@ -71,6 +81,9 @@ class ModelDownloadManager {
           const ModelDownloadState(status: ModelDownloadStatus.idle),
         ),
       );
+
+  /// Total de modelos concluídos e bytes ocupados no aparelho.
+  ValueListenable<DownloadOverview> get overview => _overview;
 
   /// Marca como concluídos os modelos cujo arquivo já existe no aparelho.
   Future<void> prefetch() async {
@@ -83,16 +96,36 @@ class ModelDownloadManager {
         if (!file.existsSync()) continue;
         final length = file.lengthSync();
         if (length <= 0) continue;
-        listenable(model.id).value = ModelDownloadState(
-          status: ModelDownloadStatus.completed,
-          receivedBytes: length,
-          totalBytes: length,
+        _setState(
+          model.id,
+          ModelDownloadState(
+            status: ModelDownloadStatus.completed,
+            receivedBytes: length,
+            totalBytes: length,
+          ),
         );
       }
     } catch (_) {
       // Sem acesso ao armazenamento os cartões seguem em idle.
     }
   }
+
+  /// Caminho do arquivo GGUF já baixado, ou `null` se ainda não há download
+  /// concluído (ou o armazenamento não está acessível).
+  Future<String?> downloadedFilePath(LlmModel model) async {
+    try {
+      final directory = await _resolveDirectory();
+      final file = File('${directory.path}/${model.file}');
+      if (file.existsSync() && file.lengthSync() > 0) return file.path;
+    } catch (_) {
+      // Sem acesso ao armazenamento o modelo é tratado como não baixado.
+    }
+    return null;
+  }
+
+  /// Se o arquivo GGUF do modelo já está completo no aparelho.
+  Future<bool> isDownloaded(LlmModel model) async =>
+      (await downloadedFilePath(model)) != null;
 
   /// Inicia (ou retoma) o download do modelo. A future completa quando o
   /// download termina, falha ou é cancelado.
@@ -308,6 +341,21 @@ class ModelDownloadManager {
 
   ModelDownloadState _setState(String modelId, ModelDownloadState state) {
     listenable(modelId).value = state;
+    var count = 0;
+    var bytes = 0;
+    for (final model in kOrbitModelCatalog) {
+      final current = _notifiers[model.id]?.value;
+      if (current?.status == ModelDownloadStatus.completed) {
+        count++;
+        bytes += current!.totalBytes > 0
+            ? current.totalBytes
+            : current.receivedBytes;
+      }
+    }
+    _overview.value = DownloadOverview(
+      downloadedCount: count,
+      downloadedBytes: bytes,
+    );
     return state;
   }
 }

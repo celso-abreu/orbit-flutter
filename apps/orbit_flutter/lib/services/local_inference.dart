@@ -1,0 +1,223 @@
+import 'package:llm_llamacpp/llm_llamacpp.dart';
+
+import '../models/conversation.dart';
+import '../models/llm_model.dart';
+
+/// Papel de uma mensagem no histórico enviado ao modelo.
+enum InferenceRole { system, user, assistant }
+
+/// Uma mensagem de conversa para o motor de inferência.
+class InferenceMessage {
+  const InferenceMessage({required this.role, required this.content});
+
+  final InferenceRole role;
+  final String content;
+}
+
+/// Prompt de sistema usado em todas as conversas com o modelo local.
+const kOrbitSystemPrompt = 'Você é o Orbit, assistente de IA que roda 100% '
+    'no aparelho do usuário, sem internet. Responda sempre em português do '
+    'Brasil, de forma clara, direta e honesta. Se não souber algo, diga que '
+    'não sabe em vez de inventar.';
+
+/// Quantas trocas de conversa anterior vão para o modelo (além da atual).
+const kInferenceHistoryTurns = 8;
+
+/// Erro de carregamento ou geração do motor local, com mensagem amigável.
+class InferenceException implements Exception {
+  const InferenceException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Monta o histórico enviado ao modelo: prompt de sistema, trocas recentes
+/// da conversa (sem respostas vazias) e a pergunta atual.
+List<InferenceMessage> buildInferenceHistory({
+  required List<ChatTurn> turns,
+  required String prompt,
+  int maxTurns = kInferenceHistoryTurns,
+}) {
+  final messages = <InferenceMessage>[
+    const InferenceMessage(role: InferenceRole.system, content: kOrbitSystemPrompt),
+  ];
+  final start = turns.length > maxTurns ? turns.length - maxTurns : 0;
+  for (final turn in turns.sublist(start)) {
+    if (turn.prompt.trim().isNotEmpty) {
+      messages.add(
+        InferenceMessage(role: InferenceRole.user, content: turn.prompt),
+      );
+    }
+    if (turn.response.trim().isNotEmpty) {
+      messages.add(
+        InferenceMessage(role: InferenceRole.assistant, content: turn.response),
+      );
+    }
+  }
+  if (prompt.trim().isNotEmpty) {
+    messages.add(InferenceMessage(role: InferenceRole.user, content: prompt));
+  }
+  return messages;
+}
+
+/// Contrato do motor de inferência local usado pelo chat.
+///
+/// A implementação de produção carrega o GGUF com llama.cpp; os testes
+/// injetam um dublê por [LocalInferenceService.newWithEngine].
+abstract interface class LocalInferenceEngine {
+  /// Id do modelo atualmente carregado, ou `null` quando ocioso.
+  String? get loadedModelId;
+
+  /// Carrega o arquivo GGUF do modelo no aparelho.
+  Future<void> load(LlmModel model, String modelPath);
+
+  /// Gera a resposta em streaming; cada evento traz um pedaço de texto.
+  Stream<String> complete({required List<InferenceMessage> messages});
+
+  /// Libera a memória do modelo carregado.
+  Future<void> unload();
+}
+
+/// Mantém exatamente um modelo carregado por vez e troca sob demanda.
+class LocalInferenceService {
+  LocalInferenceService({LocalInferenceEngine Function()? engineFactory})
+      : _engineFactory = engineFactory;
+
+  /// Instância compartilhada pela interface.
+  static final LocalInferenceService instance = LocalInferenceService();
+
+  final LocalInferenceEngine Function()? _engineFactory;
+  LocalInferenceEngine? _engine;
+  String? _loadedModelId;
+
+  /// Id do modelo carregado agora, ou `null` quando nenhum está em memória.
+  String? get loadedModelId => _loadedModelId;
+
+  /// Garante que [model] esteja carregado a partir de [modelPath],
+  /// descarregando o anterior quando for outro modelo.
+  Future<void> ensureLoaded(LlmModel model, String modelPath) async {
+    if (_loadedModelId == model.id && _engine != null) return;
+    await release();
+    final engine = _engineFactory?.call() ?? LlamaCppEngine();
+    try {
+      await engine.load(model, modelPath);
+    } catch (_) {
+      await engine.unload();
+      rethrow;
+    }
+    _engine = engine;
+    _loadedModelId = model.id;
+  }
+
+  /// Responde com o modelo carregado; lança [InferenceException] se ocioso.
+  Stream<String> respond(List<InferenceMessage> messages) {
+    final engine = _engine;
+    if (engine == null) {
+      throw const InferenceException('Nenhum modelo carregado no aparelho.');
+    }
+    return engine.complete(messages: messages);
+  }
+
+  /// Descarrega o modelo atual e libera a memória.
+  Future<void> release() async {
+    final engine = _engine;
+    _engine = null;
+    _loadedModelId = null;
+    if (engine != null) await engine.unload();
+  }
+}
+
+/// Motor de produção: llama.cpp via `llm_llamacpp` (inferência em isolate).
+class LlamaCppEngine implements LocalInferenceEngine {
+  LlamaCppRepository? _repo;
+  LlamaCppChatRepository? _chat;
+  String? _modelId;
+  String _modelPath = '';
+
+  @override
+  String? get loadedModelId => _modelId;
+
+  @override
+  Future<void> load(LlmModel model, String modelPath) async {
+    await unload();
+    try {
+      final repo = LlamaCppRepository();
+      final loaded = await repo.loadModel(modelPath);
+      final chat = LlamaCppChatRepository.withModel(
+        loaded,
+        repo.bindings,
+        contextSize: 2048,
+        batchSize: 512,
+      );
+      _repo = repo;
+      _chat = chat;
+      _modelId = model.id;
+      _modelPath = loaded.path;
+    } catch (error) {
+      await _disposeQuietly();
+      throw InferenceException(_describeLoadError(error));
+    }
+  }
+
+  @override
+  Stream<String> complete({required List<InferenceMessage> messages}) {
+    final chat = _chat;
+    if (chat == null) {
+      throw const InferenceException('O modelo ainda não foi carregado.');
+    }
+    return chat
+        .streamChat(
+          _modelId ?? 'orbit',
+          messages: [
+            for (final message in messages)
+              LLMMessage(
+                role: switch (message.role) {
+                  InferenceRole.system => LLMRole.system,
+                  InferenceRole.user => LLMRole.user,
+                  InferenceRole.assistant => LLMRole.assistant,
+                },
+                content: message.content,
+              ),
+          ],
+        )
+        .map((chunk) => chunk.message?.content ?? '')
+        .where((token) => token.isNotEmpty);
+  }
+
+  @override
+  Future<void> unload() => _disposeQuietly();
+
+  Future<void> _disposeQuietly() async {
+    _chat?.dispose();
+    _chat = null;
+    final repo = _repo;
+    _repo = null;
+    _modelId = null;
+    final path = _modelPath;
+    _modelPath = '';
+    if (repo != null) {
+      if (path.isNotEmpty) repo.unloadModel(path);
+      repo.dispose();
+    }
+  }
+}
+
+String _describeLoadError(Object error) {
+  final text = '$error'.toLowerCase();
+  if (text.contains('architecture') ||
+      text.contains('tensor') ||
+      text.contains('gguf') ||
+      text.contains('magic') ||
+      text.contains('corrupt')) {
+    return 'o arquivo do modelo parece corrompido ou incompatível. '
+        'Remova o download na tela Modelos e baixe de novo.';
+  }
+  if (text.contains('memory') || text.contains('alloc') || text.contains('ram')) {
+    return 'o aparelho ficou sem memória para carregar este modelo. '
+        'Feche outros apps ou escolha um modelo menor.';
+  }
+  return 'não foi possível carregar o modelo no aparelho. '
+      'Tente novamente em instantes.';
+}

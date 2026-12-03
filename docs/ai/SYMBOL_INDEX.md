@@ -5,93 +5,102 @@ Gerado por `tools/gen_project_map.py`. **Nao edite a mao.** Atualize com:
 
 Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo inteiro.
 
-## `apps/orbit_flutter/lib/main.dart` (3446 linhas, 115.0 KB)
+## `apps/orbit_flutter/lib/main.dart` (3816 linhas, 127.2 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `_googleServices` | const | 19-78 |
-| `main` | func | 80-95 |
-| `loadOrbitIconFonts` | func | 96-105 |
-| `OrbitApp` | class | 107-223 |
-| `_Page` | enum | 225 |
-| `_NavigationSnapshot` | class | 227-235 |
-| `OrbitShell` | class | 237-251 |
-| `_OrbitShellState` | class | 253-1084 |
-|   `._loadInitialState` | method | 287 |
-|   `._loadConversations` | method | 292 |
-|   `._loadModelSettings` | method | 296 |
-|   `._selectModel` | method | 311 |
-|   `._saveModelSettings` | method | 325 |
-|   `._saveHistory` | method | 347 |
-|   `._rememberCurrentScreen` | method | 365 |
-|   `._newChat` | method | 377 |
-|   `._selectConversation` | method | 389 |
-|   `._selectPage` | method | 399 |
-|   `._goBackOrHome` | method | 406 |
-|   `._handleSystemBack` | method | 421 |
-|   `._showVoiceInputComingSoon` | method | 441 |
-|   `._upsertConversation` | method | 449 |
-|   `._sendMessage` | method | 460 |
-|   `._replaceTurnResponse` | method | 541 |
-|   `._stopGeneration` | method | 553 |
-|   `._connectGoogleService` | method | 563 |
-|   `._disconnectGoogle` | method | 609 |
-|   `._renameConversation` | method | 638 |
-|   `._uniqueTitle` | method | 683 |
-|   `._archiveConversation` | method | 697 |
-|   `._restoreConversation` | method | 708 |
-|   `._deleteConversation` | method | 716 |
-|   `._handleConversationAction` | method | 755 |
-|   `._loadingView` | method | 772 |
-|   `._errorView` | method | 787 |
-|   `._buildContent` | method | 1025 |
-|   `._attachFiles` | method | 1061 |
-| `OrbitSidebar` | class | 1086-1108 |
-| `_OrbitSidebarState` | class | 1110-1346 |
-|   `._closeDrawer` | method | 1120 |
-| `_SidebarNavButton` | class | 1348-1428 |
-| `_ConversationSidebarRow` | class | 1430-1533 |
-| `_WorkspaceHeader` | class | 1535-1633 |
-| `_WelcomePanel` | class | 1635-1721 |
-| `_ConversationView` | class | 1723-1822 |
-| `_ComposerAddAction` | enum | 1824 |
-| `_Composer` | class | 1826-1853 |
-| `_ComposerState` | class | 1855-2154 |
-|   `._handleAddAction` | method | 1858 |
-|   `._showUnavailable` | method | 1875 |
-|   `._buildMessageField` | method | 1881 |
-|   `._buildRoundButton` | method | 1921 |
-|   `._buildAddMenu` | method | 1948 |
-|   `._buildTrailingActions` | method | 2004 |
-|   `._buildAttachmentChips` | method | 2049 |
-|   `._buildCompactComposer` | method | 2069 |
-|   `._buildExpandedComposer` | method | 2088 |
-| `_ComposerAddMenuItem` | class | 2156-2179 |
-| `_SidebarDragArea` | class | 2181-2192 |
-| `_SidebarDragAreaState` | class | 2194-2236 |
-|   `._openIfNeeded` | method | 2200 |
-|   `._resetDrag` | method | 2206 |
-| `_GoogleConnector` | class | 2238-2252 |
-| `_PageIntro` | class | 2254-2275 |
-| `_ConnectorFilter` | enum | 2277-2285 |
-| `_ConnectorsPage` | class | 2287-2306 |
-| `_ConnectorsPageState` | class | 2308-2560 |
-|   `._buildFilterChip` | method | 2531 |
-| `_ConnectorSection` | class | 2562-2616 |
-| `_ConnectedAccountCard` | class | 2618-2681 |
-| `_ConnectorServiceRow` | class | 2683-2760 |
-| `_ServiceIcon` | class | 2762-2807 |
-| `_ConnectorAction` | class | 2809-2875 |
-| `_ModelsPage` | class | 2877-2885 |
-| `_ModelsPageState` | class | 2887-2950 |
-| `_ModelTierSection` | class | 2952-2988 |
-| `_ModelCard` | class | 2990-3122 |
-| `_ModelDownloadControls` | class | 3124-3227 |
-| `_downloadProgressLabel` | func | 3229-3241 |
-| `_ArchivePage` | class | 3243-3313 |
-| `_ArchiveEmptyState` | class | 3315-3346 |
-| `_ArchiveConversationRow` | class | 3348-3418 |
-| `_ArchiveConversationDetails` | class | 3420-3446 |
+| `_googleServices` | const | 20-79 |
+| `main` | func | 81-96 |
+| `loadOrbitIconFonts` | func | 97-106 |
+| `OrbitApp` | class | 108-224 |
+| `_Page` | enum | 226 |
+| `_NavigationSnapshot` | class | 228-236 |
+| `OrbitShell` | class | 238-252 |
+| `_OrbitShellState` | class | 254-1218 |
+|   `._loadInitialState` | method | 291 |
+|   `._refreshModelReadiness` | method | 299 |
+|   `._onDownloadStateChanged` | method | 318 |
+|   `._loadConversations` | method | 328 |
+|   `._loadModelSettings` | method | 332 |
+|   `._selectModel` | method | 347 |
+|   `._saveModelSettings` | method | 362 |
+|   `._saveHistory` | method | 384 |
+|   `._rememberCurrentScreen` | method | 402 |
+|   `._newChat` | method | 414 |
+|   `._selectConversation` | method | 426 |
+|   `._selectPage` | method | 436 |
+|   `._goBackOrHome` | method | 443 |
+|   `._handleSystemBack` | method | 458 |
+|   `._showVoiceInputComingSoon` | method | 478 |
+|   `._upsertConversation` | method | 486 |
+|   `._sendMessage` | method | 497 |
+|   `._runLocalInference` | method | 593 |
+|   `._finishGeneration` | method | 651 |
+|   `._replaceTurnResponse` | method | 662 |
+|   `._stopGeneration` | method | 674 |
+|   `._connectGoogleService` | method | 684 |
+|   `._disconnectGoogle` | method | 730 |
+|   `._renameConversation` | method | 759 |
+|   `._uniqueTitle` | method | 804 |
+|   `._archiveConversation` | method | 818 |
+|   `._restoreConversation` | method | 829 |
+|   `._deleteConversation` | method | 837 |
+|   `._handleConversationAction` | method | 876 |
+|   `._loadingView` | method | 893 |
+|   `._errorView` | method | 908 |
+|   `._buildContent` | method | 1159 |
+|   `._attachFiles` | method | 1195 |
+| `OrbitSidebar` | class | 1220-1242 |
+| `_OrbitSidebarState` | class | 1244-1480 |
+|   `._closeDrawer` | method | 1254 |
+| `_SidebarNavButton` | class | 1482-1562 |
+| `_ConversationSidebarRow` | class | 1564-1667 |
+| `_WorkspaceHeader` | class | 1669-1767 |
+| `_WelcomePanel` | class | 1769-1855 |
+| `_ConversationView` | class | 1857-1956 |
+| `_ComposerAddAction` | enum | 1958 |
+| `_Composer` | class | 1960-1987 |
+| `_ComposerState` | class | 1989-2288 |
+|   `._handleAddAction` | method | 1992 |
+|   `._showUnavailable` | method | 2009 |
+|   `._buildMessageField` | method | 2015 |
+|   `._buildRoundButton` | method | 2055 |
+|   `._buildAddMenu` | method | 2082 |
+|   `._buildTrailingActions` | method | 2138 |
+|   `._buildAttachmentChips` | method | 2183 |
+|   `._buildCompactComposer` | method | 2203 |
+|   `._buildExpandedComposer` | method | 2222 |
+| `_ComposerAddMenuItem` | class | 2290-2313 |
+| `_SidebarDragArea` | class | 2315-2326 |
+| `_SidebarDragAreaState` | class | 2328-2370 |
+|   `._openIfNeeded` | method | 2334 |
+|   `._resetDrag` | method | 2340 |
+| `_GoogleConnector` | class | 2372-2386 |
+| `_PageIntro` | class | 2388-2409 |
+| `_ConnectorFilter` | enum | 2411-2419 |
+| `_ConnectorsPage` | class | 2421-2440 |
+| `_ConnectorsPageState` | class | 2442-2694 |
+|   `._buildFilterChip` | method | 2665 |
+| `_ConnectorSection` | class | 2696-2750 |
+| `_ConnectedAccountCard` | class | 2752-2815 |
+| `_ConnectorServiceRow` | class | 2817-2894 |
+| `_ServiceIcon` | class | 2896-2941 |
+| `_ConnectorAction` | class | 2943-3009 |
+| `_ModelsPage` | class | 3011-3019 |
+| `_ModelsPageState` | class | 3021-3087 |
+| `_ModelTierSection` | class | 3089-3136 |
+| `_ModelCard` | class | 3138-3279 |
+| `_ModelDownloadControls` | class | 3281-3398 |
+| `_downloadProgressLabel` | func | 3400-3414 |
+| `_ModelStorageCard` | class | 3415-3491 |
+| `_ModelBadge` | class | 3492-3518 |
+| `_Pill` | class | 3519-3560 |
+| `_DemoModelBanner` | class | 3561-3604 |
+| `_modelSizeBytes` | func | 3605-3611 |
+| `_ArchivePage` | class | 3613-3683 |
+| `_ArchiveEmptyState` | class | 3685-3716 |
+| `_ArchiveConversationRow` | class | 3718-3788 |
+| `_ArchiveConversationDetails` | class | 3790-3816 |
 
 ## `apps/orbit_flutter/lib/models/conversation.dart` (117 linhas, 3.4 KB)
 
@@ -131,16 +140,31 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `ConversationStore` | class | 7-10 |
 | `SharedPreferencesConversationStore` | class | 12-42 |
 
-## `apps/orbit_flutter/lib/services/model_downloads.dart` (348 linhas, 11.0 KB)
+## `apps/orbit_flutter/lib/services/local_inference.dart` (223 linhas, 7.0 KB)
+
+| Simbolo | Tipo | Linhas |
+|---|---|---|
+| `InferenceRole` | enum | 7-9 |
+| `InferenceMessage` | class | 10-17 |
+| `kOrbitSystemPrompt` | const | 18-23 |
+| `kInferenceHistoryTurns` | const | 24-26 |
+| `InferenceException` | class | 27-68 |
+| `LocalInferenceEngine` | class | 69-83 |
+| `LocalInferenceService` | class | 84-132 |
+| `LlamaCppEngine` | class | 133-205 |
+| `_describeLoadError` | func | 207-223 |
+
+## `apps/orbit_flutter/lib/services/model_downloads.dart` (396 linhas, 12.5 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
 | `ModelDownloadStatus` | enum | 10-13 |
-| `ModelDownloadState` | class | 14-46 |
-| `ModelDownloadManager` | class | 47-313 |
-| `_DownloadHttpException` | class | 315-322 |
-| `_describeDownloadError` | func | 324-335 |
-| `formatDownloadSize` | func | 336-348 |
+| `ModelDownloadState` | class | 14-42 |
+| `DownloadOverview` | class | 43-55 |
+| `ModelDownloadManager` | class | 56-361 |
+| `_DownloadHttpException` | class | 363-370 |
+| `_describeDownloadError` | func | 372-383 |
+| `formatDownloadSize` | func | 384-396 |
 
 ## `apps/orbit_flutter/lib/services/model_settings_store.dart` (29 linhas, 1.0 KB)
 

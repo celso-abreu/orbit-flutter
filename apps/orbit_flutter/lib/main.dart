@@ -12,6 +12,7 @@ import 'models/llm_model.dart';
 import 'orbit_apple_tokens.dart';
 import 'orbit_icons.dart';
 import 'services/conversation_store.dart';
+import 'services/local_inference.dart';
 import 'services/model_downloads.dart';
 import 'services/model_settings_store.dart';
 import 'services/orbit_auth_service.dart';
@@ -269,6 +270,8 @@ class _OrbitShellState extends State<OrbitShell> {
   final Set<String> _connectedGoogleServices = {};
   String? _connectingGoogleService;
   String _selectedModelId = kDefaultLlmModelId;
+  bool _selectedModelDownloaded = false;
+  ValueNotifier<ModelDownloadState>? _downloadListener;
 
   @override
   void initState() {
@@ -281,12 +284,45 @@ class _OrbitShellState extends State<OrbitShell> {
   void dispose() {
     _composerController.dispose();
     _composerFocusNode.dispose();
+    _downloadListener?.removeListener(_onDownloadStateChanged);
     super.dispose();
   }
 
   Future<void> _loadInitialState() async {
     await _loadConversations();
     await _loadModelSettings();
+    await _refreshModelReadiness();
+  }
+
+  /// Verifica se o modelo escolhido já está no aparelho e acompanha o
+  /// download em andamento para alternar entre inferência real e demo.
+  Future<void> _refreshModelReadiness() async {
+    _downloadListener?.removeListener(_onDownloadStateChanged);
+    final model = _selectedModel;
+    if (model == null) {
+      if (mounted) {
+        setState(() => _selectedModelDownloaded = false);
+      }
+      return;
+    }
+    final downloaded =
+        await ModelDownloadManager.instance.isDownloaded(model);
+    if (!mounted) return;
+    setState(() => _selectedModelDownloaded = downloaded);
+    final listener = ModelDownloadManager.instance.listenable(model.id);
+    _downloadListener = listener;
+    listener.addListener(_onDownloadStateChanged);
+    _onDownloadStateChanged();
+  }
+
+  void _onDownloadStateChanged() {
+    final listener = _downloadListener;
+    if (listener == null || !mounted) return;
+    final downloaded =
+        listener.value.status == ModelDownloadStatus.completed;
+    if (downloaded != _selectedModelDownloaded) {
+      setState(() => _selectedModelDownloaded = downloaded);
+    }
   }
 
   Future<void> _loadConversations() async {
@@ -312,6 +348,7 @@ class _OrbitShellState extends State<OrbitShell> {
     if (_selectedModelId == model.id) return;
     setState(() => _selectedModelId = model.id);
     unawaited(_saveModelSettings(model.id));
+    unawaited(_refreshModelReadiness());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -503,15 +540,36 @@ class _OrbitShellState extends State<OrbitShell> {
       await _saveHistory();
     }
 
+    final model = _selectedModel;
+    String? modelPath;
+    if (model != null && turn.attachments.isEmpty) {
+      modelPath =
+          await ModelDownloadManager.instance.downloadedFilePath(model);
+      if (!mounted || token != _generationToken) return;
+    }
+
+    if (model != null && modelPath != null) {
+      await _runLocalInference(
+        model: model,
+        modelPath: modelPath,
+        conversation: updated,
+        turn: turn,
+        prompt: prompt,
+        token: token,
+        isAnonymous: isAnonymous,
+      );
+      return;
+    }
+
     final summary = prompt.isEmpty
         ? '${turn.attachments.length} arquivo(s) anexado(s)'
         : prompt.length > 160
             ? '${prompt.substring(0, 160)}…'
             : prompt;
-    final modelName = _selectedModel?.name;
+    final modelName = model?.name;
     final response = modelName == null
-        ? 'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.'
-        : 'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit com o modelo $modelName (GGUF Q4_K_M). O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
+        ? 'Entendi o pedido sobre “$summary”. Esta é uma resposta de demonstração do Orbit: escolha um modelo na tela Modelos para conversar.'
+        : 'Entendi o pedido sobre “$summary”. Esta é uma resposta de demonstração do Orbit: o modelo $modelName ($kModelQuantizationLabel) ainda não está no aparelho. Baixe-o na tela Modelos para a IA responder de verdade, 100% offline.';
     final words = response.split(' ');
     final generated = StringBuffer();
     final responseDelay = OrbitAppleTokens.motionDuration(
@@ -521,13 +579,76 @@ class _OrbitShellState extends State<OrbitShell> {
 
     for (final word in words) {
       if (!mounted || token != _generationToken) return;
-      if (generated.length > 0) generated.write(' ');
+      if (generated.isNotEmpty) generated.write(' ');
       generated.write(word);
       await Future<void>.delayed(responseDelay);
       if (!mounted || token != _generationToken) return;
       _replaceTurnResponse(updated.id, turn.id, generated.toString());
     }
 
+    await _finishGeneration(token, isAnonymous);
+  }
+
+  /// Gera a resposta com o modelo GGUF rodando no aparelho (llama.cpp).
+  Future<void> _runLocalInference({
+    required LlmModel model,
+    required String modelPath,
+    required Conversation conversation,
+    required ChatTurn turn,
+    required String prompt,
+    required int token,
+    required bool isAnonymous,
+  }) async {
+    final history = buildInferenceHistory(
+      turns: conversation.turns,
+      prompt: prompt,
+    );
+    _replaceTurnResponse(
+      conversation.id,
+      turn.id,
+      '⏳ Carregando ${model.name} no aparelho…',
+    );
+    try {
+      await LocalInferenceService.instance.ensureLoaded(model, modelPath);
+    } on InferenceException catch (error) {
+      if (!mounted || token != _generationToken) return;
+      _replaceTurnResponse(
+        conversation.id,
+        turn.id,
+        'Não consegui carregar o modelo ${model.name}: ${error.message}',
+      );
+      await _finishGeneration(token, isAnonymous);
+      return;
+    }
+    if (!mounted || token != _generationToken) return;
+
+    final generated = StringBuffer();
+    try {
+      await for (final delta
+          in LocalInferenceService.instance.respond(history)) {
+        if (!mounted || token != _generationToken) return;
+        generated.write(delta);
+        _replaceTurnResponse(
+          conversation.id,
+          turn.id,
+          generated.toString(),
+        );
+      }
+    } catch (error) {
+      if (!mounted || token != _generationToken) return;
+      final text = generated.toString();
+      _replaceTurnResponse(
+        conversation.id,
+        turn.id,
+        text.isEmpty
+            ? 'Falha ao gerar a resposta com ${model.name}. Tente novamente.'
+            : '$text\n\nA resposta falhou ao ser concluída: $error',
+      );
+    }
+    await _finishGeneration(token, isAnonymous);
+  }
+
+  Future<void> _finishGeneration(int token, bool isAnonymous) async {
     if (!mounted || token != _generationToken) return;
     setState(() {
       _isGenerating = false;
@@ -989,19 +1110,32 @@ class _OrbitShellState extends State<OrbitShell> {
                         if (showComposer)
                           SafeArea(
                             top: false,
-                            child: _Composer(
-                              controller: _composerController,
-                              focusNode: _composerFocusNode,
-                              attachments: _pendingAttachments,
-                              isGenerating: _isGenerating,
-                              onAttach: _attachFiles,
-                              onVoiceInput: _showVoiceInputComingSoon,
-                              onOpenConnectors: () => _selectPage(_Page.connectors),
-                              onRemoveAttachment: (name) => setState(
-                                () => _pendingAttachments.remove(name),
-                              ),
-                              onSend: _sendMessage,
-                              onStop: _stopGeneration,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_selectedModel != null &&
+                                    !_selectedModelDownloaded)
+                                  _DemoModelBanner(
+                                    model: _selectedModel!,
+                                    onOpenModels: () =>
+                                        _selectPage(_Page.models),
+                                  ),
+                                _Composer(
+                                  controller: _composerController,
+                                  focusNode: _composerFocusNode,
+                                  attachments: _pendingAttachments,
+                                  isGenerating: _isGenerating,
+                                  onAttach: _attachFiles,
+                                  onVoiceInput: _showVoiceInputComingSoon,
+                                  onOpenConnectors: () =>
+                                      _selectPage(_Page.connectors),
+                                  onRemoveAttachment: (name) => setState(
+                                    () => _pendingAttachments.remove(name),
+                                  ),
+                                  onSend: _sendMessage,
+                                  onStop: _stopGeneration,
+                                ),
+                              ],
                             ),
                           ),
                       ],
@@ -2905,6 +3039,9 @@ class _ModelsPageState extends State<_ModelsPage> {
                 description:
                     'Catálogo GGUF Q4_K_M escolhido para rodar com velocidade e inteligência no POCO X7 (Dimensity 7300-Ultra), sem as quantizações de 1 bit que podem falhar no aparelho. Toque em um modelo para defini-lo como padrão do chat.',
               ),
+              const SizedBox(height: 18),
+              const _ModelStorageCard(),
+              const SizedBox(height: 22),
               for (final tier in ModelTier.values) ...[
                 _ModelTierSection(
                   tier: tier,
@@ -2936,7 +3073,7 @@ class _ModelsPageState extends State<_ModelsPage> {
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'A escolha fica salva neste dispositivo. A inferência local ainda não está integrada: as respostas do chat seguem em modo demonstração. Toque em Baixar para salvar o arquivo GGUF no aparelho — dá para cancelar e o download retoma de onde parou se a conexão cair. Também é possível copiar o link e usar o navegador ou o huggingface-cli.',
+                        'Os modelos baixados respondem no chat 100% no aparelho — sem internet e sem conta. A escolha fica salva neste dispositivo. O download pode ser cancelado e retoma de onde parou se a conexão cair; também dá para copiar o link e usar o navegador ou o huggingface-cli.',
                         style: OrbitAppleTokens.footnote,
                       ),
                     ),
@@ -2967,9 +3104,20 @@ class _ModelTierSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          child: Text(tier.label, style: OrbitAppleTokens.sectionHeader),
+        Row(
+          children: [
+            Semantics(
+              header: true,
+              child: Text(tier.label, style: OrbitAppleTokens.sectionHeader),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${models.length} modelos',
+              style: OrbitAppleTokens.caption.copyWith(
+                color: OrbitAppleTokens.tertiaryLabel,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 4),
         Text(tier.description, style: OrbitAppleTokens.footnote),
@@ -3001,7 +3149,7 @@ class _ModelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final meta = '${model.developer} · ${model.parameters} parâmetros · '
-        '${model.sizeLabel} · $kModelQuantizationLabel';
+        '${model.sizeLabel}';
     return Semantics(
       key: Key('model-card-${model.id}'),
       button: true,
@@ -3021,66 +3169,41 @@ class _ModelCard extends StatelessWidget {
                 color: selected
                     ? OrbitAppleTokens.accent
                     : OrbitAppleTokens.separatorFor(context),
+                width: selected ? 1.6 : 1,
               ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _ModelBadge(model: model),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        model.name,
-                        style: OrbitAppleTokens.headline,
-                      ),
-                    ),
-                    if (model.isRecommended) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: OrbitAppleTokens.elevatedSurface,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'Recomendado',
-                          style: OrbitAppleTokens.caption,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(width: 10),
-                    if (selected)
-                      const ExcludeSemantics(
-                        child: Icon(
-                          OrbitIcons.checkCircle,
-                          size: 22,
-                          color: OrbitAppleTokens.accent,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(meta, style: OrbitAppleTokens.footnote),
-                const SizedBox(height: 8),
-                Text(
-                  model.description,
-                  style: OrbitAppleTokens.subhead.copyWith(
-                    color: OrbitAppleTokens.secondaryLabel,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SelectableText(
-                        '${model.repository}/${model.file}',
-                        maxLines: 2,
-                        style: OrbitAppleTokens.caption.copyWith(
-                          color: OrbitAppleTokens.tertiaryLabel,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  model.name,
+                                  style: OrbitAppleTokens.headline,
+                                ),
+                              ),
+                              if (model.isRecommended) ...[
+                                const SizedBox(width: 8),
+                                const _Pill(
+                                  label: 'Recomendado',
+                                  icon: Icons.star,
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(meta, style: OrbitAppleTokens.footnote),
+                        ],
                       ),
                     ),
                     IconButton(
@@ -3090,15 +3213,49 @@ class _ModelCard extends StatelessWidget {
                       onPressed: () => _copyDownloadLink(context, model),
                       icon: const Icon(Icons.copy),
                     ),
+                    if (selected)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: ExcludeSemantics(
+                          child: Icon(
+                            OrbitIcons.checkCircle,
+                            size: 22,
+                            color: OrbitAppleTokens.accent,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _Pill(label: kModelQuantizationLabel),
+                    if (selected)
+                      const _Pill(
+                        label: 'Ativo no chat',
+                        icon: Icons.auto_awesome,
+                        filled: true,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  model.description,
+                  style: OrbitAppleTokens.subhead.copyWith(
+                    color: OrbitAppleTokens.secondaryLabel,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 ValueListenableBuilder<ModelDownloadState>(
                   valueListenable:
                       ModelDownloadManager.instance.listenable(model.id),
                   builder: (context, state, _) => _ModelDownloadControls(
                     model: model,
                     state: state,
+                    selected: selected,
+                    onUse: onTap,
                   ),
                 ),
               ],
@@ -3122,10 +3279,17 @@ class _ModelCard extends StatelessWidget {
 }
 
 class _ModelDownloadControls extends StatelessWidget {
-  const _ModelDownloadControls({required this.model, required this.state});
+  const _ModelDownloadControls({
+    required this.model,
+    required this.state,
+    required this.selected,
+    required this.onUse,
+  });
 
   final LlmModel model;
   final ModelDownloadState state;
+  final bool selected;
+  final VoidCallback onUse;
 
   @override
   Widget build(BuildContext context) {
@@ -3175,6 +3339,13 @@ class _ModelDownloadControls extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            if (!selected)
+              TextButton.icon(
+                key: Key('model-use-${model.id}'),
+                onPressed: onUse,
+                icon: const Icon(Icons.auto_awesome, size: 15),
+                label: const Text('Usar no chat'),
+              ),
             IconButton(
               key: Key('model-download-remove-${model.id}'),
               tooltip: 'Remover download',
@@ -3238,6 +3409,205 @@ String _downloadProgressLabel(ModelDownloadState state) {
       ? ' · ${formatDownloadSize(state.bytesPerSecond.round())}/s'
       : '';
   return '$received$total$percent$speed';
+}
+
+/// Cartão-resumo do espaço que os modelos baixados ocupam no aparelho.
+class _ModelStorageCard extends StatelessWidget {
+  const _ModelStorageCard();
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<DownloadOverview>(
+        valueListenable: ModelDownloadManager.instance.overview,
+        builder: (context, overview, _) {
+          final catalogBytes = kOrbitModelCatalog.fold<int>(
+            0,
+            (sum, model) => sum + _modelSizeBytes(model),
+          );
+          final fraction = catalogBytes > 0
+              ? (overview.downloadedBytes / catalogBytes).clamp(0.0, 1.0)
+              : 0.0;
+          final summary = overview.downloadedCount == 0
+              ? 'Nenhum modelo baixado — baixe um para a IA responder no aparelho.'
+              : '${overview.downloadedCount} de ${kOrbitModelCatalog.length} modelos · ${formatDownloadSize(overview.downloadedBytes)} no aparelho';
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: OrbitAppleTokens.groupedSurface,
+              borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+              border: Border.all(
+                color: OrbitAppleTokens.separatorFor(context),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: OrbitAppleTokens.elevatedSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: OrbitAppleTokens.separatorFor(context),
+                    ),
+                  ),
+                  child: const ExcludeSemantics(
+                    child: Icon(
+                      Icons.sd_storage,
+                      size: 22,
+                      color: OrbitAppleTokens.primaryLabel,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        summary,
+                        style: OrbitAppleTokens.subhead,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: fraction,
+                          minHeight: 6,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+}
+
+/// Avatar do cartão de modelo com um ícone por nível de desempenho.
+class _ModelBadge extends StatelessWidget {
+  const _ModelBadge({required this.model});
+
+  final LlmModel model;
+
+  IconData get _icon => switch (model.tier) {
+        ModelTier.fast => Icons.bolt,
+        ModelTier.balanced => Icons.balance,
+        ModelTier.smart => Icons.psychology,
+      };
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: OrbitAppleTokens.elevatedSurface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+        ),
+        child: ExcludeSemantics(
+          child: Icon(_icon, size: 22, color: OrbitAppleTokens.primaryLabel),
+        ),
+      );
+}
+
+/// Etiqueta compacta usada nos cartões de modelo.
+class _Pill extends StatelessWidget {
+  const _Pill({required this.label, this.icon, this.filled = false});
+
+  final String label;
+  final IconData? icon;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = filled ? Colors.black : OrbitAppleTokens.secondaryLabel;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: filled
+            ? OrbitAppleTokens.accent
+            : OrbitAppleTokens.elevatedSurface,
+        borderRadius: BorderRadius.circular(999),
+        border: filled
+            ? null
+            : Border.all(color: OrbitAppleTokens.separatorFor(context)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: foreground),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: OrbitAppleTokens.caption.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Aviso no chat quando o modelo escolhido ainda não foi baixado.
+class _DemoModelBanner extends StatelessWidget {
+  const _DemoModelBanner({required this.model, required this.onOpenModels});
+
+  final LlmModel model;
+  final VoidCallback onOpenModels;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        decoration: BoxDecoration(
+          color: OrbitAppleTokens.groupedSurface,
+          borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
+          border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+        ),
+        child: Row(
+          children: [
+            const ExcludeSemantics(
+              child: Icon(
+                Icons.info_outline,
+                size: 18,
+                color: OrbitAppleTokens.secondaryLabel,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Modo demonstração: baixe ${model.name} para a IA responder no aparelho.',
+                style: OrbitAppleTokens.caption,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            TextButton(
+              key: const Key('demo-banner-download'),
+              onPressed: onOpenModels,
+              child: const Text('Baixar modelo'),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Interpreta o [LlmModel.sizeLabel] ('533 MB', '1,9 GB') em bytes.
+int _modelSizeBytes(LlmModel model) {
+  final match = RegExp(r'([\d.,]+)\s*(MB|GB)').firstMatch(model.sizeLabel);
+  if (match == null) return 0;
+  final value = double.tryParse(match.group(1)!.replaceAll(',', '.')) ?? 0;
+  final unit = match.group(2) == 'GB' ? 1024 * 1024 * 1024 : 1024 * 1024;
+  return (value * unit).round();
 }
 
 class _ArchivePage extends StatelessWidget {
