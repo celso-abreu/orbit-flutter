@@ -1903,7 +1903,7 @@ class _WelcomePanel extends StatelessWidget {
                   Semantics(
                     header: true,
                     child: const Text(
-                      'O que.devos criar?',
+                      'O que devemos criar?',
                       textAlign: TextAlign.center,
                       style: OrbitAppleTokens.largeTitle,
                     ),
