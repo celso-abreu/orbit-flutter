@@ -79,6 +79,7 @@ const _googleServices = [
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final authService = await createOrbitAuthService();
+  await loadOrbitIconFonts();
   runApp(
     OrbitApp(
       store: SharedPreferencesConversationStore(),
@@ -88,6 +89,20 @@ Future<void> main() async {
       modelStore: SharedPreferencesModelSettingsStore(),
     ),
   );
+}
+
+/// Carrega as fontes de ícones locais antes do primeiro frame. Em produção o
+/// manifesto do Flutter já registra as famílias; o carregamento explícito
+/// garante as métricas corretas também em testes widget.
+Future<void> loadOrbitIconFonts() async {
+  const families = [
+    ('OrbitLuminousSymbols', 'assets/fonts/orbit_luminous_symbols.ttf'),
+    ('OrbitGoogleSymbols', 'assets/fonts/orbit_google_symbols.ttf'),
+  ];
+  for (final (family, asset) in families) {
+    final data = await rootBundle.load(asset);
+    await FontLoader(family).addFont(Future.value(data)).load();
+  }
 }
 
 class OrbitApp extends StatelessWidget {
@@ -1236,16 +1251,19 @@ class _OrbitShellState extends State<OrbitShell> {
                         ),
                         onPressed: () {
                           setState(() => _isAnonymousChat = !_isAnonymousChat);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                _isAnonymousChat
-                                    ? 'Modo anônimo ativado: esta conversa não será salva no histórico.'
-                                    : 'Modo anônimo desativado.',
+                          final messenger = ScaffoldMessenger.of(context);
+                          messenger
+                            ..removeCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  _isAnonymousChat
+                                      ? 'Modo anônimo ativado: esta conversa não será salva no histórico.'
+                                      : 'Modo anônimo desativado.',
+                                ),
+                                duration: const Duration(seconds: 2),
                               ),
-                              duration: const Duration(seconds: 2),
-                            ),
-                          );
+                            );
                         },
                       ),
                     const SizedBox(width: 8),
@@ -2286,7 +2304,9 @@ class _ComposerState extends State<_Composer> {
   }
 
   void _showUnavailable(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _buildMessageField({required bool compact}) => Semantics(
@@ -3296,6 +3316,7 @@ class _ModelsPage extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 780),
           child: ListView(
+            key: const Key('models-list'),
             padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
             children: [
               const _PageIntro(

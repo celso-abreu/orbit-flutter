@@ -27,29 +27,27 @@ void main() {
     expect(find.text('Qwen3.5 0.8B'), findsOneWidget);
     expect(find.text('LFM2.5 1.2B Instruct'), findsOneWidget);
 
-    // O SelectableText de cada cartão também cria Scrollables, então o
-    // scrollable da lista precisa ser indicado explicitamente.
-    final modelsScrollable = find.descendant(
-      of: find.byType(ListView),
-      matching: find.byType(Scrollable),
-    );
+    // Rola a lista até o texto ser construído. Os SelectableText dos cartões
+    // também criam Scrollables, então o arrasto é feito direto na ListView
+    // nomeada em vez de usar scrollUntilVisible.
+    Future<void> scrollToModel(String text) async {
+      for (var scroll = 0; scroll < 25; scroll++) {
+        if (find.text(text).evaluate().isNotEmpty) return;
+        await tester.drag(
+          find.byKey(const Key('models-list')),
+          const Offset(0, -320),
+        );
+        await tester.pumpAndSettle();
+      }
+      fail('O modelo "$text" não apareceu na lista.');
+    }
 
-    await tester.scrollUntilVisible(
-      find.text('Recomendado'),
-      240,
-      scrollable: modelsScrollable,
-    );
-    await tester.pumpAndSettle();
+    await scrollToModel('Qwen3-1.7B');
     expect(find.text('Equilibrados'), findsOneWidget);
     expect(find.text('Llama 3.2 3B Instruct'), findsOneWidget);
     expect(find.text('SmolLM3 3B'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Gemma 4 E2B'),
-      320,
-      scrollable: modelsScrollable,
-    );
-    await tester.pumpAndSettle();
+    await scrollToModel('Gemma 4 E2B');
     expect(find.text('Inteligentes'), findsOneWidget);
     expect(find.text('Qwen3.5 4B'), findsOneWidget);
     expect(find.text('Phi-4-mini Instruct'), findsOneWidget);

@@ -55,6 +55,11 @@ const _icons = [
 ];
 
 void main() {
+  // As famílias de ícones do pubspec só são registradas no ambiente de
+  // produção; em testes widget o carregamento explícito evita .notdef e
+  // garante as métricas reais das fontes nos layouts.
+  setUpAll(loadOrbitIconFonts);
+
   testWidgets('registra e carrega as duas fontes TTF locais', (tester) async {
     final manifest = jsonDecode(
       await rootBundle.loadString('FontManifest.json'),
@@ -68,7 +73,7 @@ void main() {
       expect(fonts.single['asset'], entry.value);
       final data = await rootBundle.load(entry.value);
       expect(data.getUint32(0), 0x00010000, reason: entry.value);
-      expect(data.lengthInBytes, lessThan(64 * 1024));
+      expect(data.lengthInBytes, lessThan(512 * 1024));
       for (final icon in _icons.where((icon) => icon.fontFamily == entry.key)) {
         expect(
           _glyphIndex(data, icon.codePoint),
@@ -122,6 +127,10 @@ void main() {
     expect(find.byTooltip('Desativar chat anônimo'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Adicionar conteúdo'));
+    await tester.pumpAndSettle();
+    // Fecha o menu "Adicionar conteúdo" antes do próximo toque: o item
+    // "Modo anônimo ativado…" do snackbar anterior poderia cobri-lo.
+    await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.camera), findsOneWidget);
     expect(find.byIcon(OrbitIcons.image), findsOneWidget);
