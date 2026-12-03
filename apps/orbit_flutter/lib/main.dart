@@ -2064,6 +2064,7 @@ class _ConversationView extends StatefulWidget {
 
 class _ConversationViewState extends State<_ConversationView> {
   final ScrollController _scrollController = ScrollController();
+  double _lastScrollPixels = 0;
   bool _stickToBottom = true;
 
   @override
@@ -2081,15 +2082,18 @@ class _ConversationViewState extends State<_ConversationView> {
   }
 
   // Dono do scroll: enquanto o usuário está perto do fim, acompanha o
-  // streaming; ao rolar para ler o histórico, trava e oferece a pílula
-  // "Ir para o fim".
+  // streaming; ao rolar para cima (ler o histórico), trava e oferece a
+  // pílula "Ir para o fim".
   void _handleScroll() {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
+    final pixels = position.pixels;
+    final delta = pixels - _lastScrollPixels;
+    _lastScrollPixels = pixels;
     var stick = _stickToBottom;
-    if (position.userScrollDirection == ScrollDirection.reverse) {
-      stick = false;
-    } else if (position.pixels >= position.maxScrollExtent - 100) {
+    if (delta < 0) {
+      if (pixels < position.maxScrollExtent - 100) stick = false;
+    } else if (pixels >= position.maxScrollExtent - 100) {
       stick = true;
     }
     if (stick != _stickToBottom) setState(() => _stickToBottom = stick);
@@ -2352,7 +2356,7 @@ Widget _caretBar({required double opacity}) => Container(
       height: 16,
       margin: const EdgeInsets.only(top: 5),
       decoration: BoxDecoration(
-        color: OrbitAppleTokens.primaryLabel.withValues(opacity: opacity),
+        color: OrbitAppleTokens.primaryLabel.withValues(alpha: opacity),
         borderRadius: BorderRadius.circular(2),
       ),
     );
