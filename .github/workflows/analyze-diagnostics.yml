@@ -1,0 +1,46 @@
+# TEMPORÁRIO: expõe a saída do analyzer como annotations legíveis pela API.
+# Remover após diagnosticar a falha do `flutter analyze` no CI.
+name: analyze-diagnostics
+on:
+  push:
+    branches: ['arena/1fd1561b-orbit-flutter']
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version | head -1 | sed 's/^/::notice title=version::/'
+      - run: flutter pub get
+      - name: Analyzer (machine format)
+        run: |
+          dart analyze --format=machine > /tmp/an.txt 2>&1 || true
+          echo "::notice title=counts::$(cut -d'|' -f1 /tmp/an.txt | sort | uniq -c | tr '\n' ' ')"
+          grep -E '^(ERROR|WARNING)\|' /tmp/an.txt | head -40 | while IFS='|' read -r sev type code file line col len msg; do
+            rel="${file#$GITHUB_WORKSPACE/}"
+            echo "::error file=$rel,line=$line,title=$sev $code::$msg"
+          done
+          grep -E '^INFO\|' /tmp/an.txt | cut -d'|' -f3 | sort | uniq -c | sort -rn | head -15 | tr '\n' ';' | sed 's/^/::notice title=infos::/'
+          echo
+      - name: Tests
+        run: |
+          if flutter test --reporter expanded > /tmp/t.txt 2>&1; then
+            echo "::notice title=tests::PASS"
+          else
+            grep -E '\[E\]$' /tmp/t.txt | sed 's#.*/test/#test/#' | sort -u | head -12 | while IFS= read -r l; do echo "::warning title=failed::$l"; done
+            grep -E 'overflowed by|file:///.*lib/|Expected:|Actual:|Which:' /tmp/t.txt | sed 's#file:///home/runner/work/orbit-flutter/orbit-flutter/apps/orbit_flutter/##' | awk '!seen[$0]++' | head -30 | while IFS= read -r l; do echo "::warning title=detail::$l"; done
+            blk=$(grep -n -m1 -E 'EXCEPTION CAUGHT|Test failed' /tmp/t.txt | cut -d: -f1)
+            if [ -n "$blk" ]; then
+              msg=$(sed -n "${blk},$((blk+45))p" /tmp/t.txt | sed 's#file:///home/runner/work/orbit-flutter/orbit-flutter/apps/orbit_flutter/##' | cut -c1-160 | sed ':a;N;$!ba;s/\n/%0A/g')
+              echo "::notice title=exception::$msg"
+            fi
+            tail -3 /tmp/t.txt | tr '\n' ' ' | sed 's/^/::warning title=tail::/'; echo
+          fi
