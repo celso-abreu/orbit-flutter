@@ -1,0 +1,61 @@
+name: debug-diagnostics
+
+# Workflow temporário de depuração: captura a saída de analyze/test, aplica o
+# formatter e publica os diagnósticos como comentário no PR #15. Remover após o uso.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  diagnose:
+    name: Capture diagnostics
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Capture analyze and test output
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          {
+            echo '## Versions'
+            flutter --version
+            echo
+            echo '## dart format (lista arquivos que mudariam)'
+            dart format --output=none --set-exit-if-changed lib test
+            echo "format-check exit=$?"
+            echo
+            echo '## flutter analyze --no-fatal-infos'
+            flutter analyze --no-fatal-infos
+            echo "analyze exit=$?"
+            echo
+            echo '## flutter test'
+            flutter test
+            echo "test exit=$?"
+          } > /tmp/diag.txt 2>&1
+          gh pr comment 15 --body-file /tmp/diag.txt --repo "$GITHUB_REPOSITORY"
+          comment_exit=$?
+          # Aplica o formatter e devolve o código formatado para a branch.
+          dart format lib test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if [ "$comment_exit" -ne 0 ]; then
+            # Garantia extra: se o comentário falhar, grava o diagnóstico na branch.
+            cp /tmp/diag.txt ci_diagnostics.txt
+            git add ci_diagnostics.txt
+          fi
+          git commit -m "ci(debug): código formatado pelo dart format" || echo "nothing to commit"
+          git push
