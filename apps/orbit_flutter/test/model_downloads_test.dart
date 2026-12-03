@@ -169,7 +169,7 @@ void main() {
     final downloads = manager();
     await downloads.start(_model);
 
-    await downloads.remove(_model.id);
+    await downloads.remove(_model);
 
     expect(File('${tempDir.path}/teste.gguf').existsSync(), isFalse);
     expect(

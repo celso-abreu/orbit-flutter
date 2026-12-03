@@ -131,16 +131,16 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `ConversationStore` | class | 7-10 |
 | `SharedPreferencesConversationStore` | class | 12-42 |
 
-## `apps/orbit_flutter/lib/services/model_downloads.dart` (349 linhas, 11.0 KB)
+## `apps/orbit_flutter/lib/services/model_downloads.dart` (348 linhas, 11.0 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
 | `ModelDownloadStatus` | enum | 10-13 |
 | `ModelDownloadState` | class | 14-46 |
-| `ModelDownloadManager` | class | 47-314 |
-| `_DownloadHttpException` | class | 316-323 |
-| `_describeDownloadError` | func | 325-336 |
-| `formatDownloadSize` | func | 337-349 |
+| `ModelDownloadManager` | class | 47-313 |
+| `_DownloadHttpException` | class | 315-322 |
+| `_describeDownloadError` | func | 324-335 |
+| `formatDownloadSize` | func | 336-348 |
 
 ## `apps/orbit_flutter/lib/services/model_settings_store.dart` (29 linhas, 1.0 KB)
 

@@ -3179,7 +3179,7 @@ class _ModelDownloadControls extends StatelessWidget {
               key: Key('model-download-remove-${model.id}'),
               tooltip: 'Remover download',
               iconSize: 18,
-              onPressed: () => ModelDownloadManager.instance.remove(model.id),
+              onPressed: () => ModelDownloadManager.instance.remove(model),
               icon: const Icon(Icons.delete_outline),
             ),
           ],

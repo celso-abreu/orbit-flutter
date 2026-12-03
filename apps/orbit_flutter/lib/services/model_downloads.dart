@@ -139,16 +139,15 @@ class ModelDownloadManager {
   }
 
   /// Remove o arquivo baixado (ou parcial) do aparelho.
-  Future<void> remove(String modelId) async {
+  Future<void> remove(LlmModel model) async {
+    final modelId = model.id;
     await cancel(modelId);
     try {
       final directory = await _resolveDirectory();
-      for (final model in kOrbitModelCatalog.where((m) => m.id == modelId)) {
-        final base = File('${directory.path}/${model.file}');
-        if (base.existsSync()) await base.delete();
-        final partial = File('${base.path}.part');
-        if (partial.existsSync()) await partial.delete();
-      }
+      final base = File('${directory.path}/${model.file}');
+      if (base.existsSync()) await base.delete();
+      final partial = File('${base.path}.part');
+      if (partial.existsSync()) await partial.delete();
     } catch (_) {
       // Ignora falhas de exclusão; o estado volta a idle do mesmo jeito.
     }
