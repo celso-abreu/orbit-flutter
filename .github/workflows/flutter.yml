@@ -26,13 +26,19 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Diagnóstico do gh
+      - name: Analisa com saída capturada
         run: |
-          gh auth status > /tmp/ghauth.txt 2>&1 || echo "gh auth status falhou" >> /tmp/ghauth.txt
-          gh pr view 15 --json number,state > /tmp/prview.txt 2>&1 || echo "gh pr view falhou" >> /tmp/prview.txt
-          echo "diag" > /tmp/diag.md
-          gh pr comment 15 --body-file /tmp/diag.md > /tmp/prcomment.txt 2>&1 || echo "gh pr comment falhou" >> /tmp/prcomment.txt
-          { echo '## gh auth'; cat /tmp/ghauth.txt; echo '## pr view'; cat /tmp/prview.txt; echo '## pr comment'; cat /tmp/prcomment.txt; } >> "$GITHUB_STEP_SUMMARY"
+          set +e
+          dart analyze --format=machine > /tmp/analyze.txt 2>&1
+          echo "exit=$?" >> /tmp/analyze.txt
+          set -e
+          cat /tmp/analyze.txt
+          mkdir -p /tmp/diagout
+          cp /tmp/analyze.txt /tmp/diagout/analyze.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diagnose-output
+          path: /tmp/diagout
       - run: flutter pub get
       - run: dart format lib test
       - run: flutter analyze --no-fatal-infos
