@@ -38,7 +38,10 @@ jobs:
           grep -E "^  \|WARNING" /tmp/analyze.txt | head -10 | while IFS='|' read -r _ code path line col msg rest; do
             echo "::warning title=analyzer::${code} ${path}:${line}:${col} ${msg}"
           done
-          grep "exit=" /tmp/analyze.txt
+          echo "::notice title=analyze-exit::$(grep 'exit=' /tmp/analyze.txt) $(wc -l < /tmp/analyze.txt) linhas"
+          tail -3 /tmp/analyze.txt | cut -c1-450 | while IFS= read -r l; do
+            echo "::warning title=analyze-tail::$l"
+          done
       - run: flutter pub get
       - run: dart format lib test
       - run: flutter analyze --no-fatal-infos
