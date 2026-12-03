@@ -13,7 +13,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('O que devemo criar?'), findsOneWidget);
+    expect(find.text('O que devemos criar?'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();
@@ -82,7 +82,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
-    expect(find.text('O que devemo criar?'), findsOneWidget);
+    expect(find.text('O que devemos criar?'), findsOneWidget);
   });
 
   testWidgets('restaura o modelo salvo como selecionado', (tester) async {
