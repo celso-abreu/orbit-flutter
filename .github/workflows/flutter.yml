@@ -57,7 +57,7 @@ jobs:
       - run: flutter pub get
       - name: Set file_picker Android compile SDK
         run: |
-          plugin_gradle="$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) -print -quit)"
+          plugin_gradle="$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) ! -path '*/example/*' -print -quit)"
           if [ -z "$plugin_gradle" ]; then
             echo "::error title=file_picker::Gradle do plugin nao encontrado no pub cache"
             find "$HOME/.pub-cache" -maxdepth 6 -type d -name 'file_picker-*' 2>/dev/null | head -3 | while IFS= read -r d; do echo "::error title=pubcache::$d"; done
