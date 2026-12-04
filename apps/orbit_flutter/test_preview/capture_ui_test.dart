@@ -150,18 +150,21 @@ void main() {
   group('home', () {
     testWidgets('04b título da AppBar usa a família carregada', (tester) async {
       await _pump(tester, _gate(), size: const Size(390, 844));
-      final titleStyle = tester
-          .widget<Text>(
-            find.descendant(of: find.byType(AppBar), matching: find.text('Orbit')),
-          )
-          .style;
-      debugPrint('[capturas] estilo do título: ${titleStyle?.fontSize} '
-          'família=${titleStyle?.fontFamily}');
+      final title = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Orbit'),
+      );
+      final inherited = DefaultTextStyle.of(tester.element(title)).style;
+      final resolved = inherited.merge(
+        tester.widget<Text>(title).style,
+      );
+      debugPrint('[capturas] título: ${resolved.fontSize}px '
+          'família=${resolved.fontFamily}');
       expect(
-        titleStyle?.fontFamily,
+        resolved.fontFamily,
         _textFamily,
         reason: 'o título da AppBar usa OrbitAppleTokens.title3, que não declara '
-            'família; no arnês ele precisa da família carregada',
+            'família; no arnês ele precisa herdar a família carregada',
       );
     });
 
