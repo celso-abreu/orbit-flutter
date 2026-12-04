@@ -681,7 +681,13 @@ ThemeData _theme({String fallbackFamily = _textFamily}) {
   final themed = base.copyWith(
     textTheme: base.textTheme.apply(fontFamily: _textFamily),
     primaryTextTheme: base.primaryTextTheme.apply(fontFamily: _textFamily),
-  );
+    // `OrbitAppleTokens.*` não declara família; no app ela vem do texto do
+    // Material. No arnês o padrão precisa carregar a família registrada.
+    appBarTheme: base.appBarTheme.copyWith(
+      titleTextStyle: base.appBarTheme.titleTextStyle?.copyWith(
+        fontFamily: _textFamily,
+      ),
+    ),
   return themed.copyWith(
     filledButtonTheme: FilledButtonThemeData(
       style: themed.filledButtonTheme.style?.copyWith(
