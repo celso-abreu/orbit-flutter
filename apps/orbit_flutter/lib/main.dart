@@ -333,7 +333,12 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   Future<void> _loadConversations() async {
-    _conversations = await widget.store.load();
+    final loaded = await widget.store.load();
+    if (!mounted) return;
+    // setState garante que o workspace renderize com o histórico carregado
+    // (sem isso, o builder do FutureBuilder capturava a lista vazia da
+    // primeira build e as linhas só apareciam após outro setState).
+    setState(() => _conversations = loaded);
   }
 
   Future<void> _loadModelSettings() async {
@@ -1879,6 +1884,7 @@ class _ConversationSidebarRow extends StatelessWidget {
                       width: OrbitAppleTokens.controlMinSize,
                       height: OrbitAppleTokens.controlMinSize,
                       child: PopupMenuButton<String>(
+                        key: const Key('conversation-row-actions'),
                         tooltip: 'Ações da conversa',
                         padding: EdgeInsets.zero,
                         onSelected: onAction,

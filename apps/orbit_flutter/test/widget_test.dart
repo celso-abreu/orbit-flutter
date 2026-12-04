@@ -293,9 +293,13 @@ void main() {
     await tester.pumpWidget(OrbitApp(store: store));
     await tester.pumpAndSettle();
 
+    // A conversa semeada aparece em 'Recentes' logo após o carregamento.
+    expect(find.text('Ideias de produto'), findsOneWidget);
+
     // A estrela no menu da conversa marca a favorita.
-    await tester.tap(find.byTooltip('Ações da conversa'));
+    await tester.tap(find.byKey(const Key('conversation-row-actions')));
     await tester.pumpAndSettle();
+    expect(find.text('Favoritar'), findsOneWidget);
     await tester.tap(find.text('Favoritar'));
     await tester.pumpAndSettle();
     expect(store.conversations.single.isFavorite, isTrue);
