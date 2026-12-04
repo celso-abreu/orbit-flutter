@@ -94,7 +94,7 @@ Ambiente: `ubuntu-latest`, Flutter 3.50.1 (stable, fixado em `FLUTTER_VERSION`),
 | Docs | `python3 tools/check_docs.py` + `python3 tools/gen_project_map.py --check` | ✅ (workflow `ai-docs`) |
 
 Validação final no topo desta branch: workflow **ci** ✅ — jobs *Analyze and test* (Check formatting, Analyze, Test) e *Android APK* (Generate runner, compile SDK, patch do file_picker, Build Android APK, upload do artifact) todos verdes — e workflow **ai-docs** ✅ com `check_docs.py` e `gen_project_map.py --check` em dia.
-Execuções de referência: `ci` run `47325410069` e `ai-docs` run `47325410134` (commit `e6ca946`); o mesmo conjunto já havia passado em `16b2a1f`, `10b3274` e `0098dbe`.
+Execuções de referência: `ci` run `47326498421` e `ai-docs` run `47326498381` (commit `216a6ce`). O mesmo conjunto já havia passado em `16b2a1f`, `0098dbe` e `e6ca946`; commits posteriores alteram apenas este documento, sem tocar em `lib/` ou `test/`.
 Anotações dos runs: apenas avisos de depreciação de Node 20 em `actions/checkout@v4`/`actions/upload-artifact@v4` (não são falhas). Houve reprovações intermediárias durante a auditoria, todas corrigidas: `ai-docs` em `fb52409` (`SYMBOL_INDEX.md` desatualizado, regerado) e `codemod`/`ci` no patch do `file_picker` (corrigido em `16b2a1f`).
 
 ### Problemas que permanecem
