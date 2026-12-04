@@ -92,3 +92,6 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.
 - 2026-12-04: `main.dart` dividido em `app.dart`, `theme/`, `navigation/`, `screens/` e `widgets/`; corrige os erros de compilação do Flutter 3.50 e reduz acoplamento da UI.
 - 2026-12-04: CI separado em `ci` (validação e APK) e `release-apk` (publicação); `ci.yml` deixou de publicar releases a cada PR.
+- 2026-12-04: cores do composer e da busca de conectores promovidas a tokens (`composer*`, `privacyHighlight`) com **os mesmos valores hexadecimais** do `main.dart` original; nenhuma cor de superfície foi remapeada para não perder contraste.
+- 2026-12-04: GitHub Actions fixadas por SHA (checkout v7.0.1, upload-artifact v7.0.2, setup-python v7.1.0, flutter-action v2.23.0), todas em runtime Node.js 24; remove os avisos de Node 20 e evita quebras por troca de tag.
+- 2026-12-04: `diagnostics.yml` mantido como ferramenta manual, agora com concorrência, publicação em branch único `ci-diagnostics` e relatório também como artifact.
