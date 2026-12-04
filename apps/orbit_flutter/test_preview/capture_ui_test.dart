@@ -40,8 +40,10 @@ void main() {
         await _loadFontAsset(asset, entry.key);
       }
     }
-    debugPrint('[capturas] texto: ${await _loadSystemTextFont()}');
-    debugPrint('[capturas] MaterialIcons: ${await _loadMaterialIconsFont()}');
+    final textFont = await _loadSystemTextFont();
+    final iconFont = await _loadMaterialIconsFont();
+    debugPrint('[capturas] texto: $textFont');
+    debugPrint('[capturas] MaterialIcons: $iconFont');
     Directory('../design/captures').createSync(recursive: true);
   });
 
@@ -561,18 +563,18 @@ List<Conversation> _seed() {
           prompt:
               'Revise a arquitetura do app e aponte o que pode ser refatorado.',
           response:
-              'Vou começar pelos pontos de maior impacto. A divisão atual separa '
-              'bootstrap, telas, componentes, domínio e tema — isso já limita o '
-              'acoplamento. O próximo passo é reduzir o shell, que ainda '
-              'concentra navegação, geração e conexões Google.',
+              'Vou começar pelos pontos de maior impacto. A divisão atual '
+              'separa bootstrap, telas, componentes, domínio e tema — isso já '
+              'limita o acoplamento. O próximo passo é reduzir o shell, que '
+              'ainda concentra navegação, geração e conexões Google.',
           createdAt: daysAgo(2),
         ),
         ChatTurn(
           id: 't2',
           prompt: 'Quais arquivos precisam de atenção primeiro?',
           response:
-              'Comece por lib/screens/orbit_shell.dart, que hoje tem mais de mil '
-              'linhas e mistura três responsabilidades.',
+              'Comece por lib/screens/orbit_shell.dart, que hoje tem mais de '
+              'mil linhas e mistura três responsabilidades.',
           createdAt: now,
           attachments: const ['arquitetura.md'],
         ),
@@ -588,8 +590,8 @@ List<Conversation> _seed() {
           id: 't3',
           prompt: 'Monte um plano de lançamento para a versão 1.0.',
           response:
-              'Sugiro três frentes: fechar o fluxo de login, revisar o pacote de '
-              'ícones e publicar o APK assinado.',
+              'Sugiro três frentes: fechar o fluxo de login, revisar o pacote '
+              'de ícones e publicar o APK assinado.',
           createdAt: daysAgo(4),
         ),
       ],
