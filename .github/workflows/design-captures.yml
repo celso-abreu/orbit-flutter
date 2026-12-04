@@ -58,9 +58,21 @@ jobs:
           git commit -m 'style: dart format (${GITHUB_SHA:0:7})'
           git push
       - name: Analyze
-        run: flutter analyze --no-fatal-infos
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > /tmp/analyze.log 2>&1
+          status=$?
+          cat /tmp/analyze.log
+          exit "$status" 
       - name: Testes
-        run: flutter test --reporter expanded
+        shell: bash
+        run: |
+          set +e
+          flutter test --reporter expanded > /tmp/test.log 2>&1
+          status=$?
+          tail -40 /tmp/test.log
+          exit "$status" 
       - name: Capturar telas reais
         shell: bash
         run: |
@@ -79,6 +91,11 @@ jobs:
           import re
 
           log = pathlib.Path('/tmp/capture.log')
+          if not log.exists():
+              for alternative in ('/tmp/analyze.log', '/tmp/test.log'):
+                  candidate = pathlib.Path(alternative)
+                  if candidate.exists():
+                      log = candidate
           fmt = pathlib.Path('/tmp/format.log')
           lines = log.read_text(errors='replace').splitlines() if log.exists() else []
           if not lines and fmt.exists():
