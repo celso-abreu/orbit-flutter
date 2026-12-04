@@ -64,7 +64,10 @@ jobs:
           import re
 
           log = pathlib.Path('/tmp/capture.log')
+          fmt = pathlib.Path('/tmp/format.log')
           lines = log.read_text(errors='replace').splitlines() if log.exists() else []
+          if not lines and fmt.exists():
+              lines = fmt.read_text(errors='replace').splitlines()
           progress = re.compile(r'^\d\d:\d\d \+\d+(?: ~\d+)? -\d+: (.*?)( \[E\])?$')
 
           def esc(text):
@@ -113,7 +116,7 @@ jobs:
           for report in seen[:8]:
               print('::error::' + esc(report))
           if not seen:
-              for line in lines[-12:]:
+              for line in lines[-15:]:
                   if line.strip():
                       print('::error::' + esc(line))
           PYLOG
