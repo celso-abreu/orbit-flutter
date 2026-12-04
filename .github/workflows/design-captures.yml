@@ -42,6 +42,12 @@ jobs:
         run: |
           dart format --output=none --set-exit-if-changed lib test test_preview \
             2>&1 | tee /tmp/format.log
+          if [ -f /tmp/format.log ] && grep -q '^Changed' /tmp/format.log; then
+            # Sem `dart` no ambiente de desenvolvimento, a correção volta como
+            # diff para ser aplicada na próxima rodada.
+            dart format --output=show test_preview/capture_ui_test.dart \
+              > /tmp/format.diff
+          fi
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Testes
@@ -68,6 +74,9 @@ jobs:
           lines = log.read_text(errors='replace').splitlines() if log.exists() else []
           if not lines and fmt.exists():
               lines = fmt.read_text(errors='replace').splitlines()
+          diff = pathlib.Path('/tmp/format.diff')
+          if diff.exists():
+              lines = diff.read_text(errors='replace').splitlines()
           progress = re.compile(r'^\d\d:\d\d \+\d+(?: ~\d+)? -\d+: (.*?)( \[E\])?$')
 
           def esc(text):
