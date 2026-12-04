@@ -280,7 +280,7 @@ void main() {
       await _shot(tester, '20-sidebar-oculta');
     });
 
-    testWidgets('22 diálogos de renomear e excluir', (tester) async {
+    testWidgets('22 diálogo de renomear', (tester) async {
       await _pump(tester, _app(seeded: true), const Size(1440, 900));
       await tester.tap(find.byTooltip('Ações da conversa').last);
       await tester.pumpAndSettle();
@@ -289,6 +289,10 @@ void main() {
       await _shot(tester, '22-dialogo-renomear');
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('23 diálogo de excluir', (tester) async {
+      await _pump(tester, _app(seeded: true), const Size(1440, 900));
       await tester.tap(find.byTooltip('Ações da conversa').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir'));
@@ -299,8 +303,13 @@ void main() {
     });
 
     testWidgets('24 carregamento do histórico', (tester) async {
-      await _pump(tester, _loadingApp(), const Size(1440, 900), settle: false);
+      final store = _PendingConversationStore();
+      await _pump(tester, _loadingApp(store), const Size(1440, 900), settle: false);
       await _shot(tester, '24-carregando-historico', settle: false);
+      // Libera o future antes do fim do teste: deixar pendente contamina o
+      // teste seguinte (o binding fecha a árvore com um FutureBuilder aberto).
+      store.release();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('21 erro ao carregar histórico', (tester) async {
@@ -333,9 +342,10 @@ Widget _app({
   ),
 );
 
-/// App com store que nunca responde: mantém a tela de carregamento.
-Widget _loadingApp() => _PreviewApp(
-  store: _PendingConversationStore(),
+/// App com store que só responde quando o teste mandar: mantém a tela de
+/// carregamento durante a captura.
+Widget _loadingApp(_PendingConversationStore store) => _PreviewApp(
+  store: store,
   authService: const _FakeAuthService(user: _user),
 );
 
@@ -579,9 +589,13 @@ class _FakeAuthService implements OrbitAuthService {
   Future<void> signOut() async {}
 }
 
-/// `load()` que nunca completa nem falha: usado para capturar o carregamento.
+/// `load()` controlado pelo teste: usado para capturar o carregamento.
 class _PendingConversationStore implements ConversationStore {
   final _pending = Completer<List<Conversation>>();
+
+  void release() {
+    if (!_pending.isCompleted) _pending.complete(const []);
+  }
 
   @override
   Future<List<Conversation>> load() => _pending.future;
