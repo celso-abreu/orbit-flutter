@@ -35,6 +35,14 @@ jobs:
         run: flutter --version
       - name: Dependências
         run: flutter pub get
+      # Mesmo gate do `ci.yml`: a branch não tem PR, então analyze/test rodam
+      # aqui para validar qualquer mudança de código que venha junto.
+      - name: Formatação
+        run: dart format --output=none --set-exit-if-changed lib test test_preview
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Testes
+        run: flutter test --reporter expanded
       - name: Capturar telas reais
         shell: bash
         run: |
