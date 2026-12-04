@@ -48,17 +48,29 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          python3 - <<'PY'
+          python3 - <<'PYLOG'
           import pathlib
           log = pathlib.Path('/tmp/capture.log')
           lines = log.read_text(errors='replace').splitlines() if log.exists() else []
-          interesting = [
-              line for line in lines
-              if any(token in line.lower() for token in ('error', 'exception', 'failed', 'expect', 'capturas'))
-          ] or lines
-          for line in interesting[-25:]:
-              print('::error::' + line[:900].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
-          PY
+
+          def esc(text):
+              return text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')[:900]
+
+          blocks = []
+          for index, line in enumerate(lines):
+              if 'EXCEPTION CAUGHT' in line:
+                  blocks.append(lines[index:index + 14])
+          # Todos os blocos de exceção, em ordem, cabendo no limite do check
+          # (50 anotações / ~64 KB). O primeiro bloco costuma bastar.
+          for block in blocks[:6]:
+              for line in block:
+                  if line.strip():
+                      print('::error::' + esc(line))
+          if not blocks:
+              for line in lines[-30:]:
+                  if line.strip():
+                      print('::error::' + esc(line))
+          PYLOG
       - name: Listar capturas
         run: |
           find design/captures -name '*.png' -printf '%10s  %p\n' | sort -k2
