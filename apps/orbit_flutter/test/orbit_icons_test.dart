@@ -77,11 +77,11 @@ void main() {
       }
       expect(_glyphIndex(data, 0x2603), 0);
       // Carregar a fonte é assíncrono no engine: `runAsync` drena o trabalho
-    // real para não deixar frames/callbacks pendentes ao final do teste.
-    await tester.runAsync(() async {
-      await (FontLoader(entry.key)..addFont(Future.value(data))).load();
-    });
-    await tester.pumpAndSettle();
+      // real para não deixar frames/callbacks pendentes ao final do teste.
+      await tester.runAsync(() async {
+        await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+      });
+      await tester.pumpAndSettle();
     }
 
     for (final icon in _icons) {
