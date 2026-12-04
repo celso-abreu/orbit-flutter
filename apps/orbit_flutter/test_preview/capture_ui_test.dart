@@ -56,11 +56,33 @@ void main() {
       }
     }
     final textFont = await _loadSystemTextFont();
+    final materialIcons = await _loadMaterialIconsFont();
     Directory('../design/captures').createSync(recursive: true);
     debugPrint('[capturas] texto: $textFont');
+    debugPrint('[capturas] MaterialIcons: $materialIcons');
   });
 
   group('login', () {
+    testWidgets('00 fonte aplicada', (tester) async {
+      // Nenhum texto pode sair como "bloco": rótulos de botão usam o estilo
+      // padrão do tema, então a família precisa ser injetada nele.
+      await _pump(tester, _screen(_login()), size: const Size(1440, 900));
+      final label = tester.widget<Text>(find.text('Continuar com Google'));
+      final style = DefaultTextStyle.of(
+        tester.element(find.text('Continuar com Google')),
+      ).style;
+      debugPrint(
+        '[capturas] fonte do rótulo: texto=${label.style?.fontFamily} '
+        'herdada=${style.fontFamily} tema=${_theme().textTheme.bodyMedium?.fontFamily}',
+      );
+      expect(
+        label.style?.fontFamily ?? style.fontFamily,
+        _textFamily,
+        reason: 'rótulos precisam usar a família carregada, senão saem em '
+            'blocos na captura',
+      );
+    });
+
     testWidgets('01', (tester) async {
       await _pump(tester, _screen(_login()), size: const Size(1440, 900));
       await _shot(tester, '01-login-desktop');
@@ -693,6 +715,31 @@ Future<void> _loadFontAsset(String asset, String family) async {
   );
   final loader = FontLoader(family)..addFont(Future<ByteData>.value(copy));
   await loader.load();
+}
+
+/// Ícones do Material (`Icons.blur_circular`, `Icons.menu`...) vêm do pacote
+/// `material_fonts` do SDK; sem essa fonte o logo aparece como quadrado.
+Future<String> _loadMaterialIconsFont() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final candidates = [
+    if (root != null && root.isNotEmpty)
+      '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    '/usr/local/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  ];
+  for (final path in candidates) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(
+        Future<ByteData>.value(ByteData.sublistView(file.readAsBytesSync())),
+      );
+    await loader.load();
+    return path;
+  }
+  debugPrint('[capturas] MaterialIcons não encontrada: ícones do Material '
+      'sairão como quadrados.');
+  return 'ausente';
 }
 
 /// `flutter test` não traz Roboto; registra o primeiro arquivo disponível como
