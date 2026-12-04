@@ -43,8 +43,14 @@ jobs:
             echo "### flutter analyze"
             flutter analyze --no-fatal-infos 2>&1 | tail -40
             echo
-            echo "### dart format --show"
-            dart format --output=show lib/widgets/orbit_empty_state.dart 2>&1 | head -60
+            echo "### dart format (arquivos pendentes, conteudo formatado)"
+            for f in $(git ls-files 'lib/*.dart' 'test/*.dart'); do
+              if ! dart format --output=none --set-exit-if-changed "$f" >/dev/null 2>&1; then
+                echo ">>>FILE $f"
+                dart format --output=show "$f" 2>&1
+                echo "<<<END"
+              fi
+            done
             echo
             echo "### flutter test"
             flutter test --reporter expanded 2>&1 | tail -120
