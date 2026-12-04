@@ -419,13 +419,6 @@ Future<void> _pump(WidgetTester tester, Widget app, Size size) async {
   // Chave única por montagem: sem isso o Flutter reaproveita o elemento do
   // teste anterior (e o gate manteria, por exemplo, o modo convidado).
   await tester.pumpWidget(KeyedSubtree(key: UniqueKey(), child: app));
-  // Deixa o loop real rodar um instante: os ícones de marca são PNG/SVG
-  // carregados de `assets/` e a decodificação não acontece no relógio falso
-  // de `pump`. Sem isso a primeira captura de uma tela pode sair com o
-  // círculo vazio no lugar do logo (aconteceu com o Google Contatos).
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 120)),
-  );
   await tester.pumpAndSettle();
 }
 
@@ -440,6 +433,14 @@ Future<void> _shot(
       await tester.pump(const Duration(milliseconds: 16));
     }
   }
+  // Os ícones de marca são PNG/SVG lidos de `assets/`; a decodificação corre
+  // no loop real, fora do relógio falso de `pump`. Sem esse respiro a primeira
+  // tela que usa um asset sai com o círculo vazio no lugar do logo (foi o caso
+  // do Google Contatos em `14-conectores-desktop`).
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 120)),
+  );
+  await tester.pump();
   await expectLater(
     find.byType(MaterialApp),
     matchesGoldenFile('$_out/$name.png'),
