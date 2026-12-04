@@ -324,7 +324,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Automações'));
+    // Automações agora é um atalho horizontal só de ícone (tooltip).
+    await tester.tap(find.byTooltip('Automações'));
     await tester.pumpAndSettle();
 
     expect(find.text('Automações em breve'), findsOneWidget);

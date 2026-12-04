@@ -164,7 +164,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(OrbitIcons.sidebar), findsOneWidget);
-    expect(find.byIcon(OrbitIcons.newChat), findsOneWidget);
+    // O botão de novo chat saiu da sidebar: 'Início' é a única entrada.
+    expect(find.byIcon(OrbitIcons.newChat), findsNothing);
     // Atalhos horizontais (Lucide) + navegação vertical (Lucide).
     expect(find.byIcon(LucideIcons.search), findsOneWidget);
     expect(find.byIcon(LucideIcons.archive), findsOneWidget);
@@ -175,7 +176,7 @@ void main() {
     expect(find.byIcon(LucideIcons.zap), findsOneWidget);
     expect(find.byIcon(Icons.blur_circular), findsWidgets);
 
-    await tester.tap(find.byTooltip('Iniciar novo chat'));
+    await tester.tap(find.text('Início'));
     await tester.pumpAndSettle();
     expect(find.text('O que devemos criar?'), findsOneWidget);
     expect(tester.takeException(), isNull);

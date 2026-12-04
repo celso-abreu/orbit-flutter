@@ -1426,8 +1426,6 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
     final filtered = widget.conversations
         .where((item) => item.title.toLowerCase().contains(query))
         .toList();
-    final usesExpandedHeader =
-        MediaQuery.textScalerOf(context).scale(20) > 26;
     final brand = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1451,45 +1449,24 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
         ),
       ],
     );
-    final actions = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          tooltip: 'Iniciar novo chat',
-          color: OrbitAppleTokens.primaryLabel,
-          onPressed: () {
-            widget.onNewChat();
-            _closeDrawer();
-          },
-          icon: const Icon(OrbitIcons.newChat, size: 24),
-        ),
-      ],
-    );
 
     return ColoredBox(
       color: OrbitAppleTokens.sidebarBackground,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // O botão de novo chat saiu: o item 'Início' já inicia um novo
+          // chat (mesma ação), mantendo uma opção só por função.
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
-            child: usesExpandedHeader
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      brand,
-                      const SizedBox(height: 8),
-                      Align(alignment: Alignment.centerRight, child: actions),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: brand),
-                      actions,
-                    ],
-                  ),
+            child: Row(
+              children: [
+                Expanded(child: brand),
+              ],
+            ),
           ),
-          // Linha horizontal de atalhos: Pesquisa, Arquivados e Favoritos.
+          // Linha horizontal de atalhos: Pesquisa, Arquivados, Favoritos e
+          // Automações.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
             child: Row(
@@ -1518,6 +1495,15 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                   selected: widget.page == _Page.favorites,
                   onTap: () {
                     widget.onSelectPage(_Page.favorites);
+                    _closeDrawer();
+                  },
+                ),
+                _SidebarQuickAction(
+                  tooltip: 'Automações',
+                  icon: LucideIcons.zap,
+                  selected: widget.page == _Page.automations,
+                  onTap: () {
+                    widget.onSelectPage(_Page.automations);
                     _closeDrawer();
                   },
                 ),
@@ -1600,15 +1586,6 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             selected: widget.page == _Page.connectors,
             onTap: () {
               widget.onSelectPage(_Page.connectors);
-              _closeDrawer();
-            },
-          ),
-          _SidebarNavButton(
-            icon: LucideIcons.zap,
-            label: 'Automações',
-            selected: widget.page == _Page.automations,
-            onTap: () {
-              widget.onSelectPage(_Page.automations);
               _closeDrawer();
             },
           ),
