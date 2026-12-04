@@ -1,13 +1,16 @@
 name: diagnostics
 
-# Pipeline de diagnostico sob demanda: imprime versoes, saude das dependencias,
-# o diff exato que `dart format` aplicaria, a saida completa de `flutter analyze`
-# e os testes. Serve para trabalhar a partir de resultados reais em ambientes
-# sem Flutter instalado (o diff de formatacao pode ser aplicado localmente).
+# Pipeline temporario de diagnostico. Coleta versoes do SDK, saude das
+# dependencias, verificacao de formatacao (`dart format --output=none`),
+# `flutter analyze` completo e os testes, e publica o resultado no branch
+# `ci-diagnostics` para inspecao. Remove este arquivo ao encerrar a auditoria.
 on:
   push:
     branches: ['arena/**']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   diagnostics:
@@ -22,22 +25,50 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Versions
-        run: |
-          flutter --version
-          dart --version
-      - name: pub get
-        run: flutter pub get
-      - name: pub outdated
+      - name: Collect diagnostics
         continue-on-error: true
-        run: flutter pub outdated
-      - name: Format diff
         run: |
-          dart format lib test
-          echo '===== FORMAT DIFF START ====='
-          git --no-pager diff -- lib test
-          echo '===== FORMAT DIFF END ====='
-      - name: Analyze
-        run: flutter analyze --no-fatal-infos
-      - name: Test
-        run: flutter test --reporter expanded
+          set +e
+          out="$RUNNER_TEMP/report.md"
+          {
+            echo '### flutter --version'
+            flutter --version
+            echo
+            echo '### dart --version'
+            dart --version
+            echo
+            echo '### flutter pub get'
+            flutter pub get
+            echo
+            echo '### flutter pub outdated'
+            flutter pub outdated
+            echo
+            echo '### dart format (check only)'
+            dart format --output=none --set-exit-if-changed lib test 2>&1 | head -c 4000
+            echo
+            echo '### dart fix --dry-run (lint/API suggestions)'
+            dart fix --dry-run 2>&1 | head -c 12000
+            echo
+            echo '### flutter analyze --no-fatal-infos --no-fatal-warnings'
+            flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1
+            echo
+            echo '### flutter test'
+            flutter test --reporter expanded 2>&1
+          } > "$out" 2>&1
+          echo '--- report collected'
+          cat "$out"
+      - name: Publish diagnostics branch
+        if: always()
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp "$RUNNER_TEMP/report.md" ./diag-report.md
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ci-diagnostics
+          git rm -rf --cached . >/dev/null 2>&1
+          rm -rf apps/docs/tools
+          git add diag-report.md
+          git commit -m "chore(ci): diagnostics report"
+          git push origin ci-diagnostics --force
