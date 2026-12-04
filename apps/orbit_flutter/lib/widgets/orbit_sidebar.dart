@@ -140,6 +140,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                 textField: true,
                 label: 'Buscar conversas',
                 child: TextField(
+                  key: const Key('sidebar-search-field'),
                   controller: _searchController,
                   autofocus: true,
                   style: OrbitAppleTokens.callout,

@@ -245,10 +245,18 @@ void main() {
       await tester.tap(find.byTooltip('Buscar conversas'));
       await tester.pumpAndSettle();
       await _shot(tester, '18-drawer-busca');
-      await tester.enterText(find.byType(TextField).first, 'plano');
+      // O drawer vive sobre o shell: `TextField` genérico pegaria o composer
+      // da Home (que está atrás), por isso a busca tem chave própria.
+      await tester.enterText(
+        find.byKey(const Key('sidebar-search-field')),
+        'plano',
+      );
       await tester.pumpAndSettle();
       await _shot(tester, '18-drawer-busca-resultado');
-      await tester.enterText(find.byType(TextField).first, 'zzz');
+      await tester.enterText(
+        find.byKey(const Key('sidebar-search-field')),
+        'zzz',
+      );
       await tester.pumpAndSettle();
       await _shot(tester, '18-drawer-busca-vazia');
     });
