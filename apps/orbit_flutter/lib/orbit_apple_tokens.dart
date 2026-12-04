@@ -25,9 +25,27 @@ abstract final class OrbitAppleTokens {
   static const sidebarSelectedBorder = Color(0xFF6B6B6B);
   static const separator = Color(0xFF6B6B6B);
 
+  /// Realce âmbar usado pelo modo de chat anônimo (único matiz quente do app).
+  static const privacyHighlight = Color(0xFFFF9F0A);
+
   static const primaryLabel = Color(0xFFFFFFFF);
   static const secondaryLabel = Color(0xFFD9D9D9);
   static const tertiaryLabel = Color(0xFFD9D9D9);
+
+  // Superfícies e textos do composer e da busca de conectores.
+  //
+  // São mais claros que [groupedSurface]/[elevatedSurface] de propósito: o
+  // composer vive sobre o fundo da página e precisa de contraste próprio.
+  static const composerSurface = Color(0xFF1C1C1E);
+  static const composerOutline = Color(0xFF2C2C2E);
+  static const composerInput = Color(0xFFF2F2F7);
+  static const composerHint = Color(0xFF8E8E93);
+  static const composerButtonSurface = Color(0xFF2C2C2E);
+  static const composerButtonLabel = Color(0xFFE5E5E7);
+  static const composerButtonDisabledSurface = Color(0xFF242426);
+  static const composerButtonDisabledLabel = Color(0xFF636366);
+  static const composerMenuSurface = Color(0xFF252528);
+  static const composerMenuOutline = Color(0xFF38383A);
 
   static const screenMargin = 20.0;
   static const compactScreenMargin = 16.0;
@@ -104,14 +122,8 @@ abstract final class OrbitAppleTokens {
     fontSize: 12,
     height: 16 / 12,
   );
-  static const sidebarRow = TextStyle(
-    fontSize: 17,
-    height: 22 / 17,
-  );
-  static const sidebarConversation = TextStyle(
-    fontSize: 15,
-    height: 20 / 15,
-  );
+  static const sidebarRow = TextStyle(fontSize: 17, height: 22 / 17);
+  static const sidebarConversation = TextStyle(fontSize: 15, height: 20 / 15);
   static const sectionHeader = TextStyle(
     color: secondaryLabel,
     fontSize: 13,

@@ -6,21 +6,17 @@ import 'package:google_sign_in/google_sign_in.dart';
 const _googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
 class OrbitAuthUser {
-  const OrbitAuthUser({
-    required this.uid,
-    this.email,
-    this.displayName,
-  });
+  const OrbitAuthUser({required this.uid, this.email, this.displayName});
 
   final String uid;
   final String? email;
   final String? displayName;
 
   factory OrbitAuthUser.fromFirebaseUser(User user) => OrbitAuthUser(
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName,
-      );
+    uid: user.uid,
+    email: user.email,
+    displayName: user.displayName,
+  );
 }
 
 class OrbitAuthException implements Exception {
@@ -36,8 +32,8 @@ class GoogleSignInClient {
   GoogleSignInClient({
     GoogleSignIn? googleSignIn,
     String serverClientId = _googleServerClientId,
-  })  : _googleSignIn = googleSignIn ?? GoogleSignIn.instance,
-        _serverClientId = serverClientId;
+  }) : _googleSignIn = googleSignIn ?? GoogleSignIn.instance,
+       _serverClientId = serverClientId;
 
   final GoogleSignIn _googleSignIn;
   final String _serverClientId;
@@ -115,8 +111,8 @@ class FirebaseOrbitAuthService implements OrbitAuthService {
   FirebaseOrbitAuthService({
     FirebaseAuth? firebaseAuth,
     GoogleSignInClient? googleSignIn,
-  })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-        googleSignIn = googleSignIn ?? GoogleSignInClient();
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       googleSignIn = googleSignIn ?? GoogleSignInClient();
 
   final FirebaseAuth _firebaseAuth;
 
@@ -175,7 +171,8 @@ class UnavailableOrbitAuthService implements OrbitAuthService {
   final GoogleSignInClient googleSignIn;
 
   @override
-  Stream<OrbitAuthUser?> get authStateChanges => Stream<OrbitAuthUser?>.value(null);
+  Stream<OrbitAuthUser?> get authStateChanges =>
+      Stream<OrbitAuthUser?>.value(null);
 
   @override
   String? get signInUnavailableReason =>
@@ -217,6 +214,7 @@ String _firebaseAuthErrorMessage(FirebaseAuthException error) {
     case 'user-disabled':
       return 'Esta conta foi desativada. Entre em contato com o suporte.';
     default:
-      return error.message ?? 'Não foi possível entrar com Google. Tente novamente.';
+      return error.message ??
+          'Não foi possível entrar com Google. Tente novamente.';
   }
 }

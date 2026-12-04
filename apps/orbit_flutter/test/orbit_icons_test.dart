@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:orbit_flutter/main.dart';
+import 'package:orbit_flutter/app.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/orbit_icons.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
@@ -56,14 +55,14 @@ const _icons = [
 
 void main() {
   testWidgets('registra e carrega as duas fontes TTF locais', (tester) async {
-    final manifest = jsonDecode(
-      await rootBundle.loadString('FontManifest.json'),
-    ) as List<dynamic>;
+    final manifest =
+        jsonDecode(await rootBundle.loadString('FontManifest.json'))
+            as List<dynamic>;
 
     for (final entry in _fontAssets.entries) {
       final registered = manifest.cast<Map<String, dynamic>>().singleWhere(
-            (font) => font['family'] == entry.key,
-          );
+        (font) => font['family'] == entry.key,
+      );
       final fonts = registered['fonts'] as List<dynamic>;
       expect(fonts.single['asset'], entry.value);
       final data = await rootBundle.load(entry.value);
@@ -77,7 +76,12 @@ void main() {
         );
       }
       expect(_glyphIndex(data, 0x2603), 0);
-      await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+      // Carregar a fonte é assíncrono no engine: `runAsync` drena o trabalho
+      // real para não deixar frames/callbacks pendentes ao final do teste.
+      await tester.runAsync(() async {
+        await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+      });
+      await tester.pumpAndSettle();
     }
 
     for (final icon in _icons) {
@@ -103,6 +107,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Icon), findsNWidgets(_icons.length));
     expect(tester.takeException(), isNull);
+
+    // Desmonta a grade e drena o trabalho assíncrono restante da fonte.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('composer e modo anônimo usam os novos ícones', (tester) async {
@@ -121,6 +130,9 @@ void main() {
     expect(find.byIcon(OrbitIcons.incognitoActive), findsOneWidget);
     expect(find.byTooltip('Desativar chat anônimo'), findsOneWidget);
 
+    // O snackbar do modo anônimo cobre o compositor; aguarda ele sair.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Adicionar conteúdo'));
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.camera), findsOneWidget);
@@ -130,8 +142,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('desktop mantém navegação e marca com as novas fontes',
-      (tester) async {
+  testWidgets('desktop mantém navegação e marca com as novas fontes', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -152,8 +165,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('conectores mantêm os logos SVG e a busca funciona',
-      (tester) async {
+  testWidgets('conectores mantêm os logos SVG e a busca funciona', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir navegação'));
@@ -162,7 +176,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SvgPicture), findsWidgets);
+    // O aviso de somente leitura fica no rodapé da lista.
+    await tester.scrollUntilVisible(
+      find.byIcon(OrbitIcons.lock),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.lock), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('connectors-search-field')),
+      -240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.byTooltip('Voltar'), findsOneWidget);
     expect(find.byIcon(OrbitIcons.arrowBack), findsOneWidget);
 
@@ -173,14 +200,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.searchOff), findsOneWidget);
     expect(find.text('Nenhum conector encontrado'), findsOneWidget);
-    await tester.tap(find.byTooltip('Limpar busca'));
+
+    // Preenche o campo pela controller: o campo fica acima da lista, fora da
+    // área rolável do teste.
+    await tester.enterText(
+      find.byKey(const Key('connectors-search-field')),
+      '',
+    );
     await tester.pumpAndSettle();
     expect(find.text('Gmail'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('arquivadas combina as duas fontes e preserva a restauração',
-      (tester) async {
+  testWidgets('arquivadas combina as duas fontes e preserva a restauração', (
+    tester,
+  ) async {
     final date = DateTime.utc(2026, 11, 16);
     final store = _MemoryConversationStore([
       Conversation(

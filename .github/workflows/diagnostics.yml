@@ -1,0 +1,109 @@
+name: diagnostics
+
+# Diagnóstico sob demanda (somente execução manual).
+#
+# Motivo de existir: os logs do Actions são difíceis de ler no dia a dia, então
+# este workflow publica um retrato único (SDK, dependências, formatação,
+# analyzer e testes) no branch `ci-diagnostics`. Ele NÃO faz parte da validação
+# de pull request, não publica releases e não interfere em `ci`/`release-apk`.
+#
+# Regras de manutenção:
+# - só roda por `workflow_dispatch` (nada de schedule/push);
+# - sempre sobrescreve o mesmo branch `ci-diagnostics` (sem branches novos);
+# - as ações são fixadas por SHA e o relatório também vai como artefato, então
+#   uma falha de publicação não perde o resultado.
+on:
+  workflow_dispatch:
+
+# A publicação do relatório escreve no branch `ci-diagnostics`. É a única
+# permissão extra deste workflow, que não roda em pull request.
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.50.1
+  # Branch único onde o relatório é publicado.
+  REPORT_BRANCH: ci-diagnostics
+
+jobs:
+  diagnostics:
+    name: Collect diagnostics
+    runs-on: ubuntu-latest
+    # Duas execuções simultâneas brigariam pelo mesmo branch de relatório.
+    concurrency:
+      group: diagnostics-${{ github.ref }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Collect diagnostics
+        # O relatório precisa ser completo mesmo quando alguma verificação falha.
+        continue-on-error: true
+        run: |
+          set +e
+          out="$RUNNER_TEMP/diag-report.md"
+          {
+            echo "### flutter --version"
+            flutter --version
+            echo
+            echo "### dart --version"
+            dart --version
+            echo
+            echo "### flutter pub get"
+            flutter pub get
+            echo
+            echo "### flutter pub outdated"
+            flutter pub outdated
+            echo
+            echo "### dart format (check only)"
+            dart format --output=none --set-exit-if-changed lib test 2>&1 | head -c 4000
+            echo
+            echo "### dart fix --dry-run"
+            dart fix --dry-run 2>&1 | head -c 12000
+            echo
+            echo "### flutter analyze --no-fatal-infos"
+            flutter analyze --no-fatal-infos 2>&1
+            echo
+            echo "### flutter test"
+            flutter test --reporter expanded 2>&1
+          } > "$out" 2>&1
+          echo "--- relatorio coletado"
+          tail -c 4000 "$out"
+      - name: Upload report artifact
+        # Publicação que não depende de permissão de escrita no repositório.
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diag-report
+          path: ${{ runner.temp }}/diag-report.md
+          if-no-files-found: error
+          retention-days: 14
+      - name: Publish report to ${{ env.REPORT_BRANCH }}
+        if: always()
+        continue-on-error: true
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPORT_FILE: ${{ runner.temp }}/diag-report.md
+        run: |
+          set -eu
+          test -f "$REPORT_FILE"
+          cp "$REPORT_FILE" ./diag-report.md
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          # Branch órfão e sempre recriado: um único branch de relatório,
+          # sem histórico acumulado nem branches abandonados.
+          git checkout --orphan "$REPORT_BRANCH"
+          git rm -rf --cached . >/dev/null
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name diag-report.md -exec rm -rf {} +
+          git add diag-report.md
+          git commit -m "chore(ci): relatorio de diagnostico do commit $GITHUB_SHA"
+          git push --force origin "$REPORT_BRANCH"

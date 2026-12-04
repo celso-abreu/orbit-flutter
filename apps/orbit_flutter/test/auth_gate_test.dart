@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:orbit_flutter/main.dart';
+import 'package:orbit_flutter/app.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
 import 'package:orbit_flutter/services/orbit_auth_service.dart';
 
 void main() {
-  testWidgets('login Google explica que o primeiro acesso cria a conta', (tester) async {
+  testWidgets('login Google explica que o primeiro acesso cria a conta', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       OrbitApp(
         store: _MemoryConversationStore(),
@@ -21,8 +23,9 @@ void main() {
     expect(find.byKey(const Key('continue-as-guest-button')), findsOneWidget);
   });
 
-  testWidgets('durante o desenvolvimento é possível continuar como convidado',
-      (tester) async {
+  testWidgets('durante o desenvolvimento é possível continuar como convidado', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       OrbitApp(
         store: _MemoryConversationStore(),
@@ -38,8 +41,13 @@ void main() {
     expect(find.byKey(const Key('account-menu')), findsOneWidget);
   });
 
-  testWidgets('restaura a sessão Firebase e oferece sair da conta', (tester) async {
-    const user = OrbitAuthUser(uid: 'firebase-uid', email: 'pessoa@example.com');
+  testWidgets('restaura a sessão Firebase e oferece sair da conta', (
+    tester,
+  ) async {
+    const user = OrbitAuthUser(
+      uid: 'firebase-uid',
+      email: 'pessoa@example.com',
+    );
     await tester.pumpWidget(
       OrbitApp(
         store: _MemoryConversationStore(),
@@ -54,7 +62,9 @@ void main() {
     expect(find.text('Sair da conta'), findsOneWidget);
   });
 
-  testWidgets('login indisponível mostra a configuração necessária', (tester) async {
+  testWidgets('login indisponível mostra a configuração necessária', (
+    tester,
+  ) async {
     const message = 'Firebase ainda não está configurado.';
     await tester.pumpWidget(
       OrbitApp(

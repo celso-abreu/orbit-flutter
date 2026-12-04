@@ -20,7 +20,13 @@ Thumbs.db
 # Build outputs
 *.apk
 
+# Runner gerado localmente pelo `flutter create` (CI)
+.ci_scaffold/
+
 # Firebase configuration and local signing secrets
 google-services.json
 GoogleService-Info.plist
 key.properties
+
+# Lockfile: commitado para builds reproduzíveis do app
+# (não ignorar apps/orbit_flutter/pubspec.lock)
