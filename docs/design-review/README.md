@@ -8,6 +8,9 @@ produção. Não são mockups.
   [`.github/workflows/design-captures.yml`](../../.github/workflows/design-captures.yml)
   a partir de [`apps/orbit_flutter/test_preview/capture_ui_test.dart`](../../apps/orbit_flutter/test_preview/capture_ui_test.dart).
 - `00-capturas-indice.png` — índice com legenda de todas as telas.
+- `relatorio/orbit-dossie.pdf` (e o `.html` equivalente) — dossiê de interface:
+  inventário, tokens, contraste medido, pranchas e problemas priorizados,
+  feito para análise por outra IA.
 
 ## Como regerar
 
