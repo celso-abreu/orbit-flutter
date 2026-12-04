@@ -5,6 +5,8 @@ name: diagnostics
 # e os testes. Serve para trabalhar a partir de resultados reais em ambientes
 # sem Flutter instalado (o diff de formatacao pode ser aplicado localmente).
 on:
+  push:
+    branches: ['arena/**']
   workflow_dispatch:
 
 jobs:
