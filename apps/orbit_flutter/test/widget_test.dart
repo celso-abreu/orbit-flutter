@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_flutter/app.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
+import 'package:orbit_flutter/widgets/orbit_conversation_row.dart';
+import 'package:orbit_flutter/widgets/orbit_sidebar.dart';
 
 void main() {
   testWidgets('exibe a tela inicial e salva uma conversa demonstrativa', (
@@ -249,6 +251,34 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Gmail'), findsNothing);
+  });
+
+  testWidgets('histórico carregado aparece na sidebar sem ação do usuário', (
+    tester,
+  ) async {
+    // Regressão: `_loadConversations` gravava a lista sem `setState`, então a
+    // sidebar só era preenchida depois de qualquer outra interação.
+    final store = _MemoryConversationStore()
+      ..conversations = [
+        Conversation(
+          id: 'c1',
+          title: 'Conversa carregada',
+          createdAt: DateTime.utc(2026, 12, 1),
+          updatedAt: DateTime.utc(2026, 12, 2),
+          turns: const [],
+        ),
+      ];
+    await tester.pumpWidget(OrbitApp(store: store));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(OrbitSidebar),
+        matching: find.byType(OrbitConversationRow),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Conversa carregada'), findsOneWidget);
   });
 }
 

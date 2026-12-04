@@ -84,7 +84,12 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   Future<void> _loadConversations() async {
-    _conversations = await widget.store.load();
+    final loaded = await widget.store.load();
+    if (!mounted) return;
+    // `_conversations` é lido no `build` que envolve o `FutureBuilder`; sem o
+    // `setState` a sidebar e o cabeçalho continuariam com a lista do primeiro
+    // frame (vazia) logo depois de abrir o app.
+    setState(() => _conversations = loaded);
   }
 
   Conversation? get _selectedConversation {
