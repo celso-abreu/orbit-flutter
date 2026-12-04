@@ -50,11 +50,11 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `OrbitDestination` | enum | 5-16 |
 | `NavigationSnapshot` | class | 17-29 |
 
-## `apps/orbit_flutter/lib/orbit_apple_tokens.dart` (128 linhas, 3.8 KB)
+## `apps/orbit_flutter/lib/orbit_apple_tokens.dart` (132 linhas, 4.1 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `OrbitAppleTokens` | class | 8-128 |
+| `OrbitAppleTokens` | class | 8-132 |
 
 ## `apps/orbit_flutter/lib/orbit_icons.dart` (225 linhas, 5.1 KB)
 
@@ -283,7 +283,7 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |---|---|---|
 | `OrbitSurfaceCard` | class | 9-34 |
 
-## `apps/orbit_flutter/lib/widgets/workspace_header.dart` (117 linhas, 3.7 KB)
+## `apps/orbit_flutter/lib/widgets/workspace_header.dart` (117 linhas, 3.8 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|

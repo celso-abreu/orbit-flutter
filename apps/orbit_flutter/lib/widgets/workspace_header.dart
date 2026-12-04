@@ -79,7 +79,7 @@ class WorkspaceHeader extends StatelessWidget {
                   ? OrbitIcons.incognitoActive
                   : OrbitIcons.incognito,
               color: isAnonymousChat
-                  ? const Color(0xFFFF9F0A)
+                  ? OrbitAppleTokens.privacyHighlight
                   : OrbitAppleTokens.secondaryLabel,
             ),
             onPressed: onToggleAnonymous,

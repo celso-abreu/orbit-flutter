@@ -762,7 +762,7 @@ class _OrbitShellState extends State<OrbitShell> {
                                 ? OrbitIcons.incognitoActive
                                 : OrbitIcons.incognito,
                             color: _isAnonymousChat
-                                ? const Color(0xFFFF9F0A)
+                                ? OrbitAppleTokens.privacyHighlight
                                 : OrbitAppleTokens.secondaryLabel,
                           ),
                           onPressed: _toggleAnonymousChat,

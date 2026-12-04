@@ -25,9 +25,15 @@ abstract final class OrbitAppleTokens {
   static const sidebarSelectedBorder = Color(0xFF6B6B6B);
   static const separator = Color(0xFF6B6B6B);
 
+  /// Realce âmbar usado pelo modo de chat anônimo (único matiz quente do app).
+  static const privacyHighlight = Color(0xFFFF9F0A);
+
   static const primaryLabel = Color(0xFFFFFFFF);
   static const secondaryLabel = Color(0xFFD9D9D9);
   static const tertiaryLabel = Color(0xFFD9D9D9);
+
+  /// Contorno de campo de texto com foco, um degrau acima do [separator].
+  static const focusedOutline = Color(0xFF38383A);
 
   static const screenMargin = 20.0;
   static const compactScreenMargin = 16.0;

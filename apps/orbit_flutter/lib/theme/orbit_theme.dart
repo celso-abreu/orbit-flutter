@@ -50,7 +50,7 @@ ThemeData buildOrbitTheme() => ThemeData(
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-      borderSide: const BorderSide(color: Color(0xFF38383A)),
+      borderSide: const BorderSide(color: OrbitAppleTokens.focusedOutline),
     ),
   ),
   filledButtonTheme: FilledButtonThemeData(
