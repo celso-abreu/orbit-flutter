@@ -50,24 +50,43 @@ jobs:
         run: |
           python3 - <<'PYLOG'
           import pathlib
+          import re
+
           log = pathlib.Path('/tmp/capture.log')
           lines = log.read_text(errors='replace').splitlines() if log.exists() else []
+          progress = re.compile(r'^\d\d:\d\d \+\d+(?: ~\d+)? -\d+: (.*?)( \[E\])?$')
 
           def esc(text):
-              return text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')[:900]
+              return text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')[:700]
 
-          blocks = []
+          reports = []
           for index, line in enumerate(lines):
-              if 'EXCEPTION CAUGHT' in line:
-                  blocks.append(lines[max(0, index - 6):index + 22][::-1])
-          # Todos os blocos de exceção, em ordem, cabendo no limite do check
-          # (50 anotações / ~64 KB). O primeiro bloco costuma bastar.
-          for block in blocks[:3]:
-              for line in block:
-                  if line.strip():
-                      print('::error::' + esc(line))
-          if not blocks:
-              for line in lines[-30:]:
+              if 'EXCEPTION CAUGHT' not in line:
+                  continue
+              name = '(teste desconhecido)'
+              for back in range(index, max(-1, index - 80), -1):
+                  match = progress.match(lines[back].strip())
+                  if match:
+                      name = match.group(1)
+                      break
+              reason = ''
+              for forward in range(index + 1, min(len(lines), index + 30)):
+                  candidate = lines[forward].strip()
+                  if not candidate or candidate.startswith(('══', 'When the exception', 'The following')):
+                      continue
+                  reason = candidate
+                  break
+              reports.append(f'{name} -> {reason}')
+
+          # Uma anotação por teste (o check aceita até 10 por requisição).
+          seen = []
+          for report in reports:
+              if report not in seen:
+                  seen.append(report)
+          for report in seen[:8]:
+              print('::error::' + esc(report))
+          if not seen:
+              for line in lines[-12:]:
                   if line.strip():
                       print('::error::' + esc(line))
           PYLOG

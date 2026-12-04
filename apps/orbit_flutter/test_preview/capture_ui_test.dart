@@ -172,8 +172,7 @@ void main() {
         _app(store: _MemoryConversationStore(conversations: _seed())),
         size: const Size(1440, 900),
       );
-      await tester.tap(find.text('Revisar arquitetura do app').last);
-      await tester.pumpAndSettle();
+      await _openConversation(tester, 'Revisar arquitetura do app');
       await _shot(tester, '06-conversa-desktop');
       await _shot(tester, '06-conversa-mobile', size: const Size(390, 844));
 
@@ -191,8 +190,7 @@ void main() {
         _app(store: _MemoryConversationStore(conversations: _seed())),
         size: const Size(1440, 900),
       );
-      await tester.tap(find.text('Revisar arquitetura do app').last);
-      await tester.pumpAndSettle();
+      await _openConversation(tester, 'Revisar arquitetura do app');
       await tester.enterText(
         find.byKey(const Key('composer-input')),
         'Quais arquivos precisam de atenção primeiro?',
@@ -218,8 +216,7 @@ void main() {
         _app(store: _MemoryConversationStore(conversations: _seed())),
         size: const Size(1440, 900),
       );
-      await tester.tap(find.text('Revisar arquitetura do app').last);
-      await tester.pumpAndSettle();
+      await _openConversation(tester, 'Revisar arquitetura do app');
       await tester.tap(find.byTooltip('Ações da conversa').first);
       await tester.pumpAndSettle();
       await _shot(tester, '08-menu-conversa');
@@ -362,6 +359,17 @@ Widget _app({
   store: store ?? _MemoryConversationStore(),
   authService: _FakeAuthService(user: user),
 );
+
+/// Abre uma conversa do histórico, seja na sidebar (desktop) ou no drawer.
+Future<void> _openConversation(WidgetTester tester, String title) async {
+  final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+  if (width < 900) {
+    await tester.tap(find.byTooltip('Abrir navegação'));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text(title).last);
+  await tester.pumpAndSettle();
+}
 
 /// Caminho real de entrada sem conta: o gate mostra o login e o acesso de
 /// convidado (disponível fora de release) abre o shell.
