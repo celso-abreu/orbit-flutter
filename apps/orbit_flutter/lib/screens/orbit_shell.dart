@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/conversation.dart';
-import '../models/conversation.dart';
 import '../models/google_connector.dart';
 import '../models/google_service.dart';
 import '../navigation/conversation_action.dart';
@@ -292,6 +291,12 @@ class _OrbitShellState extends State<OrbitShell> {
       turns: [...conversation.turns, turn],
     );
     final token = ++_generationToken;
+    // Lido antes de qualquer await para não usar o BuildContext depois de um
+    // gap assíncrono.
+    final responseDelay = OrbitAppleTokens.motionDuration(
+      context,
+      const Duration(milliseconds: 24),
+    );
     if (existing == null) _rememberCurrentScreen();
 
     final isAnonymous = isAnonymousConversation(updated);
@@ -318,10 +323,6 @@ class _OrbitShellState extends State<OrbitShell> {
         'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
     final words = response.split(' ');
     final generated = StringBuffer();
-    final responseDelay = OrbitAppleTokens.motionDuration(
-      context,
-      const Duration(milliseconds: 24),
-    );
 
     for (final word in words) {
       if (!mounted || token != _generationToken) return;
