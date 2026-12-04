@@ -114,6 +114,9 @@ jobs:
           failed = [
               line.strip() for line in lines if line.strip().endswith('[E]')
           ]
+          for line in lines:
+              if '[teste]' in line or '[capturas]' in line:
+                  print('::error::' + esc(line))
           for line in failed[:10]:
               print('::error::FALHOU ' + esc(line))
           # Marcadores emitidos pelo próprio arnês.
