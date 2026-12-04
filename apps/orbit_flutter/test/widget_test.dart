@@ -5,8 +5,9 @@ import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
 
 void main() {
-  testWidgets('exibe a tela inicial e salva uma conversa demonstrativa',
-      (tester) async {
+  testWidgets('exibe a tela inicial e salva uma conversa demonstrativa', (
+    tester,
+  ) async {
     final store = _MemoryConversationStore();
     await tester.pumpWidget(OrbitApp(store: store));
     await tester.pumpAndSettle();
@@ -14,7 +15,9 @@ void main() {
     expect(find.text('O que devemos criar?'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
     await tester.enterText(
-        find.byKey(const Key('composer-input')), 'Revise meu projeto');
+      find.byKey(const Key('composer-input')),
+      'Revise meu projeto',
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('send-button')));
     for (var index = 0; index < 60; index++) {
@@ -25,7 +28,9 @@ void main() {
     expect(find.textContaining('Entendi o pedido sobre'), findsOneWidget);
     expect(store.conversations, hasLength(1));
     expect(
-        store.conversations.single.turns.single.prompt, 'Revise meu projeto');
+      store.conversations.single.turns.single.prompt,
+      'Revise meu projeto',
+    );
     expect(find.byTooltip('Abrir navegação'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
 
@@ -34,8 +39,9 @@ void main() {
     expect(find.text('Recentes'), findsOneWidget);
   });
 
-  testWidgets('composer compacto move as ações para baixo ao escrever',
-      (tester) async {
+  testWidgets('composer compacto move as ações para baixo ao escrever', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
@@ -45,7 +51,9 @@ void main() {
     expect(find.byTooltip('Entrada por voz em breve'), findsOneWidget);
 
     await tester.enterText(
-        find.byKey(const Key('composer-input')), 'Olá, Orbit');
+      find.byKey(const Key('composer-input')),
+      'Olá, Orbit',
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('composer-inline-actions')), findsNothing);
@@ -53,16 +61,19 @@ void main() {
     expect(find.byTooltip('Enviar mensagem'), findsOneWidget);
   });
 
-  testWidgets('composer compacto posiciona o botão de upload na esquerda',
-      (tester) async {
+  testWidgets('composer compacto posiciona o botão de upload na esquerda', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
-    final addMenuRect =
-        tester.getRect(find.byKey(const Key('composer-add-menu')));
+    final addMenuRect = tester.getRect(
+      find.byKey(const Key('composer-add-menu')),
+    );
     final inputRect = tester.getRect(find.byKey(const Key('composer-input')));
-    final inlineActionsRect =
-        tester.getRect(find.byKey(const Key('composer-inline-actions')));
+    final inlineActionsRect = tester.getRect(
+      find.byKey(const Key('composer-inline-actions')),
+    );
 
     expect(addMenuRect.right, lessThan(inputRect.left));
     expect(inputRect.right, lessThan(inlineActionsRect.left));
@@ -82,8 +93,9 @@ void main() {
     expect(find.text('Conectores'), findsOneWidget);
   });
 
-  testWidgets('usa voltar e oculta novo chat nas páginas secundárias',
-      (tester) async {
+  testWidgets('usa voltar e oculta novo chat nas páginas secundárias', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
@@ -102,8 +114,9 @@ void main() {
     expect(find.text('O que devemos criar?'), findsOneWidget);
   });
 
-  testWidgets('a faixa lateral não abre a sidebar nas páginas secundárias',
-      (tester) async {
+  testWidgets('a faixa lateral não abre a sidebar nas páginas secundárias', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
@@ -144,8 +157,9 @@ void main() {
     expect(find.text('O que devemos criar?'), findsOneWidget);
   });
 
-  testWidgets('voltar do sistema retorna de um chat à área de trabalho',
-      (tester) async {
+  testWidgets('voltar do sistema retorna de um chat à área de trabalho', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
@@ -168,8 +182,9 @@ void main() {
     expect(find.byTooltip('Abrir navegação'), findsOneWidget);
   });
 
-  testWidgets('permite alternar modo de chat anônimo na tela inicial',
-      (tester) async {
+  testWidgets('permite alternar modo de chat anônimo na tela inicial', (
+    tester,
+  ) async {
     final store = _MemoryConversationStore();
     await tester.pumpWidget(OrbitApp(store: store));
     await tester.pumpAndSettle();
@@ -195,8 +210,9 @@ void main() {
     expect(store.conversations, isEmpty);
   });
 
-  testWidgets('pesquisa e filtra conectores por categoria e texto',
-      (tester) async {
+  testWidgets('pesquisa e filtra conectores por categoria e texto', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
@@ -219,7 +235,9 @@ void main() {
 
     // Search query while in 'Comunicação'
     await tester.enterText(
-        find.byKey(const Key('connectors-search-field')), 'YouTube');
+      find.byKey(const Key('connectors-search-field')),
+      'YouTube',
+    );
     await tester.pumpAndSettle();
     expect(find.text('Nenhum conector encontrado'), findsOneWidget);
 
@@ -227,7 +245,9 @@ void main() {
     await tester.tap(find.text('Todos'));
     await tester.pumpAndSettle();
     expect(
-        find.text('Dados da conta e canais (somente leitura)'), findsOneWidget);
+      find.text('Dados da conta e canais (somente leitura)'),
+      findsOneWidget,
+    );
     expect(find.text('Gmail'), findsNothing);
   });
 }

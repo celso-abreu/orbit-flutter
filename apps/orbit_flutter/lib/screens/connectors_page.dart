@@ -59,7 +59,7 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
       'gmail',
       'calendar',
       'contacts',
-      'tasks'
+      'tasks',
     };
     final query = _searchQuery.toLowerCase();
 
@@ -109,9 +109,7 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
           decoration: BoxDecoration(
             color: OrbitAppleTokens.groupedSurface,
             borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-            border: Border.all(
-              color: OrbitAppleTokens.separatorFor(context),
-            ),
+            border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
           ),
           child: TextField(
             key: const Key('connectors-search-field'),
@@ -160,10 +158,7 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
               for (final filter in ConnectorFilter.values)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: _buildFilterChip(
-                    label: filter.label,
-                    filter: filter,
-                  ),
+                  child: _buildFilterChip(label: filter.label, filter: filter),
                 ),
             ],
           ),
@@ -190,10 +185,10 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
             title: _selectedFilter == ConnectorFilter.communication
                 ? 'Comunicação e agenda'
                 : _selectedFilter == ConnectorFilter.content
-                    ? 'Arquivos e conteúdo'
-                    : _selectedFilter == ConnectorFilter.connected
-                        ? 'Serviços conectados'
-                        : 'Resultados (${matchingConnectors.length})',
+                ? 'Arquivos e conteúdo'
+                : _selectedFilter == ConnectorFilter.connected
+                ? 'Serviços conectados'
+                : 'Resultados (${matchingConnectors.length})',
             connectors: matchingConnectors,
             connectedServices: widget.connectedServices,
             connectingServiceId: widget.connectingServiceId,
@@ -222,9 +217,7 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
           decoration: BoxDecoration(
             color: OrbitAppleTokens.elevatedSurface,
             borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-            border: Border.all(
-              color: OrbitAppleTokens.separatorFor(context),
-            ),
+            border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
           ),
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,43 +294,43 @@ class ConnectorSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(title, style: OrbitAppleTokens.sectionHeader),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: OrbitAppleTokens.groupedSurface,
-              borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
-              border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
-            ),
-            child: Column(
-              children: [
-                for (var index = 0; index < connectors.length; index++) ...[
-                  ConnectorServiceRow(
-                    connector: connectors[index],
-                    connected: connectedServices.contains(connectors[index].id),
-                    connecting: connectingServiceId == connectors[index].id,
-                    enabled: connectingServiceId == null,
-                    onConnect: () => onConnect(connectors[index]),
-                  ),
-                  if (index < connectors.length - 1)
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      indent: 74,
-                      endIndent: 16,
-                      color: OrbitAppleTokens.separatorFor(context),
-                    ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(title, style: OrbitAppleTokens.sectionHeader),
+      ),
+      const SizedBox(height: 8),
+      Container(
+        decoration: BoxDecoration(
+          color: OrbitAppleTokens.groupedSurface,
+          borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+          border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+        ),
+        child: Column(
+          children: [
+            for (var index = 0; index < connectors.length; index++) ...[
+              ConnectorServiceRow(
+                connector: connectors[index],
+                connected: connectedServices.contains(connectors[index].id),
+                connecting: connectingServiceId == connectors[index].id,
+                enabled: connectingServiceId == null,
+                onConnect: () => onConnect(connectors[index]),
+              ),
+              if (index < connectors.length - 1)
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 74,
+                  endIndent: 16,
+                  color: OrbitAppleTokens.separatorFor(context),
+                ),
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class ConnectedAccountCard extends StatelessWidget {
@@ -357,10 +350,7 @@ class ConnectedAccountCard extends StatelessWidget {
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Conta Google conectada',
-          style: OrbitAppleTokens.headline,
-        ),
+        const Text('Conta Google conectada', style: OrbitAppleTokens.headline),
         const SizedBox(height: 2),
         Text(email, style: OrbitAppleTokens.subhead),
       ],
@@ -445,8 +435,9 @@ class ConnectorServiceRow extends StatelessWidget {
       container: true,
       label: '${connector.name}. $status. ${connector.description}',
       child: Container(
-        constraints:
-            const BoxConstraints(minHeight: OrbitAppleTokens.listRowMinHeight),
+        constraints: const BoxConstraints(
+          minHeight: OrbitAppleTokens.listRowMinHeight,
+        ),
         padding: const EdgeInsets.all(16),
         child: isLargeText
             ? Column(
@@ -470,7 +461,9 @@ class ConnectorServiceRow extends StatelessWidget {
             : Row(
                 children: [
                   OrbitServiceIcon(
-                      icon: connector.icon, asset: connector.iconAsset),
+                    icon: connector.icon,
+                    asset: connector.iconAsset,
+                  ),
                   const SizedBox(width: 14),
                   Expanded(child: details),
                   const SizedBox(width: 12),

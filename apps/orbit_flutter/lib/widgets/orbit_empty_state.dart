@@ -23,11 +23,7 @@ class OrbitEmptyState extends StatelessWidget {
     return Column(
       children: [
         ExcludeSemantics(
-          child: Icon(
-            icon,
-            size: 36,
-            color: OrbitAppleTokens.secondaryLabel,
-          ),
+          child: Icon(icon, size: 36, color: OrbitAppleTokens.secondaryLabel),
         ),
         const SizedBox(height: 12),
         Text(title, style: titleStyle),

@@ -15,17 +15,17 @@ class OrbitPageIntro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(title, style: OrbitAppleTokens.largeTitle),
-            ),
-            const SizedBox(height: 8),
-            Text(description, style: OrbitAppleTokens.secondaryBody),
-          ],
+    padding: const EdgeInsets.only(bottom: 28),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(title, style: OrbitAppleTokens.largeTitle),
         ),
-      );
+        const SizedBox(height: 8),
+        Text(description, style: OrbitAppleTokens.secondaryBody),
+      ],
+    ),
+  );
 }

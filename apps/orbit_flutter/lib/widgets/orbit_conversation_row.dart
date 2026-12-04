@@ -40,7 +40,8 @@ class OrbitConversationRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
             side: selected
                 ? const BorderSide(
-                    color: OrbitAppleTokens.sidebarSelectedBorder)
+                    color: OrbitAppleTokens.sidebarSelectedBorder,
+                  )
                 : const BorderSide(color: OrbitAppleTokens.separator),
           ),
           clipBehavior: Clip.antiAlias,
@@ -51,16 +52,16 @@ class OrbitConversationRow extends StatelessWidget {
             focusColor: OrbitAppleTokens.sidebarSurfacePressed,
             onTap: onTap,
             child: Padding(
-              padding:
-                  const EdgeInsets.only(left: 14, top: 8, bottom: 8, right: 4),
+              padding: const EdgeInsets.only(
+                left: 14,
+                top: 8,
+                bottom: 8,
+                right: 4,
+              ),
               child: Row(
                 children: [
                   ExcludeSemantics(
-                    child: Icon(
-                      OrbitIcons.chat,
-                      size: 20,
-                      color: foreground,
-                    ),
+                    child: Icon(OrbitIcons.chat, size: 20, color: foreground),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -68,8 +69,9 @@ class OrbitConversationRow extends StatelessWidget {
                       conversation.title,
                       style: OrbitAppleTokens.sidebarConversation.copyWith(
                         color: foreground,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.w400,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ),

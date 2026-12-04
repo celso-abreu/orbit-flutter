@@ -14,20 +14,20 @@ class ChatTurn {
   final List<String> attachments;
 
   ChatTurn copyWith({String? response}) => ChatTurn(
-        id: id,
-        prompt: prompt,
-        response: response ?? this.response,
-        createdAt: createdAt,
-        attachments: attachments,
-      );
+    id: id,
+    prompt: prompt,
+    response: response ?? this.response,
+    createdAt: createdAt,
+    attachments: attachments,
+  );
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'prompt': prompt,
-        'response': response,
-        'createdAt': createdAt.toIso8601String(),
-        'attachments': attachments,
-      };
+    'id': id,
+    'prompt': prompt,
+    'response': response,
+    'createdAt': createdAt.toIso8601String(),
+    'attachments': attachments,
+  };
 
   factory ChatTurn.fromJson(Object? json) {
     if (json is! Map) {
@@ -69,24 +69,23 @@ class Conversation {
     DateTime? updatedAt,
     List<ChatTurn>? turns,
     bool? isArchived,
-  }) =>
-      Conversation(
-        id: id,
-        title: title ?? this.title,
-        createdAt: createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-        turns: turns ?? this.turns,
-        isArchived: isArchived ?? this.isArchived,
-      );
+  }) => Conversation(
+    id: id,
+    title: title ?? this.title,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    turns: turns ?? this.turns,
+    isArchived: isArchived ?? this.isArchived,
+  );
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'title': title,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-        'turns': turns.map((turn) => turn.toJson()).toList(),
-        'isArchived': isArchived,
-      };
+    'id': id,
+    'title': title,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'turns': turns.map((turn) => turn.toJson()).toList(),
+    'isArchived': isArchived,
+  };
 
   factory Conversation.fromJson(Object? json) {
     if (json is! Map) {

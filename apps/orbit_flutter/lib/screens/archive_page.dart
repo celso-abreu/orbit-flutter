@@ -36,8 +36,8 @@ class ArchivePage extends StatelessWidget {
       final title = updatedDate == today
           ? 'Hoje'
           : updatedDate.isAfter(sevenDaysAgo)
-              ? 'Últimos 7 dias'
-              : 'Anteriores';
+          ? 'Últimos 7 dias'
+          : 'Anteriores';
       groups[title]!.add(conversation);
     }
 
@@ -55,10 +55,7 @@ class ArchivePage extends StatelessWidget {
             if (entry.value.isNotEmpty) ...[
               Semantics(
                 header: true,
-                child: Text(
-                  entry.key,
-                  style: OrbitAppleTokens.sectionHeader,
-                ),
+                child: Text(entry.key, style: OrbitAppleTokens.sectionHeader),
               ),
               const SizedBox(height: 8),
               for (final conversation in entry.value) ...[
@@ -81,13 +78,13 @@ class ArchiveEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const OrbitSurfaceCard(
-        padding: EdgeInsets.all(24),
-        child: OrbitEmptyState(
-          icon: OrbitIcons.archive,
-          title: 'Nenhuma conversa arquivada.',
-          message: 'As conversas arquivadas aparecerão aqui.',
-        ),
-      );
+    padding: EdgeInsets.all(24),
+    child: OrbitEmptyState(
+      icon: OrbitIcons.archive,
+      title: 'Nenhuma conversa arquivada.',
+      message: 'As conversas arquivadas aparecerão aqui.',
+    ),
+  );
 }
 
 class ArchiveConversationRow extends StatelessWidget {
@@ -147,8 +144,9 @@ class ArchiveConversationRow extends StatelessWidget {
             : Row(
                 children: [
                   Expanded(
-                    child:
-                        ArchiveConversationDetails(conversation: conversation),
+                    child: ArchiveConversationDetails(
+                      conversation: conversation,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   actions,
@@ -166,23 +164,23 @@ class ArchiveConversationDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const OrbitServiceIcon(icon: OrbitIcons.archive),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(conversation.title, style: OrbitAppleTokens.headline),
-                const SizedBox(height: 3),
-                Text(
-                  '${conversation.turns.length} mensagens',
-                  style: OrbitAppleTokens.subhead,
-                ),
-              ],
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const OrbitServiceIcon(icon: OrbitIcons.archive),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(conversation.title, style: OrbitAppleTokens.headline),
+            const SizedBox(height: 3),
+            Text(
+              '${conversation.turns.length} mensagens',
+              style: OrbitAppleTokens.subhead,
             ),
-          ),
-        ],
-      );
+          ],
+        ),
+      ),
+    ],
+  );
 }

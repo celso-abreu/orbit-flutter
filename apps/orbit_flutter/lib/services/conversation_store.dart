@@ -17,9 +17,9 @@ abstract interface class ConversationStore {
 /// protege o carregamento da UI e o tamanho do armazenamento local.
 class SharedPreferencesConversationStore implements ConversationStore {
   SharedPreferencesConversationStore({String? userId})
-      : _storageKey = userId == null || userId.isEmpty
-            ? _baseStorageKey
-            : '$_baseStorageKey.user.$userId';
+    : _storageKey = userId == null || userId.isEmpty
+          ? _baseStorageKey
+          : '$_baseStorageKey.user.$userId';
 
   static const _baseStorageKey = 'orbit.conversation-history.v1';
   static const maxConversations = 100;
@@ -36,9 +36,7 @@ class SharedPreferencesConversationStore implements ConversationStore {
     try {
       decoded = jsonDecode(raw);
     } on FormatException {
-      throw const FormatException(
-        'O histórico local não é um JSON válido.',
-      );
+      throw const FormatException('O histórico local não é um JSON válido.');
     }
     if (decoded is! List) {
       throw const FormatException(

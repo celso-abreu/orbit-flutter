@@ -57,7 +57,8 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
     final filtered = widget.conversations
         .where((item) => item.title.toLowerCase().contains(query))
         .toList();
-    final accountLabel = widget.authUser?.email ??
+    final accountLabel =
+        widget.authUser?.email ??
         widget.authUser?.displayName ??
         (widget.isGuest ? 'Convidado' : 'Demonstração local');
     final usesExpandedHeader = MediaQuery.textScalerOf(context).scale(20) > 26;
@@ -130,13 +131,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                       Align(alignment: Alignment.centerRight, child: actions),
                     ],
                   )
-                : Row(
-                    children: [
-                      brand,
-                      const Spacer(),
-                      actions,
-                    ],
-                  ),
+                : Row(children: [brand, const Spacer(), actions]),
           ),
           if (_searchVisible)
             Padding(
@@ -191,7 +186,8 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
           OrbitSidebarNavButton(
             icon: OrbitIcons.chat,
             label: 'Início',
-            selected: widget.page == OrbitDestination.home &&
+            selected:
+                widget.page == OrbitDestination.home &&
                 widget.selectedConversationId == null,
             onTap: () {
               widget.onNewChat();
@@ -220,8 +216,10 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
             child: Semantics(
               header: true,
-              child:
-                  const Text('Recentes', style: OrbitAppleTokens.sectionHeader),
+              child: const Text(
+                'Recentes',
+                style: OrbitAppleTokens.sectionHeader,
+              ),
             ),
           ),
           Expanded(

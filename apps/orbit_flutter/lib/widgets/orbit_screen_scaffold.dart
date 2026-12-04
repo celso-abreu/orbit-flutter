@@ -11,12 +11,12 @@ class OrbitScreenScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 780),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
-            children: children,
-          ),
-        ),
-      );
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 780),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
+        children: children,
+      ),
+    ),
+  );
 }

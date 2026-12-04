@@ -10,23 +10,23 @@ class OrbitAuthMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        liveRegion: true,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: OrbitAppleTokens.groupedSurface,
-            borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-            border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
-          ),
-          child: Text(
-            message,
-            textAlign: TextAlign.center,
-            style: OrbitAppleTokens.subhead.copyWith(
-              color: isError
-                  ? OrbitAppleTokens.destructive
-                  : OrbitAppleTokens.secondaryLabel,
-            ),
-          ),
+    liveRegion: true,
+    child: Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: OrbitAppleTokens.groupedSurface,
+        borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
+        border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+      ),
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: OrbitAppleTokens.subhead.copyWith(
+          color: isError
+              ? OrbitAppleTokens.destructive
+              : OrbitAppleTokens.secondaryLabel,
         ),
-      );
+      ),
+    ),
+  );
 }

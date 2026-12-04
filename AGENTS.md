@@ -9,6 +9,8 @@ Orbit: app Flutter/Dart (mobile e desktop) de chat com histórico local e conect
 As respostas do chat são **demonstrativas** (não há backend de IA).
 
 - App: `apps/orbit_flutter/` (todos os comandos Flutter rodam aqui).
+- Código em camadas: `lib/app.dart` (raiz), `theme/`, `navigation/`, `models/`, `services/`,
+  `screens/` e `widgets/`. `lib/main.dart` é só o bootstrap.
 - Documentação para agentes: `docs/ai/`.
 - Idioma da interface e das mensagens ao usuário: português do Brasil.
 
@@ -22,7 +24,8 @@ As respostas do chat são **demonstrativas** (não há backend de IA).
 | Saber para que serve cada dependência | `docs/ai/DEPENDENCIES.md` |
 | Regras visuais (UI Apple-like) | `docs/apple-design-flutter/SKILL.md` (só ao mexer em UI) |
 
-`apps/orbit_flutter/lib/main.dart` tem ~100 KB. **Não leia o arquivo inteiro.** Ache o símbolo com o comando acima e leia só o intervalo de linhas necessário.
+Nenhum arquivo é grande, mas prefira busca direcionada: use o índice de símbolos
+(`python3 tools/gen_project_map.py --stdout`) e leia apenas o intervalo necessário.
 
 ## Comandos
 
@@ -43,8 +46,8 @@ python3 tools/check_docs.py                 # valida links, caminhos e símbolos
 ```
 
 - O diretório `android/` **não é versionado**: o CI gera o runner com `flutter create`. Para rodar localmente, veja a seção "Desenvolvimento local" do `README.md`.
-- Se Flutter/Dart não estiverem disponíveis no seu ambiente, não declare testes como aprovados. Faça push em branch/PR e use o resultado do workflow `builds` (`.github/workflows/flutter.yml`) como validação.
-- O passo `dart format` do CI apenas formata e não falha. Rode-o localmente antes de commitar.
+- Se Flutter/Dart não estiverem disponíveis no seu ambiente, não declare testes como aprovados. Faça push em branch/PR e use o resultado do workflow `ci` (`.github/workflows/ci.yml`) como validação.
+- O CI **falha** se `dart format --set-exit-if-changed` acusar arquivo fora do padrão. Rode `dart format lib test` antes de commitar.
 
 ## Protocolo de trabalho
 
@@ -63,7 +66,8 @@ Para focar no que mudou recentemente, use `git diff --stat` e `git log --oneline
 
 - Strings de UI em português, aspas simples no Dart.
 - Cores, tipografia, raios e tamanhos vêm de `OrbitAppleTokens` (`lib/orbit_apple_tokens.dart`). Prefira tokens a valores soltos.
-- Widgets privados de tela ficam em `main.dart` com prefixo `_`. Modelos em `lib/models/`, persistência em `lib/services/`.
+- Cada tela em `lib/screens/`, componentes reutilizáveis em `lib/widgets/`; widgets privados de um arquivo usam prefixo `_`. Modelos em `lib/models/`, persistência em `lib/services/`, destinos e ações de navegação em `lib/navigation/`, tema em `lib/theme/`.
+- Textos de UI ficam em português; `ConversationAction` e `OrbitDestination` substituem strings soltas de ação/navegação.
 - Acessibilidade é parte do contrato: mantenha `Semantics`, `OrbitAppleTokens.usesLargeText` e `OrbitAppleTokens.motionDuration` ao alterar widgets.
 - Não renomeie as `Key(...)` usadas pelos testes (ex.: `composer-input`, `send-button`, `anonymous-chat-button`, `composer-add-menu`, `connectors-search-field`).
 - Sem `print` (regra `avoid_print`); prefira `const` onde possível.
@@ -77,7 +81,8 @@ Para focar no que mudou recentemente, use `git diff --stat` e `git log --oneline
 ## Limites
 
 - Não adicione dependências sem necessidade clara e sem atualizar `docs/ai/DEPENDENCIES.md`.
-- Não altere `.github/workflows/flutter.yml` sem necessidade: ele contém lógica de assinatura e de patch de `compileSdk` sensível.
+- Não altere `.github/workflows/ci.yml` nem `.github/workflows/release-apk.yml` sem necessidade: eles contêm lógica de assinatura e de patch de `compileSdk` sensível.
+- `.github/workflows/codemod.yml` e `.github/workflows/diagnostics.yml` são ferramentas de auditoria; `codemod.yml` deve ser removido ao encerrar a manutenção.
 - Não apague arquivos sem verificar o uso (`grep` no repositório).
 - Não mude comportamento ou identidade visual em tarefas de documentação ou organização.
 - Contexto excluído da análise: `build/`, `.dart_tool/`, `.ci_scaffold/`, `assets/google_2026/*.svg` (ver `.geminiignore` e `.claude/settings.json`).

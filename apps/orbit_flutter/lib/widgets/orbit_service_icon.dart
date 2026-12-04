@@ -18,19 +18,18 @@ class OrbitServiceIcon extends StatelessWidget {
     final asset = this.asset;
     final Widget iconContent;
     if (asset == null) {
-      iconContent = Icon(
-        icon,
-        size: 22,
-        color: OrbitAppleTokens.primaryLabel,
-      );
+      iconContent = Icon(icon, size: 22, color: OrbitAppleTokens.primaryLabel);
     } else {
       iconContent = SizedBox(
         width: 24,
         height: 24,
         child: asset.endsWith('.svg')
             ? SvgPicture.asset(asset, fit: BoxFit.contain)
-            : Image.asset(asset,
-                fit: BoxFit.contain, excludeFromSemantics: true),
+            : Image.asset(
+                asset,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
       );
     }
 

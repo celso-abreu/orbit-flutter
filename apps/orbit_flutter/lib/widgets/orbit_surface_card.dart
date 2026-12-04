@@ -20,14 +20,15 @@ class OrbitSurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        constraints:
-            minHeight == null ? null : BoxConstraints(minHeight: minHeight!),
-        padding: padding,
-        decoration: BoxDecoration(
-          color: OrbitAppleTokens.groupedSurface,
-          borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
-          border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
-        ),
-        child: child,
-      );
+    constraints: minHeight == null
+        ? null
+        : BoxConstraints(minHeight: minHeight!),
+    padding: padding,
+    decoration: BoxDecoration(
+      color: OrbitAppleTokens.groupedSurface,
+      borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+      border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+    ),
+    child: child,
+  );
 }

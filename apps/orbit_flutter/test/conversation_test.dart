@@ -52,9 +52,6 @@ void main() {
       'Planejamento semanal',
     );
     expect(Conversation.titleFor('', 2), '2 arquivo(s) anexado(s)');
-    expect(
-      Conversation.titleFor('a' * 60, 0),
-      '${'a' * 42}…',
-    );
+    expect(Conversation.titleFor('a' * 60, 0), '${'a' * 42}…');
   });
 }

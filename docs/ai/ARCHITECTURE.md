@@ -4,82 +4,84 @@ Responsabilidade deste arquivo: **como** o app funciona e por quê. Para localiz
 
 ## Visão geral
 
-App Flutter de camada única, sem pacote de gerenciamento de estado. A interface vive em `lib/main.dart`; modelos e persistência estão separados em `lib/models/` e `lib/services/`.
+App Flutter em camadas, sem pacote de gerenciamento de estado: `setState` no shell e widgets stateless reutilizáveis. `lib/main.dart` guarda apenas o bootstrap; o app é montado em `lib/app.dart`.
 
 ```
-OrbitApp (tema escuro Material 3 + OrbitAppleTokens)
-  └── _OrbitAuthGate                  (sessão Firebase e modo convidado em desenvolvimento)
-        ├── _GoogleSignInScreen        (login/registro)
-        └── OrbitShell / _OrbitShellState   (estado, navegação, ações)
-        ├── OrbitSidebar               (conversas, páginas)
-        ├── _Page.home        → _WelcomePanel | _ConversationView + _Composer
-        ├── _Page.connectors  → _ConnectorsPage
-        └── _Page.archives    → _ArchivePage
+main()                                  lib/main.dart        bootstrap, injeta store e serviço de auth
+  └── OrbitApp                          lib/app.dart         MaterialApp + tema + escolha da rota inicial
+        ├── OrbitAuthGate               lib/screens/        sessão Firebase × modo convidado (debug)
+        │     ├── GoogleSignInScreen    lib/screens/        login/registro Google
+        │     └── OrbitShell            lib/screens/        estado, navegação e ações
+        │           ├── OrbitSidebar    lib/widgets/        conversas, busca e páginas
+        │           ├── WorkspaceHeader lib/widgets/        cabeçalho do desktop
+        │           ├── WelcomePanel | ConversationView     lib/screens/
+        │           ├── OrbitComposer   lib/screens/widgets/
+        │           ├── ConnectorsPage  lib/screens/
+        │           └── ArchivePage     lib/screens/
 
-ConversationStore (interface) ← SharedPreferencesConversationStore
+theme/orbit_theme.dart          ThemeData a partir de OrbitAppleTokens
+models/                         Conversation, ChatTurn, GoogleConnector, catálogo googleServices
+navigation/                     OrbitDestination, NavigationSnapshot, ConversationAction
+services/                       ConversationStore (SharedPreferences) e OrbitAuthService (Firebase)
+widgets/                        componentes reutilizáveis (cartão, ícone de serviço, estados, loading)
 ```
 
 ## Estado
 
-- O estado do shell fica em `_OrbitShellState` com `setState`: lista de conversas, página atual, conversa selecionada, anexos pendentes, estado de geração, identidade Firebase e conectores autorizados.
-- `_OrbitAuthGate` observa `authStateChanges`; em debug/profile permite continuar como convidado. Em release não há bypass.
-- `OrbitApp` recebe `ConversationStore` e `OrbitAuthService` por injeção. Isso permite testar a interface sem Firebase e trocar a persistência.
-
-## Navegação
-
-- Sem `Navigator` de rotas: a página é o enum `_Page` (`home`, `connectors`, `archives`).
-- Histórico próprio em `_navigationHistory` (`_NavigationSnapshot`). `PopScope` com `canPop: false` encaminha o botão voltar para `_handleSystemBack`, que fecha o drawer, tira o foco do campo, volta no histórico ou fecha o app.
-- Layout responsivo: largura ≥ 900 usa barra lateral fixa (304 px) e `_WorkspaceHeader`; abaixo disso usa `Drawer` e `AppBar`.
+- O estado do shell fica em `_OrbitShellState` com `setState`: conversas, destino atual, conversa selecionada, anexos, geração em andamento, identidade e conectores autorizados.
+- `OrbitAuthGate` observa `authStateChanges`; em debug/profile permite convidado, em release não há bypass.
+- `OrbitApp` recebe `ConversationStore` e `OrbitAuthService` por injeção — testes rodam sem Firebase e com store em memória.
+- Histórico próprio de navegação em `_navigationHistory` (`NavigationSnapshot`). `PopScope(canPop: false)` envia o voltar do sistema para `_handleSystemBack`, que fecha o drawer, limpa o foco (`FocusManager.instance.primaryFocus`), volta no histórico ou fecha o app.
+- Layout responsivo: largura ≥ 900 usa barra lateral fixa (304 px) e `WorkspaceHeader`; abaixo disso, `Drawer` e `AppBar`.
 
 ## Conversas e persistência
 
-- Modelos: `Conversation` e `ChatTurn` (imutáveis, `copyWith`, `toJson`/`fromJson` com validação).
-- Persistência: `SharedPreferencesConversationStore` grava a lista inteira como JSON local, lendo no máximo 100 conversas. Convidados mantêm a chave legada `orbit.conversation-history.v1`; contas autenticadas usam uma chave com o UID, isolando o histórico por conta. Não há sincronização em nuvem nem migração automática do histórico legado.
-- Chat anônimo: conversas com id iniciado em `anon-` ficam só em memória e são filtradas antes de salvar e nas listas.
-- Mudar o formato do JSON exige nova chave de versão ou migração, para não quebrar históricos existentes.
+- Modelos imutáveis (`Conversation`, `ChatTurn`) com `copyWith`, `toJson` e `fromJson` validando campos obrigatórios.
+- `SharedPreferencesConversationStore` grava a lista como JSON, lê no máximo 100 conversas e **ignora itens corrompidos** sem descartar o restante.
+- Convidados usam a chave legada `orbit.conversation-history.v1`; contas autenticadas usam `orbit.conversation-history.v1.user.<uid>`. Sem nuvem e sem migração automática do histórico antigo.
+- Conversas com id `anon-` existem só em memória (`isAnonymousConversation`), filtradas antes de salvar e nas listas.
+- `_saveHistory` compara os itens por referência e evita regravar JSON idêntico.
+- Mudar o formato do JSON exige nova chave de versão ou migração.
 
 ## Geração de resposta (demonstrativa)
 
-`_sendMessage` cria o turno, salva o histórico e simula uma resposta palavra por palavra. `_generationToken` cancela a geração em andamento (parar ou nova geração). Não há chamada de rede nem integração de IA.
+`_sendMessage` cria o turno, salva o histórico (exceto anônimo) e simula a resposta palavra por palavra. `_generationToken` cancela a geração em andamento (parar, nova geração ou sair da tela). Não há chamada de rede nem integração de IA.
 
 ## Login Google
 
-- `createOrbitAuthService` inicializa Firebase; `FirebaseOrbitAuthService` troca o ID token Google por uma credencial Firebase (`signInWithCredential`). O Firebase persiste a sessão e cria o usuário no primeiro login; não existe uma tela de registro separada.
-- `GoogleSignInClient.authenticate()` obtém a identidade sem pedir escopos de Gmail/Drive. Esses escopos continuam exclusivos dos conectores.
-- `_OrbitAuthGate` exige sessão em release; debug/profile oferecem o caminho de convidado. A falha de configuração não abre acesso em release.
-- O login Google é suportado no Android, iOS e macOS. Sem configuração nativa Firebase, a tela informa o problema; Windows/Linux não podem autenticar nesta implementação.
-- Sair encerra a sessão Firebase e a sessão do plugin Google. O histórico continua local e é separado pelo UID, sem sincronização.
+- `createOrbitAuthService` inicializa o Firebase; `FirebaseOrbitAuthService` troca o ID token Google por credencial Firebase. O Firebase persiste a sessão e cria o usuário no primeiro login.
+- `GoogleSignInClient.authenticate()` obtém a identidade sem pedir escopos de Gmail/Drive; esses escopos continuam exclusivos dos conectores.
+- O login Google é suportado em Android, iOS e macOS. Sem configuração nativa, a tela informa o problema; Windows/Linux não autenticam nesta implementação.
 
 ## Conectores Google
 
-- Lista fixa em `_googleServices`, cada item com `scopes` somente leitura.
-- Fluxo: `GoogleSignInClient` inicializa o plugin uma vez, reutiliza a conta autenticada e chama `authorizeScopes` por serviço. Cada autorização é separada e somente leitura.
-- Disponível em Android, iOS e macOS. No Android exige `GOOGLE_SERVER_CLIENT_ID` (via `--dart-define`), extraído pelo CI do `google-services.json` (client OAuth Web, `client_type: 3`).
-- A autorização ainda não alimenta o chat.
+- Catálogo em `models/google_service.dart` (`googleServices`), cada item com escopos somente leitura.
+- `GoogleSignInClient` inicializa o plugin uma vez, reutiliza a conta e chama `authorizeScopes` por serviço.
+- No Android exige `GOOGLE_SERVER_CLIENT_ID` via `--dart-define`, extraído no CI do `google-services.json` (client OAuth Web, `client_type: 3`).
+- As autorizações ainda não alimentam o chat.
 
 ## Iconografia
 
-- `OrbitIcons` em `orbit_icons.dart` centraliza constantes `IconData` geradas de `tools/orbit_icons.json`. Luminous é a base e Google Symbols complementa arquivar, restaurar e o fallback de planilhas.
-- Os dois subconjuntos TTF em `assets/fonts/` são registrados no pubspec. O app não lê as fontes do Drive nem depende de rede em runtime.
-- Os nomes são estáticos e compatíveis com tree shaking em release. Símbolo do Orbit, marcas dos conectores, tipografia, tooltips e callbacks foram preservados.
+- `OrbitIcons` em `orbit_icons.dart` centraliza `IconData` geradas de `tools/orbit_icons.json`. Luminous é a base; Google Symbols complementa arquivar, restaurar e o fallback de planilhas.
+- Os subconjuntos TTF em `assets/fonts/` são registrados no pubspec e não dependem de rede.
 - Proveniência, autorização e regeneração em [ICONOGRAPHY.md](ICONOGRAPHY.md).
-- `_ServiceIcon` usa `SvgPicture.asset` para SVG e `Image.asset` para PNG local. Contatos usa a arte com degradê de novembro/2026; o fallback da fonte não substitui o logo oficial.
+- `OrbitServiceIcon` usa `SvgPicture.asset` para SVG e `Image.asset` para PNG local.
 
 ## Acessibilidade e movimento
 
-Padrões repetidos nos widgets: `Semantics` com rótulos, `ExcludeSemantics` em ícones decorativos, layouts alternativos para texto grande (`usesLargeText`), `motionDuration` respeita "reduzir movimento" e `separatorFor` respeita alto contraste.
+`Semantics` com rótulos, `ExcludeSemantics` em ícones decorativos, layouts alternativos para texto grande (`usesLargeText`), `motionDuration` respeitando "reduzir movimento" e `separatorFor` respeitando alto contraste. Os widgets compartilhados (`OrbitLoadingIndicator`, `OrbitSurfaceCard`, `OrbitEmptyState`) já aplicam essas regras.
 
 ## CI e entrega
 
-`.github/workflows/flutter.yml`:
-
-- `verify`: `pub get`, `dart format lib test`, `flutter analyze --no-fatal-infos`, `flutter test`.
-- `android` (depende de `verify`): gera runner com `flutter create`, ajusta `compileSdk` para 36 (app e `file_picker`), aplica Google Services e assinatura se houver secrets, compila o APK e publica em artifact, Release `apk-latest` e branch `release-apk`.
+- `.github/workflows/ci.yml` — `verify`: `pub get`, `dart format --output=none --set-exit-if-changed`, `flutter analyze --no-fatal-infos`, `flutter test`. `android`: gera o runner com `flutter create`, ajusta `compileSdk` 36 (app e `file_picker`), aplica Google Services/assinatura quando há secrets e publica o APK como artifact. Roda em PR e push para `main`.
+- `.github/workflows/release-apk.yml` — só em push para `main` ou manual: mesmo build e publica no Release `apk-latest` e no branch `release-apk`.
+- `.github/workflows/ai-docs.yml` — `tools/check_docs.py` e `tools/gen_project_map.py --check`.
+- Flutter fixado em `FLUTTER_VERSION` (env) para builds reproduzíveis.
 
 ## Pontos de atenção
 
-- `main.dart` concentra a UI inteira (~100 KB). Alterações devem ser localizadas.
-- Há cores soltas (`Color(0xFF...)`) em partes do composer e dos conectores, fora dos tokens. Não generalize sem pedido explícito.
+- Flutter 3.50 marca `package:flutter/material.dart` como obsoleto em favor de `material_ui`; o app permanece em `package:flutter/material.dart` (compatível com a faixa de SDK suportada). Migrar exige adicionar `material_ui` ao pubspec e revalidar tema, tema de Cupertino e todos os testes.
+- Dependências novas: `uses-material-design` continua necessário; `file_picker` 9+ e `firebase_*` 7+/5+ exigem migração e revalidação do passo de `compileSdk` no CI.
 
 ## Registro de decisões
 
@@ -88,3 +90,5 @@ Adicione aqui, em uma linha, mudanças arquiteturais relevantes (data, decisão,
 - 2026-11: documentação para agentes criada em `docs/ai/`; `AGENTS.md` é a fonte única de instruções.
 - 2026-11: login/registro com Firebase Authentication e Google; login obrigatório em release e modo convidado só em desenvolvimento, mantendo o histórico local separado por UID.
 - 2026-11-16: seleção de Luminous/Google Symbols fornecidos e autorizados pelo responsável, convertida para TTFs mínimos e constantes `OrbitIcons`; mantém os ícones offline e evita incorporar os catálogos completos.
+- 2026-12-04: `main.dart` dividido em `app.dart`, `theme/`, `navigation/`, `screens/` e `widgets/`; corrige os erros de compilação do Flutter 3.50 e reduz acoplamento da UI.
+- 2026-12-04: CI separado em `ci` (validação e APK) e `release-apk` (publicação); `ci.yml` deixou de publicar releases a cada PR.

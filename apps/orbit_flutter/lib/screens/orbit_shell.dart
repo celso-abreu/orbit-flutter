@@ -100,8 +100,9 @@ class _OrbitShellState extends State<OrbitShell> {
 
   /// Persiste o histórico local, ignorando conversas anônimas.
   Future<void> _saveHistory() async {
-    final persistent =
-        _conversations.where((c) => !isAnonymousConversation(c)).toList();
+    final persistent = _conversations
+        .where((c) => !isAnonymousConversation(c))
+        .toList();
     final previous = _lastSavedConversations;
     if (previous != null && _sameConversations(previous, persistent)) {
       return;
@@ -143,9 +144,9 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   NavigationSnapshot get _currentNavigationSnapshot => NavigationSnapshot(
-        destination: _page,
-        selectedConversationId: _selectedConversationId,
-      );
+    destination: _page,
+    selectedConversationId: _selectedConversationId,
+  );
 
   void _rememberCurrentScreen() {
     final snapshot = _currentNavigationSnapshot;
@@ -247,8 +248,9 @@ class _OrbitShellState extends State<OrbitShell> {
   void _showMessage(String message, {Duration? duration}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-          content: Text(message),
-          duration: duration ?? const Duration(seconds: 4)),
+        content: Text(message),
+        duration: duration ?? const Duration(seconds: 4),
+      ),
     );
   }
 
@@ -275,7 +277,8 @@ class _OrbitShellState extends State<OrbitShell> {
     final now = DateTime.now();
     final existing = _selectedConversation;
     final isAnon = _isAnonymousChat && existing == null;
-    final conversation = existing ??
+    final conversation =
+        existing ??
         Conversation(
           id: isAnon
               ? 'anon-${now.microsecondsSinceEpoch}'
@@ -323,8 +326,8 @@ class _OrbitShellState extends State<OrbitShell> {
     final summary = prompt.isEmpty
         ? '${turn.attachments.length} arquivo(s) anexado(s)'
         : prompt.characters.length > 160
-            ? '${prompt.characters.take(160)}…'
-            : prompt;
+        ? '${prompt.characters.take(160)}…'
+        : prompt;
     final response =
         'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
     final words = response.split(' ');
@@ -350,8 +353,9 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   void _replaceTurnResponse(String conversationId, String turnId, String text) {
-    final index =
-        _conversations.indexWhere((item) => item.id == conversationId);
+    final index = _conversations.indexWhere(
+      (item) => item.id == conversationId,
+    );
     if (index == -1) return;
     final conversation = _conversations[index];
     final turns = conversation.turns.map((turn) {
@@ -396,12 +400,15 @@ class _OrbitShellState extends State<OrbitShell> {
       });
     } on GoogleSignInException catch (error) {
       if (!mounted) return;
-      _showMessage('Não foi possível conectar ${connector.name}: '
-          '${error.description ?? error.code}');
+      _showMessage(
+        'Não foi possível conectar ${connector.name}: '
+        '${error.description ?? error.code}',
+      );
     } on PlatformException catch (error) {
       if (!mounted) return;
       _showMessage(
-          'Erro na autenticação Google: ${error.message ?? error.code}');
+        'Erro na autenticação Google: ${error.message ?? error.code}',
+      );
     } catch (error) {
       if (!mounted) return;
       _showMessage('Não foi possível conectar ${connector.name}: $error');
@@ -423,12 +430,16 @@ class _OrbitShellState extends State<OrbitShell> {
       });
     } on GoogleSignInException catch (error) {
       if (!mounted) return;
-      _showMessage('Não foi possível desconectar a conta Google: '
-          '${error.description ?? error.code}');
+      _showMessage(
+        'Não foi possível desconectar a conta Google: '
+        '${error.description ?? error.code}',
+      );
     } on PlatformException catch (error) {
       if (!mounted) return;
-      _showMessage('Erro ao desconectar Google: '
-          '${error.message ?? error.code}');
+      _showMessage(
+        'Erro ao desconectar Google: '
+        '${error.message ?? error.code}',
+      );
     } catch (error) {
       if (!mounted) return;
       _showMessage('Não foi possível desconectar a conta Google: $error');
@@ -475,10 +486,7 @@ class _OrbitShellState extends State<OrbitShell> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(OrbitAppleTokens.sheetRadius),
         ),
-        title: const Text(
-          'Renomear conversa',
-          style: OrbitAppleTokens.title2,
-        ),
+        title: const Text('Renomear conversa', style: OrbitAppleTokens.title2),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -513,13 +521,17 @@ class _OrbitShellState extends State<OrbitShell> {
 
   String _uniqueTitle(String requested, String currentId) {
     final normalized = requested.toLowerCase();
-    final exists = _conversations.any((item) =>
-        item.id != currentId && item.title.trim().toLowerCase() == normalized);
+    final exists = _conversations.any(
+      (item) =>
+          item.id != currentId && item.title.trim().toLowerCase() == normalized,
+    );
     if (!exists) return requested;
     var suffix = 2;
-    while (_conversations.any((item) =>
-        item.id != currentId &&
-        item.title.trim().toLowerCase() == '$normalized ($suffix)')) {
+    while (_conversations.any(
+      (item) =>
+          item.id != currentId &&
+          item.title.trim().toLowerCase() == '$normalized ($suffix)',
+    )) {
       suffix++;
     }
     return '$requested ($suffix)';
@@ -600,52 +612,50 @@ class _OrbitShellState extends State<OrbitShell> {
     }
   }
 
-  Widget _loadingView() => const Center(
-        child: OrbitLoadingIndicator(label: 'Carregando histórico'),
-      );
+  Widget _loadingView() =>
+      const Center(child: OrbitLoadingIndicator(label: 'Carregando histórico'));
 
   Widget _errorView(Object error) => Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 440),
-          margin: const EdgeInsets.all(24),
-          child: OrbitSurfaceCard(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const ExcludeSemantics(
-                  child: Icon(
-                    OrbitIcons.error,
-                    size: 36,
-                    color: OrbitAppleTokens.destructive,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Semantics(
-                  header: true,
-                  child: const Text(
-                    'Não foi possível abrir o histórico local.',
-                    style: OrbitAppleTokens.title3,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '$error',
-                  style: OrbitAppleTokens.subhead,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () =>
-                      setState(() => _ready = _loadConversations()),
-                  child: const Text('Tentar novamente'),
-                ),
-              ],
+    child: Container(
+      constraints: const BoxConstraints(maxWidth: 440),
+      margin: const EdgeInsets.all(24),
+      child: OrbitSurfaceCard(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ExcludeSemantics(
+              child: Icon(
+                OrbitIcons.error,
+                size: 36,
+                color: OrbitAppleTokens.destructive,
+              ),
             ),
-          ),
+            const SizedBox(height: 16),
+            Semantics(
+              header: true,
+              child: const Text(
+                'Não foi possível abrir o histórico local.',
+                style: OrbitAppleTokens.title3,
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$error',
+              style: OrbitAppleTokens.subhead,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: () => setState(() => _ready = _loadConversations()),
+              child: const Text('Tentar novamente'),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -704,18 +714,20 @@ class _OrbitShellState extends State<OrbitShell> {
             appBar: isDesktop
                 ? null
                 : AppBar(
-                    toolbarHeight:
-                        OrbitAppleTokens.usesLargeText(context) ? 72 : 60,
+                    toolbarHeight: OrbitAppleTokens.usesLargeText(context)
+                        ? 72
+                        : 60,
                     title: Semantics(
                       header: true,
                       child: Text(
                         _page == OrbitDestination.connectors
                             ? 'Conectores'
                             : _page == OrbitDestination.archives
-                                ? 'Arquivadas'
-                                : selected?.title ?? 'Orbit',
-                        maxLines:
-                            OrbitAppleTokens.usesLargeText(context) ? 2 : 1,
+                            ? 'Arquivadas'
+                            : selected?.title ?? 'Orbit',
+                        maxLines: OrbitAppleTokens.usesLargeText(context)
+                            ? 2
+                            : 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -779,7 +791,8 @@ class _OrbitShellState extends State<OrbitShell> {
                               sidebarVisible: _sidebarVisible,
                               isAnonymousChat: _isAnonymousChat,
                               onToggleSidebar: () => setState(
-                                  () => _sidebarVisible = !_sidebarVisible),
+                                () => _sidebarVisible = !_sidebarVisible,
+                              ),
                               onToggleAnonymous: _toggleAnonymousChat,
                               onBack: _goBackOrHome,
                               onConversationAction: _handleConversationAction,
@@ -793,8 +806,10 @@ class _OrbitShellState extends State<OrbitShell> {
                                     ),
                             ),
                           Expanded(
-                            child:
-                                _buildContent(selected, archivedConversations),
+                            child: _buildContent(
+                              selected,
+                              archivedConversations,
+                            ),
                           ),
                           if (showComposer)
                             SafeArea(
@@ -822,8 +837,9 @@ class _OrbitShellState extends State<OrbitShell> {
                 ),
                 if (!isDesktop && isWorkspaceScreen)
                   OrbitSidebarDragHandle(
-                    systemGestureInset:
-                        MediaQuery.systemGestureInsetsOf(context).left,
+                    systemGestureInset: MediaQuery.systemGestureInsetsOf(
+                      context,
+                    ).left,
                     onOpen: () => _scaffoldKey.currentState?.openDrawer(),
                   ),
               ],

@@ -104,14 +104,8 @@ abstract final class OrbitAppleTokens {
     fontSize: 12,
     height: 16 / 12,
   );
-  static const sidebarRow = TextStyle(
-    fontSize: 17,
-    height: 22 / 17,
-  );
-  static const sidebarConversation = TextStyle(
-    fontSize: 15,
-    height: 20 / 15,
-  );
+  static const sidebarRow = TextStyle(fontSize: 17, height: 22 / 17);
+  static const sidebarConversation = TextStyle(fontSize: 15, height: 20 / 15);
   static const sectionHeader = TextStyle(
     color: secondaryLabel,
     fontSize: 13,

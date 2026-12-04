@@ -55,14 +55,14 @@ const _icons = [
 
 void main() {
   testWidgets('registra e carrega as duas fontes TTF locais', (tester) async {
-    final manifest = jsonDecode(
-      await rootBundle.loadString('FontManifest.json'),
-    ) as List<dynamic>;
+    final manifest =
+        jsonDecode(await rootBundle.loadString('FontManifest.json'))
+            as List<dynamic>;
 
     for (final entry in _fontAssets.entries) {
       final registered = manifest.cast<Map<String, dynamic>>().singleWhere(
-            (font) => font['family'] == entry.key,
-          );
+        (font) => font['family'] == entry.key,
+      );
       final fonts = registered['fonts'] as List<dynamic>;
       expect(fonts.single['asset'], entry.value);
       final data = await rootBundle.load(entry.value);
@@ -142,8 +142,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('desktop mantém navegação e marca com as novas fontes',
-      (tester) async {
+  testWidgets('desktop mantém navegação e marca com as novas fontes', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -164,8 +165,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('conectores mantêm os logos SVG e a busca funciona',
-      (tester) async {
+  testWidgets('conectores mantêm os logos SVG e a busca funciona', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir navegação'));
@@ -210,8 +212,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('arquivadas combina as duas fontes e preserva a restauração',
-      (tester) async {
+  testWidgets('arquivadas combina as duas fontes e preserva a restauração', (
+    tester,
+  ) async {
     final date = DateTime.utc(2026, 11, 16);
     final store = _MemoryConversationStore([
       Conversation(

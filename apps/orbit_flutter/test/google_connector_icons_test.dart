@@ -6,8 +6,9 @@ import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
 
 void main() {
-  testWidgets('os oito ícones oficiais dos conectores carregam',
-      (tester) async {
+  testWidgets('os oito ícones oficiais dos conectores carregam', (
+    tester,
+  ) async {
     const assets = [
       'assets/google_2026/gmail.svg',
       'assets/google_2026/drive.svg',
@@ -38,8 +39,9 @@ void main() {
     }
   });
 
-  testWidgets('Contatos usa a arte atual na tela de conectores',
-      (tester) async {
+  testWidgets('Contatos usa a arte atual na tela de conectores', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _EmptyConversationStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir navegação'));

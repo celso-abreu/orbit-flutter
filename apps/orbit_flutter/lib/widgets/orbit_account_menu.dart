@@ -22,7 +22,8 @@ class OrbitAccountMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accountLabel = user?.email ??
+    final accountLabel =
+        user?.email ??
         user?.displayName ??
         (isGuest ? 'Convidado' : 'Conta Orbit');
     return PopupMenuButton<AccountMenuAction>(

@@ -19,8 +19,9 @@ class OrbitSidebarNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background =
-        selected ? OrbitAppleTokens.sidebarSelected : Colors.transparent;
+    final background = selected
+        ? OrbitAppleTokens.sidebarSelected
+        : Colors.transparent;
     final foreground = selected
         ? OrbitAppleTokens.primaryLabel
         : OrbitAppleTokens.secondaryLabel;
@@ -36,8 +37,9 @@ class OrbitSidebarNavButton extends StatelessWidget {
           child: Material(
             color: background,
             shape: RoundedRectangleBorder(
-              borderRadius:
-                  BorderRadius.circular(OrbitAppleTokens.controlRadius),
+              borderRadius: BorderRadius.circular(
+                OrbitAppleTokens.controlRadius,
+              ),
               side: selected
                   ? const BorderSide(
                       color: OrbitAppleTokens.sidebarSelectedBorder,
@@ -52,20 +54,24 @@ class OrbitSidebarNavButton extends StatelessWidget {
               focusColor: OrbitAppleTokens.sidebarSurfacePressed,
               onTap: onTap,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 child: Row(
                   children: [
                     ExcludeSemantics(
-                        child: Icon(icon, size: 22, color: foreground)),
+                      child: Icon(icon, size: 22, color: foreground),
+                    ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Text(
                         label,
                         style: OrbitAppleTokens.sidebarRow.copyWith(
                           color: foreground,
-                          fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w400,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
                         ),
                       ),
                     ),
