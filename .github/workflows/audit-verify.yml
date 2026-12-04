@@ -43,6 +43,9 @@ jobs:
             echo "### flutter analyze"
             flutter analyze --no-fatal-infos 2>&1 | tail -40
             echo
+            echo "### dart format --show"
+            dart format --output=show lib/widgets/orbit_empty_state.dart 2>&1 | head -60
+            echo
             echo "### flutter test"
             flutter test --reporter expanded 2>&1 | tail -120
           } > "$out" 2>&1

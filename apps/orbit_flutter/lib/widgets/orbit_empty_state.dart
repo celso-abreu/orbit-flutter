@@ -39,11 +39,7 @@ class OrbitEmptyState extends StatelessWidget {
         Text(title, style: titleStyle),
         if (message != null) ...[
           SizedBox(height: messageSpacing),
-          Text(
-            message,
-            style: messageStyle,
-            textAlign: TextAlign.center,
-          ),
+          Text(message, style: messageStyle, textAlign: TextAlign.center),
         ],
       ],
     );

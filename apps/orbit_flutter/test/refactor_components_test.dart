@@ -28,11 +28,31 @@ void main() {
     home: Scaffold(body: child),
   );
 
-  testWidgets('WorkspaceHeader expõe as ações tipadas da conversa', (
+  testWidgets('WorkspaceHeader alterna o modo anônimo na área de trabalho', (
     tester,
   ) async {
-    final actions = <ConversationAction>[];
     var toggled = 0;
+    final actions = <ConversationAction>[];
+    await tester.pumpWidget(
+      host(
+        WorkspaceHeader(
+          title: 'Orbit',
+          conversation: null,
+          isWorkspaceScreen: true,
+          sidebarVisible: true,
+          onToggleSidebar: () {},
+          onBack: () {},
+          onToggleAnonymous: () => toggled++,
+          onConversationAction: (_, action) {},
+        ),
+      ),
+    );
+
+    // O botão só existe sem conversa selecionada, como no shell original.
+    expect(find.byTooltip('Chat anônimo'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('anonymous-chat-button-desktop')));
+    expect(toggled, 1);
+
     await tester.pumpWidget(
       host(
         WorkspaceHeader(
@@ -42,14 +62,13 @@ void main() {
           sidebarVisible: true,
           onToggleSidebar: () {},
           onBack: () {},
-          onToggleAnonymous: () => toggled++,
+          onToggleAnonymous: () {},
           onConversationAction: (_, action) => actions.add(action),
         ),
       ),
     );
-
-    await tester.tap(find.byKey(const Key('anonymous-chat-button-desktop')));
-    expect(toggled, 1);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('anonymous-chat-button-desktop')), findsNothing);
 
     await tester.tap(find.byTooltip('Ações da conversa'));
     await tester.pumpAndSettle();
@@ -60,6 +79,19 @@ void main() {
     await tester.tap(find.text('Arquivar'));
     await tester.pumpAndSettle();
     expect(actions, [ConversationAction.archive]);
+  });
+
+  test('tokens do composer preservam os valores originais de design', () {
+    expect(OrbitAppleTokens.composerSurface, const Color(0xFF1C1C1E));
+    expect(OrbitAppleTokens.composerOutline, const Color(0xFF2C2C2E));
+    expect(OrbitAppleTokens.composerInput, const Color(0xFFF2F2F7));
+    expect(OrbitAppleTokens.composerHint, const Color(0xFF8E8E93));
+    expect(OrbitAppleTokens.composerButtonLabel, const Color(0xFFE5E5E7));
+    expect(
+      OrbitAppleTokens.composerButtonDisabledSurface,
+      const Color(0xFF242426),
+    );
+    expect(OrbitAppleTokens.privacyHighlight, const Color(0xFFFF9F0A));
   });
 
   testWidgets('ArchivePage restaura e exclui a conversa escolhida', (
