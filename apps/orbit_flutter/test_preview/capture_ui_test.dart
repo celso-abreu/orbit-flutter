@@ -665,8 +665,16 @@ class _PreviewApp extends StatelessWidget {
 /// Os estilos do app (`OrbitAppleTokens.*`) não declaram família e por isso
 /// herdam a do tema. No arnês isso precisa valer também para os estilos
 /// próprios de botões, chip, menu e snackbar, que o app define por token.
-ThemeData _theme() {
-  final base = buildOrbitTheme();
+ThemeData _theme({String fallbackFamily = _textFamily}) {
+  // Título da AppBar e estilos equivalentes usam tokens declarados com cor e
+  // tamanho, sem família. Sem o fallback do tema eles sairiam em "blocos".
+  final base = buildOrbitTheme().copyWith(
+    typography: Typography.material2021(
+      platform: TargetPlatform.linux,
+      black: const TextTheme(),
+      white: const TextTheme().apply(fontFamily: fallbackFamily),
+    ),
+  );
   final themed = base.copyWith(
     textTheme: base.textTheme.apply(fontFamily: _textFamily),
     primaryTextTheme: base.primaryTextTheme.apply(fontFamily: _textFamily),
