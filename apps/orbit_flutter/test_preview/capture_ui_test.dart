@@ -110,7 +110,6 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('continue-as-guest-button')));
       await tester.pumpAndSettle();
-      debugPrint('[capturas] convidado: ${_texts(tester)}');
       await _shot(tester, '03-convidado-desktop');
       await _pump(
         tester,
@@ -466,14 +465,6 @@ Widget _desktop(
   ),
 );
 
-String _texts(WidgetTester tester) => find
-    .byType(Text)
-    .evaluate()
-    .map((element) => (element.widget as Text).data ?? '')
-    .where((value) => value.isNotEmpty)
-    .take(12)
-    .join(' | ');
-
 /// Moldura compacta: AppBar de 60 px (menu + título) + conteúdo + drawer com a
 /// sidebar real. Mesmo desenho do shell em telas < 900 px.
 Widget _mobile(
@@ -650,7 +641,9 @@ Future<void> _pump(
   tester.view.devicePixelRatio = _pixelRatio;
   tester.view.physicalSize = size * _pixelRatio;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(app);
+  // Chave única por montagem: sem isso o Flutter reaproveita o elemento do
+  // teste anterior (o gate manteria o modo convidado, por exemplo).
+  await tester.pumpWidget(KeyedSubtree(key: UniqueKey(), child: app));
   if (settle) {
     await tester.pumpAndSettle();
   } else {
