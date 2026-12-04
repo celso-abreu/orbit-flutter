@@ -93,9 +93,9 @@ Ambiente: `ubuntu-latest`, Flutter 3.50.1 (stable, fixado em `FLUTTER_VERSION`),
 | Build Android | `flutter build apk --release` | ✅ APK gerado e publicado como artifact `orbit-android-apk` |
 | Docs | `python3 tools/check_docs.py` + `python3 tools/gen_project_map.py --check` | ✅ (workflow `ai-docs`) |
 
-Run de referência (código final): workflow **ci** em `0098dbe` (run `47324364024`) — jobs *Analyze and test* ✅ e *Android APK* ✅, com todos os passos verdes, incluindo *Check formatting*, *Analyze*, *Test*, *Set file_picker Android compile SDK*, *Build Android APK* e o upload do artifact.
-Workflow **ai-docs** no mesmo commit (run `47324364055`) ✅ com `check_docs.py` e `gen_project_map.py --check` em dia.
-Anotações dos runs: apenas avisos de depreciação de Node 20 em `actions/checkout@v4`/`actions/upload-artifact@v4` (não são falhas). Houve um run intermediário do `ai-docs` reprovado (`fb52409`) por `SYMBOL_INDEX.md` desatualizado; o índice foi regerado e o run seguinte passou.
+Validação final no topo desta branch: workflow **ci** ✅ — jobs *Analyze and test* (Check formatting, Analyze, Test) e *Android APK* (Generate runner, compile SDK, patch do file_picker, Build Android APK, upload do artifact) todos verdes — e workflow **ai-docs** ✅ com `check_docs.py` e `gen_project_map.py --check` em dia.
+Execuções de referência: `ci` run `47325410069` e `ai-docs` run `47325410134` (commit `e6ca946`); o mesmo conjunto já havia passado em `16b2a1f`, `10b3274` e `0098dbe`.
+Anotações dos runs: apenas avisos de depreciação de Node 20 em `actions/checkout@v4`/`actions/upload-artifact@v4` (não são falhas). Houve reprovações intermediárias durante a auditoria, todas corrigidas: `ai-docs` em `fb52409` (`SYMBOL_INDEX.md` desatualizado, regerado) e `codemod`/`ci` no patch do `file_picker` (corrigido em `16b2a1f`).
 
 ### Problemas que permanecem
 - **`material_ui`**: no Flutter 3.50, `package:flutter/material.dart` está marcado como obsoleto em favor de `material_ui` (30 infos). Foi tentado via `dart fix` durante a auditoria: a migração automática adicionava a dependência e quebrava o escopo do `pubspec.yaml`, então foi revertida de propósito — o app segue em `material.dart` e os avisos são apenas *info*. Migrar de verdade exige adicionar `material_ui`, revisar tema/Cupertino e revalidar testes e APK.
