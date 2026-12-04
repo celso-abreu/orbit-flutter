@@ -488,9 +488,8 @@ class _OrbitShellState extends State<OrbitShell> {
   Future<void> _renameConversation(Conversation conversation) async {
     final title = await showDialog<String>(
       context: context,
-      builder: (context) => _RenameConversationDialog(
-        initialTitle: conversation.title,
-      ),
+      builder: (context) =>
+          _RenameConversationDialog(initialTitle: conversation.title),
     );
     final cleanTitle = title?.trim();
     if (cleanTitle == null || cleanTitle.isEmpty || !mounted) return;
