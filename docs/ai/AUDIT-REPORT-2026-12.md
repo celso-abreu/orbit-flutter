@@ -93,8 +93,8 @@ Ambiente: `ubuntu-latest`, Flutter 3.50.1 (stable, fixado em `FLUTTER_VERSION`),
 | Build Android | `flutter build apk --release` | ✅ APK gerado e publicado como artifact `orbit-android-apk` |
 | Docs | `python3 tools/check_docs.py` + `python3 tools/gen_project_map.py --check` | ✅ (workflow `ai-docs`) |
 
-Run de referência (código final): workflow **ci** em `10b3274` (run `47323447375`) — jobs *Analyze and test* ✅ e *Android APK* ✅, com todos os passos verdes, incluindo *Check formatting*, *Analyze*, *Test*, *Set file_picker Android compile SDK*, *Build Android APK* e o upload do artifact.
-Workflow **ai-docs** no mesmo commit (run `47323447106`) ✅ com `check_docs.py` e `gen_project_map.py --check` em dia.
+Run de referência (código final): workflow **ci** em `0098dbe` (run `47324364024`) — jobs *Analyze and test* ✅ e *Android APK* ✅, com todos os passos verdes, incluindo *Check formatting*, *Analyze*, *Test*, *Set file_picker Android compile SDK*, *Build Android APK* e o upload do artifact.
+Workflow **ai-docs** no mesmo commit (run `47324364055`) ✅ com `check_docs.py` e `gen_project_map.py --check` em dia.
 Anotações dos runs: apenas avisos de depreciação de Node 20 em `actions/checkout@v4`/`actions/upload-artifact@v4` (não são falhas). Houve um run intermediário do `ai-docs` reprovado (`fb52409`) por `SYMBOL_INDEX.md` desatualizado; o índice foi regerado e o run seguinte passou.
 
 ### Problemas que permanecem
