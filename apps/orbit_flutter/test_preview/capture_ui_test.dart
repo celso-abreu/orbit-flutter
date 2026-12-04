@@ -67,6 +67,8 @@ void main() {
       // Nenhum texto pode sair como "bloco": rótulos de botão usam o estilo
       // padrão do tema, então a família precisa ser injetada nele.
       await _pump(tester, _screen(_login()), size: const Size(1440, 900));
+      // O título da AppBar do shell é `title3` (token sem família): vale o
+      // mesmo teste do rótulo de botão.
       final label = tester.widget<Text>(find.text('Continuar com Google'));
       final style = DefaultTextStyle.of(
         tester.element(find.text('Continuar com Google')),
@@ -146,6 +148,23 @@ void main() {
   });
 
   group('home', () {
+    testWidgets('04b título da AppBar usa a família carregada', (tester) async {
+      await _pump(tester, _gate(), size: const Size(390, 844));
+      final titleStyle = tester
+          .widget<Text>(
+            find.descendant(of: find.byType(AppBar), matching: find.text('Orbit')),
+          )
+          .style;
+      debugPrint('[capturas] estilo do título: ${titleStyle?.fontSize} '
+          'família=${titleStyle?.fontFamily}');
+      expect(
+        titleStyle?.fontFamily,
+        _textFamily,
+        reason: 'o título da AppBar usa OrbitAppleTokens.title3, que não declara '
+            'família; no arnês ele precisa da família carregada',
+      );
+    });
+
     testWidgets('04 home vazia', (tester) async {
       await _pump(tester, _gate(), size: const Size(1440, 900));
       await _shot(tester, '04-home-vazia-desktop');
