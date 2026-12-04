@@ -27,6 +27,22 @@ Só os serviços externos: `OrbitAuthService` em memória (no lugar do Firebase)
 um `ConversationStore` em memória (no lugar do `SharedPreferences`). O tema, o
 shell, a navegação, os textos e os estados são os de produção.
 
+## Defeitos visíveis nas capturas
+
+1. **Filtro de Conectores corta o último chip no celular**
+   (`14-conectores-mobile.png`): a faixa de `ChoiceChip` rola, mas sem
+   indicador de continuidade — "Arquivos e conteúdo" aparece cortado no meio da
+   palavra.
+2. **SnackBar cobre o composer** (`19-anonimo-desktop.png` e
+   `19-anonimo-mobile.png`): o aviso do modo anônimo fica sobreposto à barra de
+   entrada, que é o alvo mais próximo do aviso.
+3. **Linhas da lista de conectores desalinham no celular**
+   (`14-conectores-mobile.png`): descrição em três linhas empurra o botão
+   "Conectar" para o centro vertical de cada linha, então os botões não formam
+   coluna.
+4. **Título longo cortado com reticências** (`06-conversa-mobile.png`): em
+   390 px o nome da conversa perde o final; não há como ver o título completo.
+
 ## Fora do escopo das capturas
 
 O arnês não cobre: captura/upload de arquivos reais (o `file_picker` depende de
