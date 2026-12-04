@@ -375,6 +375,12 @@ Future<void> _openConversation(WidgetTester tester, String title) async {
   }
   // O título aparece truncado na lista; o alvo é o primeiro item do histórico
   // (a conversa semeada mais recente).
+  final rows = find.byType(OrbitConversationRow).evaluate().length;
+  final login = find.text('Entrar no Orbit').evaluate().length;
+  final composer = find.byKey(const Key('composer-input')).evaluate().length;
+  debugPrint(
+    '[capturas] "$title": linhas=$rows login=$login composer=$composer',
+  );
   await tester.tap(find.byType(OrbitConversationRow).first);
   await tester.pumpAndSettle();
 }
