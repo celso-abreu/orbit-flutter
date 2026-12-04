@@ -3,6 +3,9 @@ name: codemod
 # Temporario: aplica `dart fix` e `dart format` no branch atual e devolve o
 # resultado como commit. Usado apenas durante a auditoria; remova depois.
 on:
+  push:
+    branches: ['arena/**']
+    paths: ['.github/workflows/codemod.yml']
   workflow_dispatch:
 
 permissions:
