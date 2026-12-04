@@ -1,0 +1,86 @@
+name: codemod
+
+# Temporario (auditoria): aplica `dart fix` + `dart format`, publica o relatorio
+# de analise/testes no branch `ci-diagnostics` e devolve as mudancas no branch
+# atual. Remove este arquivo ao encerrar a manutencao.
+on:
+  push:
+    branches: ['arena/**']
+    paths: ['.github/workflows/codemod.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  codemod:
+    name: Apply fixes and report
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Apply fixes and collect report
+        run: |
+          set +e
+          out="$RUNNER_TEMP/report.md"
+          {
+            echo '### dart fix --dry-run'
+            dart fix --dry-run
+            echo
+            echo '### dart fix --apply'
+            dart fix --apply
+            echo
+            echo '### dart format'
+            dart format lib test
+            echo
+            echo '### flutter analyze'
+            flutter analyze --no-fatal-infos
+            echo
+            echo '### flutter test'
+            flutter test --reporter expanded
+          } > "$out" 2>&1
+          echo '--- report collected'
+          tail -c 6000 "$out"
+      - name: Publish diagnostics branch
+        if: always()
+        working-directory: .
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp "$RUNNER_TEMP/report.md" ./diag-report.md
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git stash push --include-untracked -- apps/orbit_flutter >/dev/null 2>&1 || true
+          git checkout --orphan ci-diagnostics-tmp
+          git rm -rf --cached . >/dev/null 2>&1
+          rm -rf apps docs tools .github
+          git add diag-report.md
+          git commit -m "chore(ci): diagnostics report"
+          git push origin ci-diagnostics-tmp:ci-diagnostics --force
+          git reset --hard "origin/${{ github.ref_name }}"
+      - name: Commit and push fixes
+        working-directory: .
+        run: |
+          git checkout "origin/${{ github.ref_name }}" -- . 2>/dev/null || true
+          if git diff --quiet; then
+            echo 'Nada para aplicar.'
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style: apply dart fix and dart format [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
