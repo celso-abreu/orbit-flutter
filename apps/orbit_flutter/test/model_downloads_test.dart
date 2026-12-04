@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -32,7 +33,6 @@ void main() {
   late int statusCode;
   late bool slowChunks;
   late bool serveInvalidGguf;
-  late bool truncateBody;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('model_downloads');
@@ -40,7 +40,6 @@ void main() {
     statusCode = HttpStatus.ok;
     slowChunks = false;
     serveInvalidGguf = false;
-    truncateBody = false;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     baseUrl = 'http://127.0.0.1:${server.port}';
     server.listen((request) async {
@@ -70,10 +69,8 @@ void main() {
         );
         request.response.add(body.sublist(start));
       } else {
-        request.response.headers.set(
-          HttpHeaders.contentLengthHeader,
-          truncateBody ? body.length + 1024 : body.length,
-        );
+        request.response.headers
+            .set(HttpHeaders.contentLengthHeader, body.length);
         if (slowChunks) {
           for (var offset = 0; offset < body.length; offset += 4096) {
             final end =
@@ -124,12 +121,50 @@ void main() {
 
   test('transferência cortada vira erro mantendo o parcial para retomada',
       () async {
-    // O servidor anuncia mais bytes do que envia (conexão caiu no meio):
-    // nenhum GGUF truncado pode virar 'concluído', senão o llama.cpp depois
-    // diria 'tensor corrompido' e o app apagaria o arquivo à toa.
-    truncateBody = true;
+    // Servidor cru que anuncia mais bytes do que envia e fecha a conexão
+    // (queda de rede no meio da transferência): nenhum GGUF truncado pode
+    // virar 'concluído', senão o llama.cpp depois diria 'tensor corrompido'
+    // e o app apagaria o arquivo à toa.
+    final raw = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(raw.close);
+    raw.listen((socket) async {
+      // Consome o cabeçalho da requisição pausando a assinatura (cancelar
+      // fecharia o socket e o cliente receberia RST em vez de EOF).
+      final headersDone = Completer<void>();
+      final buffer = <int>[];
+      final subscription = socket.listen((chunk) {
+        if (headersDone.isCompleted) return;
+        buffer.addAll(chunk);
+        for (var i = 0; i + 3 < buffer.length; i++) {
+          if (buffer[i] == 13 &&
+              buffer[i + 1] == 10 &&
+              buffer[i + 2] == 13 &&
+              buffer[i + 3] == 10) {
+            headersDone.complete();
+            return;
+          }
+        }
+      });
+      await headersDone.future
+          .timeout(const Duration(seconds: 2), onTimeout: () {});
+      subscription.pause();
+      final declared = _expectedBody().length + 1024;
+      final headers = 'HTTP/1.1 200 OK\r\n'
+          'Content-Type: application/octet-stream\r\n'
+          'Content-Length: $declared\r\n'
+          '\r\n';
+      socket.add(headers.codeUnits);
+      socket.add(_expectedBody());
+      await socket.flush();
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      await socket.close();
+    });
 
-    final state = await manager().start(_model);
+    final cutManager = ModelDownloadManager(
+      modelsDirectory: () async => tempDir,
+      downloadUrlFor: (_) => 'http://127.0.0.1:${raw.port}/teste.gguf',
+    );
+    final state = await cutManager.start(_model);
 
     expect(state.status, ModelDownloadStatus.error);
     expect(state.errorMessage, isNotNull);
@@ -138,8 +173,7 @@ void main() {
     expect(partial.existsSync(), isTrue);
     expect(partial.lengthSync(), greaterThan(0));
 
-    // Rede voltou: o botão de baixo retoma do parcial e completa.
-    truncateBody = false;
+    // Rede voltou (servidor honesto do setUp): retomar do parcial completa.
     final retried = await manager().start(_model);
 
     expect(retried.status, ModelDownloadStatus.completed);
