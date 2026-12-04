@@ -105,6 +105,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Icon), findsNWidgets(_icons.length));
     expect(tester.takeException(), isNull);
+
+    // A troca de fonte agenda um frame; desmonta e resolve o frame pendente
+    // antes do teste terminar.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 300));
   });
 
   testWidgets('composer e modo anônimo usam os novos ícones', (tester) async {
@@ -167,7 +172,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SvgPicture), findsWidgets);
+    // O aviso de somente leitura fica no rodapé da lista.
+    await tester.scrollUntilVisible(
+      find.byIcon(OrbitIcons.lock),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.lock), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('connectors-search-field')),
+      -240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     expect(find.byTooltip('Voltar'), findsOneWidget);
     expect(find.byIcon(OrbitIcons.arrowBack), findsOneWidget);
 
