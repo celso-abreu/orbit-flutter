@@ -365,6 +365,14 @@ Widget _app({
   authService: _FakeAuthService(user: user),
 );
 
+String _texts(WidgetTester tester) => find
+    .byType(Text)
+    .evaluate()
+    .map((element) => (element.widget as Text).data ?? '')
+    .where((value) => value.isNotEmpty)
+    .take(12)
+    .join(' | ');
+
 /// Abre uma conversa do histórico, seja na sidebar (desktop) ou no drawer.
 Future<void> _openConversation(WidgetTester tester, String title) async {
   // ignore: avoid_unused_constructor_parameters
