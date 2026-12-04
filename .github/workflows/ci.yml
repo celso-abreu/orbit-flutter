@@ -72,28 +72,26 @@ jobs:
         run: |
           set -u
           pub_cache="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev"
-          echo "pub cache: $pub_cache"
-          ls -d "$pub_cache"/file_picker* "$pub_cache"/android_file_picker* 2>/dev/null || true
-
-          patched=0
-          while IFS= read -r gradle_file; do
+          shopt -s nullglob
+          # Somente o modulo Android do plugin (nao o exemplo do pacote).
+          modules=("$pub_cache"/file_picker-*/android/build.gradle \
+                   "$pub_cache"/file_picker-*/android/build.gradle.kts)
+          if [ ${#modules[@]} -eq 0 ]; then
+            echo 'file_picker Android Gradle file not found; o build abaixo valida a configuracao.'
+            exit 0
+          fi
+          for gradle_file in "${modules[@]}"; do
             if [[ "$gradle_file" == *.kts ]]; then
               sed -E -i 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/' "$gradle_file"
-              grep -Eq 'compileSdk[[:space:]]*=[[:space:]]*36' "$gradle_file"
             else
               sed -E -i 's/compileSdk(Version)?[[:space:]]+[0-9]+/compileSdk 36/' "$gradle_file"
-              grep -Eq 'compileSdk(Version)?[[:space:]]+36' "$gradle_file"
             fi
-            echo "patched: $gradle_file"
-            patched=$((patched + 1))
-          done < <(grep -rIl --include='build.gradle' --include='build.gradle.kts' -E 'compileSdk' \
-                     "$pub_cache"/file_picker-* "$pub_cache"/android_file_picker-* 2>/dev/null || true)
-
-          if [ "$patched" -eq 0 ]; then
-            echo 'Nenhum build.gradle do file_picker com compileSdk foi encontrado.'
-            echo 'O plugin pode ja declarar o SDK necessario; o build abaixo e a validacao final.'
-            grep -rIn --include='build.gradle' --include='build.gradle.kts' -E 'compileSdk' \
-              "$pub_cache"/file_picker-* 2>/dev/null | head -20 || true
+            echo "== $gradle_file"
+            grep -n 'compileSdk' "$gradle_file" || true
+          done
+          if ! grep -Eq 'compileSdk(Version)?[[:space:]]*(=)?[[:space:]]*36' "${modules[@]}"; then
+            echo 'compileSdk do file_picker nao foi ajustado para 36' >&2
+            exit 1
           fi
       - name: Configure Google sign-in (optional)
         env:
