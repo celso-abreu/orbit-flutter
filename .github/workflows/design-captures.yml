@@ -12,7 +12,7 @@ on:
       - '.github/workflows/design-captures.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   FLUTTER_VERSION: 3.50.1
@@ -115,3 +115,25 @@ jobs:
           path: apps/orbit_flutter/design/captures/*.png
           if-no-files-found: error
           retention-days: 30
+      # Publica também no repositório: o ambiente de desenvolvimento não
+      # alcança o armazenamento de artifacts, então as imagens voltam pela
+      # própria branch que disparou o workflow.
+      - name: Publicar capturas na branch
+        if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main'
+        working-directory: .
+        run: |
+          set -euo pipefail
+          src=apps/orbit_flutter/design/captures
+          test -n "$(ls -A "$src")"
+          rm -rf docs/design-review/capturas
+          mkdir -p docs/design-review/capturas
+          cp "$src"/*.png docs/design-review/capturas/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/design-review/capturas
+          if git diff --cached --quiet; then
+            echo 'Capturas sem mudança; nada a commitar.'
+            exit 0
+          fi
+          git commit -m "docs(design): capturas de UI do app real (${GITHUB_SHA:0:7})"
+          git push
