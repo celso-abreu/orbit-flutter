@@ -102,11 +102,21 @@ void main() {
     });
 
     testWidgets('03 entrada como convidado', (tester) async {
-      await _pump(tester, _gate(user: null), size: const Size(1440, 900));
+      await _pump(
+        tester,
+        _gate(user: null),
+        size: const Size(1440, 900),
+        settle: false,
+      );
       await tester.tap(find.byKey(const Key('continue-as-guest-button')));
       await tester.pumpAndSettle();
       await _shot(tester, '03-convidado-desktop');
-      await _pump(tester, _gate(user: null), size: const Size(390, 844));
+      await _pump(
+        tester,
+        _gate(user: null),
+        size: const Size(390, 844),
+        settle: false,
+      );
       await tester.tap(find.byKey(const Key('continue-as-guest-button')));
       await tester.pumpAndSettle();
       await _shot(tester, '03-convidado-mobile');
@@ -179,8 +189,9 @@ void main() {
         tester,
         _conversationPage(generating: true),
         size: const Size(1440, 900),
+        settle: false,
       );
-      await _shot(tester, '08-gerando-desktop');
+      await _shot(tester, '08-gerando-desktop', settle: false);
       await _pump(
         tester,
         _mobile(
@@ -193,8 +204,9 @@ void main() {
           selectedId: 'c1',
         ),
         size: const Size(390, 844),
+        settle: false,
       );
-      await _shot(tester, '08-gerando-mobile');
+      await _shot(tester, '08-gerando-mobile', settle: false);
     });
 
     testWidgets('09 anexo no composer', (tester) async {
@@ -624,18 +636,38 @@ Future<void> _pump(
   WidgetTester tester,
   Widget app, {
   required Size size,
+  bool settle = true,
 }) async {
   tester.view.devicePixelRatio = _pixelRatio;
   tester.view.physicalSize = size * _pixelRatio;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(app);
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // Estados com animação contínua (spinner de geração, carregamento da
+    // sessão) nunca "assentam"; avança alguns frames fixos.
+    for (var index = 0; index < 8; index++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
 }
 
-Future<void> _shot(WidgetTester tester, String name, {Size? size}) async {
+Future<void> _shot(
+  WidgetTester tester,
+  String name, {
+  Size? size,
+  bool settle = true,
+}) async {
   if (size != null) {
     tester.view.physicalSize = size * _pixelRatio;
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      for (var index = 0; index < 8; index++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
   }
   await expectLater(
     find.byType(MaterialApp),
