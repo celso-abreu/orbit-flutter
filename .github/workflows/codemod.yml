@@ -1,0 +1,47 @@
+name: codemod
+
+# Temporario: aplica `dart fix` e `dart format` no branch atual e devolve o
+# resultado como commit. Usado apenas durante a auditoria; remova depois.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  codemod:
+    name: Apply dart fix and format
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Apply automatic fixes
+        run: |
+          dart fix --apply --code=deprecated_member_use || true
+          dart fix --apply --code=prefer_const_constructors || true
+          dart fix --apply --code=unnecessary_const || true
+          dart fix --apply --code=unnecessary_import || true
+          dart fix --apply --code=unnecessary_imports || true
+          dart format lib test
+          git --no-pager diff --stat
+      - name: Commit and push
+        working-directory: .
+        run: |
+          if git diff --quiet; then
+            echo 'Nada para aplicar.'
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style: apply dart fix and dart format [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
