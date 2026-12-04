@@ -486,36 +486,12 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   Future<void> _renameConversation(Conversation conversation) async {
-    final controller = TextEditingController(text: conversation.title);
     final title = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: OrbitAppleTokens.elevatedSurface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(OrbitAppleTokens.sheetRadius),
-        ),
-        title: const Text('Renomear conversa', style: OrbitAppleTokens.title2),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 60,
-          style: OrbitAppleTokens.body,
-          decoration: const InputDecoration(labelText: 'Nome da conversa'),
-          onSubmitted: (value) => Navigator.of(context).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Salvar'),
-          ),
-        ],
+      builder: (context) => _RenameConversationDialog(
+        initialTitle: conversation.title,
       ),
     );
-    controller.dispose();
     final cleanTitle = title?.trim();
     if (cleanTitle == null || cleanTitle.isEmpty || !mounted) return;
     final uniqueTitle = _uniqueTitle(cleanTitle, conversation.id);
@@ -910,4 +886,58 @@ class _OrbitShellState extends State<OrbitShell> {
       _showMessage('Não foi possível escolher os arquivos: $error');
     }
   }
+}
+
+/// Diálogo de renomear.
+///
+/// O controlador pertence ao diálogo: descartá-lo junto com o `showDialog`
+/// quebrava a animação de saída, porque o campo continuava montado e voltava a
+/// ler um controlador já descartado (`TextEditingController was used after
+/// being disposed`).
+class _RenameConversationDialog extends StatefulWidget {
+  const _RenameConversationDialog({required this.initialTitle});
+
+  final String initialTitle;
+
+  @override
+  State<_RenameConversationDialog> createState() =>
+      _RenameConversationDialogState();
+}
+
+class _RenameConversationDialogState extends State<_RenameConversationDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialTitle,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop(_controller.text);
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: OrbitAppleTokens.elevatedSurface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(OrbitAppleTokens.sheetRadius),
+    ),
+    title: const Text('Renomear conversa', style: OrbitAppleTokens.title2),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      maxLength: 60,
+      style: OrbitAppleTokens.body,
+      decoration: const InputDecoration(labelText: 'Nome da conversa'),
+      onSubmitted: (_) => _submit(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(onPressed: _submit, child: const Text('Salvar')),
+    ],
+  );
 }

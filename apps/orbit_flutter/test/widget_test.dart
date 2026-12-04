@@ -252,6 +252,40 @@ void main() {
     expect(find.text('Gmail'), findsNothing);
   });
 
+  testWidgets('renomear não usa o controlador depois de descartado', (
+    tester,
+  ) async {
+    // Em desktop a lista de conversas fica na sidebar, sem abrir o drawer.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    final store = _MemoryConversationStore()
+      ..conversations = [
+        Conversation(
+          id: 'c1',
+          title: 'Conversa antiga',
+          createdAt: DateTime.utc(2026, 12, 1),
+          updatedAt: DateTime.utc(2026, 12, 2),
+          turns: const [],
+        ),
+      ];
+    await tester.pumpWidget(OrbitApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Ações da conversa').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Renomear'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    // Fecha a rota por completo: era aqui que o diálogo voltava a ler o
+    // controlador já descartado pela função que chamou `showDialog`.
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Renomear conversa'), findsNothing);
+  });
+
   testWidgets('histórico carregado aparece na sidebar sem ação do usuário', (
     tester,
   ) async {
