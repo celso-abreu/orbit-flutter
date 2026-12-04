@@ -59,6 +59,13 @@ jobs:
           def esc(text):
               return text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')[:700]
 
+          # Quais testes falharam (linha de progresso com [E]).
+          failed = [
+              line.strip() for line in lines if line.strip().endswith('[E]')
+          ]
+          for line in failed[:12]:
+              print('::error::FALHOU ' + esc(line))
+
           reports = []
           for index, line in enumerate(lines):
               if 'EXCEPTION CAUGHT' not in line:
