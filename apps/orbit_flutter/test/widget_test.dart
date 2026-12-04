@@ -179,6 +179,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Modo anônimo ativado'), findsOneWidget);
+    // O snackbar cobre o botão de enviar; aguarda ele sair antes de tocar.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('composer-input')), 'Segredo');
     await tester.pumpAndSettle();

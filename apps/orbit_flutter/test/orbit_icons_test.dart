@@ -102,6 +102,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Icon), findsNWidgets(_icons.length));
     expect(tester.takeException(), isNull);
+    // Desmonta a grade para não deixar frames pendentes entre os testes.
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('composer e modo anônimo usam os novos ícones', (tester) async {
@@ -120,6 +122,9 @@ void main() {
     expect(find.byIcon(OrbitIcons.incognitoActive), findsOneWidget);
     expect(find.byTooltip('Desativar chat anônimo'), findsOneWidget);
 
+    // O snackbar do modo anônimo cobre o compositor; aguarda ele sair.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Adicionar conteúdo'));
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.camera), findsOneWidget);
@@ -172,6 +177,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.searchOff), findsOneWidget);
     expect(find.text('Nenhum conector encontrado'), findsOneWidget);
+
+    // Garante que o botão de limpar está visível antes de tocar.
+    await tester.ensureVisible(find.byTooltip('Limpar busca'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Limpar busca'));
     await tester.pumpAndSettle();
     expect(find.text('Gmail'), findsOneWidget);

@@ -82,6 +82,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
+          visualDensity: VisualDensity.compact,
           tooltip: _searchVisible ? 'Fechar busca' : 'Buscar conversas',
           color: OrbitAppleTokens.secondaryLabel,
           onPressed: () => setState(() {
@@ -91,6 +92,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
           icon: const Icon(OrbitIcons.search, size: 22),
         ),
         IconButton(
+          visualDensity: VisualDensity.compact,
           tooltip: 'Abrir conectores',
           color: OrbitAppleTokens.secondaryLabel,
           onPressed: () {
@@ -100,6 +102,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
           icon: const Icon(OrbitIcons.connectors, size: 22),
         ),
         IconButton(
+          visualDensity: VisualDensity.compact,
           tooltip: 'Iniciar novo chat',
           color: OrbitAppleTokens.primaryLabel,
           onPressed: () {
