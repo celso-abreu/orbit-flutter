@@ -7,6 +7,7 @@
 // O app é montado inteiro (`OrbitApp` → gate → `OrbitShell`), apenas com
 // serviços falsos no lugar de Firebase e do armazenamento local.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -279,6 +280,29 @@ void main() {
       await _shot(tester, '20-sidebar-oculta');
     });
 
+    testWidgets('22 diálogos de renomear e excluir', (tester) async {
+      await _pump(tester, _app(seeded: true), const Size(1440, 900));
+      await tester.tap(find.byTooltip('Ações da conversa').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Renomear'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '22-dialogo-renomear');
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Ações da conversa').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Excluir'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '23-dialogo-excluir');
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('24 carregamento do histórico', (tester) async {
+      await _pump(tester, _loadingApp(), const Size(1440, 900), settle: false);
+      await _shot(tester, '24-carregando-historico', settle: false);
+    });
+
     testWidgets('21 erro ao carregar histórico', (tester) async {
       await _pump(
         tester,
@@ -307,6 +331,12 @@ Widget _app({
     user: user,
     signInUnavailable: signInUnavailable,
   ),
+);
+
+/// App com store que nunca responde: mantém a tela de carregamento.
+Widget _loadingApp() => _PreviewApp(
+  store: _PendingConversationStore(),
+  authService: const _FakeAuthService(user: _user),
 );
 
 /// `OrbitApp` com o tema do preview (família de texto carregada no arnês).
@@ -412,14 +442,26 @@ Future<void> _startGeneration(WidgetTester tester) async {
 // Captura
 // ---------------------------------------------------------------------------
 
-Future<void> _pump(WidgetTester tester, Widget app, Size size) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget app,
+  Size size, {
+  bool settle = true,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
   addTearDown(tester.view.reset);
   // Chave única por montagem: sem isso o Flutter reaproveita o elemento do
   // teste anterior (e o gate manteria, por exemplo, o modo convidado).
   await tester.pumpWidget(KeyedSubtree(key: UniqueKey(), child: app));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // Tela de carregamento: nunca assenta (spinner contínuo).
+    for (var index = 0; index < 6; index++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+  }
 }
 
 Future<void> _shot(
@@ -535,6 +577,17 @@ class _FakeAuthService implements OrbitAuthService {
 
   @override
   Future<void> signOut() async {}
+}
+
+/// `load()` que nunca completa nem falha: usado para capturar o carregamento.
+class _PendingConversationStore implements ConversationStore {
+  final _pending = Completer<List<Conversation>>();
+
+  @override
+  Future<List<Conversation>> load() => _pending.future;
+
+  @override
+  Future<void> save(List<Conversation> conversations) async {}
 }
 
 class _MemoryConversationStore implements ConversationStore {
