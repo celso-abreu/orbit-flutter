@@ -190,7 +190,18 @@ void main() {
         size: const Size(1440, 900),
       );
       final sidebar = tester.widget<OrbitSidebar>(find.byType(OrbitSidebar));
-      debugPrint('[capturas] sidebar com ${sidebar.conversations.length} itens');
+      final shell = tester.widget<OrbitShell>(find.byType(OrbitShell));
+      debugPrint('[capturas] sidebar=${sidebar.conversations.length} '
+          'mesmoStore=${identical(shell.store, store)}');
+
+      // Mesma árvore sem o gate, para isolar a origem da lista vazia.
+      await _pump(
+        tester,
+        _screen(OrbitShell(store: store)),
+        size: const Size(1440, 900),
+      );
+      final direto = tester.widget<OrbitSidebar>(find.byType(OrbitSidebar));
+      debugPrint('[capturas] sem gate: ${direto.conversations.length}');
       expect(sidebar.conversations, isNotEmpty);
       await _shot(tester, '05-home-historico');
     });
