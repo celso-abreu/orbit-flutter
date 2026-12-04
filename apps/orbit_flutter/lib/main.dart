@@ -1455,22 +1455,14 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // O botão de novo chat saiu: o item 'Início' já inicia um novo
-          // chat (mesma ação), mantendo uma opção só por função.
+          // Cabeçalho: marca Orbit à esquerda e, ao lado, os atalhos
+          // horizontais (Pesquisa, Arquivados, Favoritos e Automações) —
+          // a pedido do usuário, na mesma linha do nome, sem linha própria.
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+            padding: const EdgeInsets.fromLTRB(20, 16, 8, 12),
             child: Row(
               children: [
                 Expanded(child: brand),
-              ],
-            ),
-          ),
-          // Linha horizontal de atalhos: Pesquisa, Arquivados, Favoritos e
-          // Automações.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: Row(
-              children: [
                 _SidebarQuickAction(
                   tooltip: _searchVisible ? 'Fechar busca' : 'Buscar conversas',
                   icon: LucideIcons.search,
@@ -1507,7 +1499,6 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                     _closeDrawer();
                   },
                 ),
-                const Spacer(),
               ],
             ),
           ),

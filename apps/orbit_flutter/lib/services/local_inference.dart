@@ -248,7 +248,8 @@ class LlamaCppEngine implements LocalInferenceEngine {
 ///
 /// Retorna `(mensagem, arquivoCorrompido)`.
 (String, bool) describeLoadError(Object error, {String modelPath = ''}) {
-  var text = '$error'.toLowerCase();
+  final raw = '$error';
+  var text = raw.toLowerCase();
   if (modelPath.isNotEmpty) {
     text = text.replaceAll(modelPath.toLowerCase(), ' ');
     final fileName = modelPath.split('/').last.toLowerCase();
@@ -277,32 +278,62 @@ class LlamaCppEngine implements LocalInferenceEngine {
   }
   // Só marcamos como corrompido com indícios explícitos de arquivo danificado
   // (mágia invalidada, dados de tensor ilegíveis, transferência cortada).
-  // A prova principal é a inspeção própria feita antes de carregar.
+  // A prova principal é a inspeção própria feita antes de carregar. 'tensor'
+  // sozinho não basta: 'missing tensor' é incompatibilidade de GGUF, não
+  // corrupção — re-baixar o mesmo arquivo não mudaria nada.
   if (text.contains('magic') ||
       text.contains('corrupt') ||
       text.contains('truncat') ||
-      text.contains('tensor')) {
+      text.contains('failed to read tensor') ||
+      text.contains('tensor data')) {
     return (
       'o arquivo do modelo veio corrompido e foi removido. '
       'Baixe de novo na tela Modelos.',
       true,
     );
   }
-  if (text.contains('key not found in model')) {
+  if (text.contains('key not found in model') ||
+      text.contains('missing tensor')) {
     return (
       'este modelo é incompatível com o motor de inferência do app: faltam '
       'informações no arquivo GGUF. Escolha outro modelo na tela Modelos.',
       false,
     );
   }
-  final detail = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-  final snippet = detail.length > 110
-      ? '${detail.substring(0, 110)}…'
-      : detail;
+  if (text.contains('no backends are loaded')) {
+    return (
+      'o motor de inferência não encontrou um backend de execução neste '
+      'aparelho. Reabra o app ou escolha outro modelo na tela Modelos.',
+      false,
+    );
+  }
+  final detail = _loadFailureDetail(raw);
   return (
     'não foi possível carregar o modelo no aparelho. '
     'Tente novamente em instantes ou escolha outro modelo na tela Modelos.'
-    '${snippet.isNotEmpty ? ' (llama.cpp: $snippet)' : ''}',
+    '${detail.isNotEmpty ? ' (llama.cpp: $detail)' : ''}',
     false,
   );
+}
+
+/// A parte da mensagem do plugin que mostra ONDE falhou: as linhas capturadas
+/// do llama.cpp (seção 'llama.cpp errors:'), descartando avisos e o prefixo
+/// 'Failed to load model from: <caminho>'. Sem o corte, o motivo real — que
+/// vem depois da linha genérica 'failed to load model' — sumia do balcão.
+String _loadFailureDetail(String raw) {
+  var detail = raw;
+  final lower = raw.toLowerCase();
+  const errorsMarker = 'llama.cpp errors:';
+  final errorsAt = lower.indexOf(errorsMarker);
+  if (errorsAt >= 0) {
+    detail = raw.substring(errorsAt + errorsMarker.length);
+  }
+  const warningsMarker = 'llama.cpp warnings:';
+  final warningsAt = detail.toLowerCase().indexOf(warningsMarker);
+  if (warningsAt >= 0) {
+    detail = detail.substring(0, warningsAt);
+  }
+  detail = detail.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (detail.length <= 500) return detail;
+  return '${detail.substring(0, 180)} … ${detail.substring(detail.length - 300)}';
 }

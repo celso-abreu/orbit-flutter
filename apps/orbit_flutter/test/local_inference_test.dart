@@ -129,6 +129,66 @@ void main() {
       expect(message, contains('llama.cpp:'));
       expect(message, contains('algo inesperado aconteceu'));
     });
+
+    test('formato real do plugin: motivo vira mensagem honesta, sem apagar',
+        () {
+      // Formato real do llm_llamacpp: prefixo com caminho/tamanho, depois a
+      // seção 'llama.cpp errors:' com as linhas capturadas do llama.cpp e
+      // por fim 'llama.cpp warnings:'. 'missing tensor' é incompatibilidade
+      // de GGUF: mensagem clara e o arquivo permanece no aparelho.
+      final (message, corrupt) = describeLoadError(
+        Exception(
+          'ModelLoadException: Failed to load model from: $path\n'
+          'File size: 532517120 bytes\n'
+          '\n'
+          'llama.cpp errors:\n'
+          'llama_model_load_from_file_impl: failed to load model\n'
+          'qwen35: missing tensor blk.0.attn_qkv.weight\n'
+          '\n'
+          'llama.cpp warnings:\n'
+          'aviso que não deve dominar a mensagem',
+        ),
+        modelPath: path,
+      );
+
+      expect(corrupt, isFalse);
+      expect(message, contains('incompatível com o motor de inferência'));
+      expect(message, isNot(contains('corrompido')));
+    });
+
+    test('motivo genérico aparece inteiro, sem cortar nem incluir avisos', () {
+      final (message, corrupt) = describeLoadError(
+        Exception(
+          'ModelLoadException: Failed to load model from: $path\n'
+          'File size: 532517120 bytes\n'
+          '\n'
+          'llama.cpp errors:\n'
+          'llama_model_load_from_file_impl: failed to load model\n'
+          'qwen35: unexpected state in ctx0 during load\n'
+          '\n'
+          'llama.cpp warnings:\n'
+          'aviso que não deve dominar a mensagem',
+        ),
+        modelPath: path,
+      );
+
+      expect(corrupt, isFalse);
+      expect(message, contains('unexpected state in ctx0 during load'));
+      expect(message, contains('failed to load model'));
+      expect(message, isNot(contains('aviso que não deve dominar')));
+    });
+
+    test('backend ausente no aparelho tem mensagem própria', () {
+      final (message, corrupt) = describeLoadError(
+        Exception('llama.cpp errors:\n'
+            'llama_model_load_from_file_impl: no backends are loaded. hint: '
+            'use ggml_backend_load()'),
+        modelPath: path,
+      );
+
+      expect(corrupt, isFalse);
+      expect(message, contains('backend de execução'));
+    });
   });
 
   group('LocalInferenceService', () {
