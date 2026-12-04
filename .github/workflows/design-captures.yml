@@ -36,7 +36,29 @@ jobs:
       - name: Dependências
         run: flutter pub get
       - name: Capturar telas reais
-        run: flutter test test_preview --update-goldens --reporter expanded
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter test test_preview --update-goldens --reporter expanded \
+            2>&1 | tee /tmp/capture.log
+      # Os logs do runner não são acessíveis a partir do ambiente de
+      # desenvolvimento; numa falha, as linhas úteis viram anotações do check,
+      # que a API expõe.
+      - name: Diagnóstico da falha
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          log = pathlib.Path('/tmp/capture.log')
+          lines = log.read_text(errors='replace').splitlines() if log.exists() else []
+          interesting = [
+              line for line in lines
+              if any(token in line.lower() for token in ('error', 'exception', 'failed', 'expect', 'capturas'))
+          ] or lines
+          for line in interesting[-25:]:
+              print('::error::' + line[:900].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PY
       - name: Listar capturas
         run: |
           find design/captures -name '*.png' -printf '%10s  %p\n' | sort -k2
