@@ -38,7 +38,10 @@ jobs:
       # Mesmo gate do `ci.yml`: a branch não tem PR, então analyze/test rodam
       # aqui para validar qualquer mudança de código que venha junto.
       - name: Formatação
-        run: dart format --output=none --set-exit-if-changed lib test test_preview
+        shell: bash
+        run: |
+          dart format --output=none --set-exit-if-changed lib test test_preview \
+            2>&1 | tee /tmp/format.log
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Testes
