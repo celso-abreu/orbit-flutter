@@ -77,14 +77,14 @@ class _OrbitComposerState extends State<OrbitComposer> {
       style: OrbitAppleTokens.body.copyWith(
         height: 1.35,
         fontSize: 16,
-        color: OrbitAppleTokens.primaryLabel,
+        color: OrbitAppleTokens.composerInput,
       ),
       cursorColor: Colors.white,
       decoration: InputDecoration(
         hintText: compact ? 'Fazer uma pergunta…' : 'Escreva sua mensagem…',
         filled: false,
         hintStyle: const TextStyle(
-          color: OrbitAppleTokens.secondaryLabel,
+          color: OrbitAppleTokens.composerHint,
           fontSize: 16,
           height: 1.35,
         ),
@@ -117,12 +117,12 @@ class _OrbitComposerState extends State<OrbitComposer> {
       padding: EdgeInsets.zero,
       backgroundColor: emphasized
           ? OrbitAppleTokens.accent
-          : OrbitAppleTokens.controlSurface,
+          : OrbitAppleTokens.composerButtonSurface,
       foregroundColor: emphasized
           ? OrbitAppleTokens.pageBackground
-          : OrbitAppleTokens.primaryLabel,
-      disabledBackgroundColor: OrbitAppleTokens.groupedSurface,
-      disabledForegroundColor: OrbitAppleTokens.secondaryLabel,
+          : OrbitAppleTokens.composerButtonLabel,
+      disabledBackgroundColor: OrbitAppleTokens.composerButtonDisabledSurface,
+      disabledForegroundColor: OrbitAppleTokens.composerButtonDisabledLabel,
       shape: const CircleBorder(),
     ),
     icon: icon,
@@ -133,10 +133,10 @@ class _OrbitComposerState extends State<OrbitComposer> {
     tooltip: 'Adicionar conteúdo',
     offset: const Offset(0, -210),
     elevation: 12,
-    color: OrbitAppleTokens.elevatedSurface,
+    color: OrbitAppleTokens.composerMenuSurface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-      side: const BorderSide(color: OrbitAppleTokens.separator),
+      side: const BorderSide(color: OrbitAppleTokens.composerMenuOutline),
     ),
     enabled: !widget.isGenerating,
     onSelected: _handleAddAction,
@@ -166,14 +166,14 @@ class _OrbitComposerState extends State<OrbitComposer> {
       width: 40,
       height: 40,
       decoration: const BoxDecoration(
-        color: OrbitAppleTokens.controlSurface,
+        color: OrbitAppleTokens.composerButtonSurface,
         shape: BoxShape.circle,
       ),
       child: const ExcludeSemantics(
         child: Icon(
           OrbitIcons.add,
           size: 22,
-          color: OrbitAppleTokens.primaryLabel,
+          color: OrbitAppleTokens.composerButtonLabel,
         ),
       ),
     ),
@@ -293,8 +293,8 @@ class _OrbitComposerState extends State<OrbitComposer> {
             margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
             decoration: BoxDecoration(
-              color: OrbitAppleTokens.groupedSurface,
-              border: Border.all(color: OrbitAppleTokens.separator),
+              color: OrbitAppleTokens.composerSurface,
+              border: Border.all(color: OrbitAppleTokens.composerOutline),
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(

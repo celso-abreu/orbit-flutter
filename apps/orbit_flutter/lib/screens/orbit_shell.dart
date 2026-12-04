@@ -220,7 +220,7 @@ class _OrbitShellState extends State<OrbitShell> {
       return;
     }
 
-    if (FocusManager.instance.primaryFocus == _composerFocusNode) {
+    if (_composerFocusNode.hasFocus) {
       _composerFocusNode.unfocus();
       return;
     }
@@ -235,6 +235,9 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   /// Liga/desliga o modo anônimo e confirma a mudança para quem usa o app.
+  ///
+  /// Um único ponto de alternância garante que o aviso apareça tanto no
+  /// cabeçalho compacto quanto no desktop (antes só o compacto avisava).
   void _toggleAnonymousChat() {
     setState(() => _isAnonymousChat = !_isAnonymousChat);
     _showMessage(
@@ -720,11 +723,9 @@ class _OrbitShellState extends State<OrbitShell> {
                     title: Semantics(
                       header: true,
                       child: Text(
-                        _page == OrbitDestination.connectors
-                            ? 'Conectores'
-                            : _page == OrbitDestination.archives
-                            ? 'Arquivadas'
-                            : selected?.title ?? 'Orbit',
+                        _page == OrbitDestination.home
+                            ? selected?.title ?? _page.title
+                            : _page.title,
                         maxLines: OrbitAppleTokens.usesLargeText(context)
                             ? 2
                             : 1,

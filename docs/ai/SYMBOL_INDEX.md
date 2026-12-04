@@ -50,11 +50,11 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `OrbitDestination` | enum | 5-16 |
 | `NavigationSnapshot` | class | 17-29 |
 
-## `apps/orbit_flutter/lib/orbit_apple_tokens.dart` (134 linhas, 4.1 KB)
+## `apps/orbit_flutter/lib/orbit_apple_tokens.dart` (146 linhas, 4.7 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `OrbitAppleTokens` | class | 8-134 |
+| `OrbitAppleTokens` | class | 8-146 |
 
 ## `apps/orbit_flutter/lib/orbit_icons.dart` (225 linhas, 5.1 KB)
 
@@ -71,17 +71,17 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `ArchiveConversationRow` | class | 90-158 |
 | `ArchiveConversationDetails` | class | 160-186 |
 
-## `apps/orbit_flutter/lib/screens/connectors_page.dart` (476 linhas, 15.4 KB)
+## `apps/orbit_flutter/lib/screens/connectors_page.dart` (479 linhas, 15.5 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
 | `ConnectorFilter` | enum | 13-21 |
 | `ConnectorsPage` | class | 23-43 |
-| `_ConnectorsPageState` | class | 45-277 |
-|   `._buildFilterChip` | method | 246 |
-| `ConnectorSection` | class | 279-334 |
-| `ConnectedAccountCard` | class | 336-391 |
-| `ConnectorServiceRow` | class | 393-476 |
+| `_ConnectorsPageState` | class | 45-280 |
+|   `._buildFilterChip` | method | 249 |
+| `ConnectorSection` | class | 282-337 |
+| `ConnectedAccountCard` | class | 339-394 |
+| `ConnectorServiceRow` | class | 396-479 |
 
 ## `apps/orbit_flutter/lib/screens/conversation_view.dart` (121 linhas, 4.6 KB)
 
@@ -108,13 +108,13 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |   `._workspace` | method | 44 |
 | `OrbitAuthLoadingScreen` | class | 78-85 |
 
-## `apps/orbit_flutter/lib/screens/orbit_shell.dart` (907 linhas, 30.4 KB)
+## `apps/orbit_flutter/lib/screens/orbit_shell.dart` (908 linhas, 30.4 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
 | `isAnonymousConversation` | func | 30-31 |
 | `OrbitShell` | class | 33-49 |
-| `_OrbitShellState` | class | 51-907 |
+| `_OrbitShellState` | class | 51-908 |
 |   `._loadConversations` | method | 86 |
 |   `._saveHistory` | method | 102 |
 |   `._sameConversations` | method | 123 |
@@ -126,27 +126,27 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |   `._goBackOrHome` | method | 192 |
 |   `._sanitizeAttachmentName` | method | 209 |
 |   `._handleSystemBack` | method | 217 |
-|   `._toggleAnonymousChat` | method | 238 |
-|   `._showMessage` | method | 248 |
-|   `._showVoiceInputComingSoon` | method | 257 |
-|   `._upsertConversation` | method | 260 |
-|   `._sendMessage` | method | 271 |
-|   `._replaceTurnResponse` | method | 355 |
-|   `._stopGeneration` | method | 369 |
-|   `._connectGoogleService` | method | 379 |
-|   `._disconnectGoogle` | method | 420 |
-|   `._signInToOrbit` | method | 449 |
-|   `._signOutOfOrbit` | method | 466 |
-|   `._renameConversation` | method | 480 |
-|   `._uniqueTitle` | method | 522 |
-|   `._archiveConversation` | method | 540 |
-|   `._restoreConversation` | method | 551 |
-|   `._deleteConversation` | method | 559 |
-|   `._handleConversationAction` | method | 599 |
-|   `._loadingView` | method | 615 |
-|   `._errorView` | method | 618 |
-|   `._buildContent` | method | 853 |
-|   `._attachFiles` | method | 883 |
+|   `._toggleAnonymousChat` | method | 241 |
+|   `._showMessage` | method | 251 |
+|   `._showVoiceInputComingSoon` | method | 260 |
+|   `._upsertConversation` | method | 263 |
+|   `._sendMessage` | method | 274 |
+|   `._replaceTurnResponse` | method | 358 |
+|   `._stopGeneration` | method | 372 |
+|   `._connectGoogleService` | method | 382 |
+|   `._disconnectGoogle` | method | 423 |
+|   `._signInToOrbit` | method | 452 |
+|   `._signOutOfOrbit` | method | 469 |
+|   `._renameConversation` | method | 483 |
+|   `._uniqueTitle` | method | 525 |
+|   `._archiveConversation` | method | 543 |
+|   `._restoreConversation` | method | 554 |
+|   `._deleteConversation` | method | 562 |
+|   `._handleConversationAction` | method | 602 |
+|   `._loadingView` | method | 618 |
+|   `._errorView` | method | 621 |
+|   `._buildContent` | method | 854 |
+|   `._attachFiles` | method | 884 |
 
 ## `apps/orbit_flutter/lib/screens/welcome_panel.dart` (59 linhas, 1.8 KB)
 
@@ -154,7 +154,7 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |---|---|---|
 | `WelcomePanel` | class | 5-59 |
 
-## `apps/orbit_flutter/lib/screens/widgets/composer.dart` (346 linhas, 10.2 KB)
+## `apps/orbit_flutter/lib/screens/widgets/composer.dart` (346 linhas, 10.3 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
@@ -224,11 +224,11 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |---|---|---|
 | `OrbitConversationRow` | class | 8-116 |
 
-## `apps/orbit_flutter/lib/widgets/orbit_empty_state.dart` (41 linhas, 1.0 KB)
+## `apps/orbit_flutter/lib/widgets/orbit_empty_state.dart` (51 linhas, 1.2 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `OrbitEmptyState` | class | 6-41 |
+| `OrbitEmptyState` | class | 6-51 |
 
 ## `apps/orbit_flutter/lib/widgets/orbit_loading_indicator.dart` (35 linhas, 1.0 KB)
 

@@ -20,7 +20,7 @@ Responsabilidade deste arquivo: **onde** cada coisa está. Para **como** funcion
 │   ├── workflows/ci.yml              CI: verify (format, analyze, test) + APK Android
 │   ├── workflows/release-apk.yml     publica o APK em Release e no branch release-apk
 │   ├── workflows/ai-docs.yml         valida a documentação e o índice de símbolos
-│   └── workflows/diagnostics.yml     relatório de diagnóstico sob demanda (manual)
+│   └── workflows/diagnostics.yml     relatório de diagnóstico sob demanda (manual, branch único ci-diagnostics)
 ├── docs/
 │   ├── ai/                           documentação para agentes e análise de iconografia
 │   └── apple-design-flutter/         guia de design Apple-like (SKILL.md + references/)

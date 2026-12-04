@@ -107,9 +107,9 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
         ],
         Container(
           decoration: BoxDecoration(
-            color: OrbitAppleTokens.groupedSurface,
-            borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
-            border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+            color: OrbitAppleTokens.composerSurface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: OrbitAppleTokens.composerOutline),
           ),
           child: TextField(
             key: const Key('connectors-search-field'),
@@ -201,9 +201,12 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
               child: OrbitEmptyState(
                 icon: OrbitIcons.searchOff,
                 title: 'Nenhum conector encontrado',
+                iconSize: 40,
                 titleStyle: OrbitAppleTokens.body.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
+                messageStyle: OrbitAppleTokens.secondaryBody,
+                messageSpacing: 4,
                 message: query.isNotEmpty
                     ? 'Nenhum resultado para "$_searchQuery".'
                     : 'Nenhum conector nesta categoria.',
@@ -256,7 +259,7 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
       },
       showCheckmark: false,
       selectedColor: OrbitAppleTokens.primaryLabel,
-      backgroundColor: OrbitAppleTokens.groupedSurface,
+      backgroundColor: OrbitAppleTokens.composerSurface,
       labelStyle: TextStyle(
         color: isSelected
             ? OrbitAppleTokens.pageBackground
@@ -269,7 +272,7 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
         side: BorderSide(
           color: isSelected
               ? Colors.transparent
-              : OrbitAppleTokens.separatorFor(context),
+              : OrbitAppleTokens.composerOutline,
         ),
       ),
     );

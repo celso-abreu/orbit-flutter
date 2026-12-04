@@ -4,6 +4,8 @@ Responsabilidade deste arquivo: inventário e finalidade. Fonte da verdade das v
 
 SDK Dart: `>=3.9.0 <4.0.0`. CI fixa Flutter 3.50.1 (Dart 3.14) no env `FLUTTER_VERSION` de `ci.yml` e `release-apk.yml`.
 
+GitHub Actions externas (nomes de repositório de terceiros, não caminhos deste projeto): actions/checkout v7.0.1, actions/upload-artifact v7.0.2, actions/setup-python v7.1.0 e subosito/flutter-action v2.23.0, todas fixadas por SHA de commit. As versões usam runtime Node.js 24, o que remove os avisos de descontinuação do Node 20.
+
 ## Runtime
 
 | Pacote | Versão | Uso | Onde |

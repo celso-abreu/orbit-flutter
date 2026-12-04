@@ -82,7 +82,8 @@ Para focar no que mudou recentemente, use `git diff --stat` e `git log --oneline
 
 - Não adicione dependências sem necessidade clara e sem atualizar `docs/ai/DEPENDENCIES.md`.
 - Não altere `.github/workflows/ci.yml` nem `.github/workflows/release-apk.yml` sem necessidade: eles contêm lógica de assinatura e de patch de `compileSdk` sensível.
-- `.github/workflows/diagnostics.yml` roda só manualmente e publica um relatório no branch `ci-diagnostics`; não altere o branch de trabalho por ele.
+- `.github/workflows/diagnostics.yml` roda só manualmente, não participa da validação de PR e publica um relatório no branch único `ci-diagnostics` (recriado a cada execução); não altere o branch de trabalho por ele.
+- As actions são fixadas por SHA de commit. Ao atualizar uma delas, troque o SHA **e** o comentário com a versão (`# vX.Y.Z`).
 - Não apague arquivos sem verificar o uso (`grep` no repositório).
 - Não mude comportamento ou identidade visual em tarefas de documentação ou organização.
 - Contexto excluído da análise: `build/`, `.dart_tool/`, `.ci_scaffold/`, `assets/google_2026/*.svg` (ver `.geminiignore` e `.claude/settings.json`).
