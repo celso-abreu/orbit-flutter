@@ -277,11 +277,18 @@ void main() {
         '',
       );
       await tester.pumpAndSettle();
+      // A lista de filtros rola na horizontal; em telas estreitas o último
+      // chip só existe depois de rolar.
+      final chipsRow = find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable &&
+            widget.axisDirection == AxisDirection.right,
+      );
       final conectados = find.text('Conectados');
       await tester.scrollUntilVisible(
         conectados,
         120,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: chipsRow.first,
       );
       await tester.tap(conectados);
       await tester.pumpAndSettle();
@@ -373,9 +380,16 @@ Future<void> _openConversation(WidgetTester tester, String title) async {
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();
   }
-  // O título aparece truncado na sidebar/drawer, por isso o alvo é o botão
-  // com o nome completo na semântica.
-  await tester.tap(find.bySemanticsLabel('Conversa: $title'));
+  // A semântica só existe quando a árvore de acessibilidade está ligada; o
+  // handle precisa viver durante o toque.
+  final semantics = tester.ensureSemantics();
+  try {
+    // O título aparece truncado na sidebar/drawer; a semântica traz o nome
+    // completo.
+    await tester.tap(find.bySemanticsLabel('Conversa: $title'));
+  } finally {
+    semantics.dispose();
+  }
   await tester.pumpAndSettle();
 }
 
