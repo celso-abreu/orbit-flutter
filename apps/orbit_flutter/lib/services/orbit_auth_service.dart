@@ -126,8 +126,9 @@ class FirebaseOrbitAuthService implements OrbitAuthService {
   @override
   Stream<OrbitAuthUser?> get authStateChanges =>
       _firebaseAuth.authStateChanges().map(
-        (user) => user == null ? null : OrbitAuthUser.fromFirebaseUser(user),
-      );
+            (user) =>
+                user == null ? null : OrbitAuthUser.fromFirebaseUser(user),
+          );
 
   @override
   String? get signInUnavailableReason => googleSignIn.unavailableReason;
@@ -175,7 +176,8 @@ class UnavailableOrbitAuthService implements OrbitAuthService {
   final GoogleSignInClient googleSignIn;
 
   @override
-  Stream<OrbitAuthUser?> get authStateChanges => Stream<OrbitAuthUser?>.value(null);
+  Stream<OrbitAuthUser?> get authStateChanges =>
+      Stream<OrbitAuthUser?>.value(null);
 
   @override
   String? get signInUnavailableReason =>
@@ -217,6 +219,7 @@ String _firebaseAuthErrorMessage(FirebaseAuthException error) {
     case 'user-disabled':
       return 'Esta conta foi desativada. Entre em contato com o suporte.';
     default:
-      return error.message ?? 'Não foi possível entrar com Google. Tente novamente.';
+      return error.message ??
+          'Não foi possível entrar com Google. Tente novamente.';
   }
 }

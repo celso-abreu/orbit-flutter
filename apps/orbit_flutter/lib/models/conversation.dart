@@ -30,7 +30,8 @@ class ChatTurn {
       };
 
   factory ChatTurn.fromJson(Object? json) {
-    if (json is! Map) throw const FormatException('Turno inválido no histórico.');
+    if (json is! Map)
+      throw const FormatException('Turno inválido no histórico.');
     final data = Map<String, Object?>.from(json);
     final attachments = data['attachments'];
     return ChatTurn(
@@ -87,10 +88,12 @@ class Conversation {
       };
 
   factory Conversation.fromJson(Object? json) {
-    if (json is! Map) throw const FormatException('Conversa inválida no histórico.');
+    if (json is! Map)
+      throw const FormatException('Conversa inválida no histórico.');
     final data = Map<String, Object?>.from(json);
     final turns = data['turns'];
-    if (turns is! List) throw const FormatException('Lista de mensagens inválida.');
+    if (turns is! List)
+      throw const FormatException('Lista de mensagens inválida.');
     return Conversation(
       id: _requiredString(data, 'id'),
       title: _requiredString(data, 'title'),

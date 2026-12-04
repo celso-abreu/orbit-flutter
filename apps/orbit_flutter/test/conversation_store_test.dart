@@ -6,7 +6,8 @@ import 'package:orbit_flutter/services/conversation_store.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('mantém o histórico de cada UID separado do histórico convidado', () async {
+  test('mantém o histórico de cada UID separado do histórico convidado',
+      () async {
     final now = DateTime.utc(2026, 11, 13);
     final guestConversation = Conversation(
       id: 'guest-chat',
@@ -24,12 +25,12 @@ void main() {
     );
 
     final guestStore = SharedPreferencesConversationStore();
-    final userStore = SharedPreferencesConversationStore(userId: 'firebase-uid');
+    final userStore =
+        SharedPreferencesConversationStore(userId: 'firebase-uid');
     await guestStore.save([guestConversation]);
     await userStore.save([userConversation]);
 
     expect((await guestStore.load()).single.id, 'guest-chat');
     expect((await userStore.load()).single.id, 'account-chat');
-
   });
 }

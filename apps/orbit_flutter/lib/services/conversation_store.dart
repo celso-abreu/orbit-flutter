@@ -11,9 +11,8 @@ abstract interface class ConversationStore {
 
 class SharedPreferencesConversationStore implements ConversationStore {
   SharedPreferencesConversationStore({String? userId})
-      : _storageKey = userId == null
-            ? _baseStorageKey
-            : '$_baseStorageKey.user.$userId';
+      : _storageKey =
+            userId == null ? _baseStorageKey : '$_baseStorageKey.user.$userId';
 
   static const _baseStorageKey = 'orbit.conversation-history.v1';
   final String _storageKey;
@@ -25,7 +24,8 @@ class SharedPreferencesConversationStore implements ConversationStore {
     if (raw == null) return [];
     final decoded = jsonDecode(raw);
     if (decoded is! List) {
-      throw const FormatException('O histórico local não contém uma lista de conversas.');
+      throw const FormatException(
+          'O histórico local não contém uma lista de conversas.');
     }
     return decoded.take(100).map(Conversation.fromJson).toList();
   }
@@ -35,8 +35,10 @@ class SharedPreferencesConversationStore implements ConversationStore {
     final preferences = await SharedPreferences.getInstance();
     final saved = await preferences.setString(
       _storageKey,
-      jsonEncode(conversations.map((conversation) => conversation.toJson()).toList()),
+      jsonEncode(
+          conversations.map((conversation) => conversation.toJson()).toList()),
     );
-    if (!saved) throw StateError('O dispositivo recusou a gravação do histórico.');
+    if (!saved)
+      throw StateError('O dispositivo recusou a gravação do histórico.');
   }
 }

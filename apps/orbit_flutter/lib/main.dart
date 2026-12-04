@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -18,21 +18,24 @@ const _googleServices = [
     id: 'gmail',
     name: 'Gmail',
     description: 'Mensagens e caixas de correio (somente leitura)',
-    icon: OrbitIcons.mail, iconAsset: 'assets/google_2026/gmail.svg',
+    icon: OrbitIcons.mail,
+    iconAsset: 'assets/google_2026/gmail.svg',
     scopes: ['https://www.googleapis.com/auth/gmail.readonly'],
   ),
   _GoogleConnector(
     id: 'drive',
     name: 'Google Drive',
     description: 'Arquivos e documentos (somente leitura)',
-    icon: OrbitIcons.folder, iconAsset: 'assets/google_2026/drive.svg',
+    icon: OrbitIcons.folder,
+    iconAsset: 'assets/google_2026/drive.svg',
     scopes: ['https://www.googleapis.com/auth/drive.readonly'],
   ),
   _GoogleConnector(
     id: 'calendar',
     name: 'Google Agenda',
     description: 'Eventos e calendários (somente leitura)',
-    icon: OrbitIcons.calendar, iconAsset: 'assets/google_2026/calendar.svg',
+    icon: OrbitIcons.calendar,
+    iconAsset: 'assets/google_2026/calendar.svg',
     scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
   ),
   _GoogleConnector(
@@ -47,21 +50,24 @@ const _googleServices = [
     id: 'docs',
     name: 'Google Docs',
     description: 'Documentos (somente leitura)',
-    icon: OrbitIcons.document, iconAsset: 'assets/google_2026/docs.svg',
+    icon: OrbitIcons.document,
+    iconAsset: 'assets/google_2026/docs.svg',
     scopes: ['https://www.googleapis.com/auth/documents.readonly'],
   ),
   _GoogleConnector(
     id: 'sheets',
     name: 'Google Sheets',
     description: 'Planilhas (somente leitura)',
-    icon: OrbitIcons.spreadsheet, iconAsset: 'assets/google_2026/sheets.svg',
+    icon: OrbitIcons.spreadsheet,
+    iconAsset: 'assets/google_2026/sheets.svg',
     scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
   ),
   _GoogleConnector(
     id: 'tasks',
     name: 'Google Tasks',
     description: 'Tarefas e listas (somente leitura)',
-    icon: OrbitIcons.checkCircle, iconAsset: 'assets/google_2026/tasks.svg',
+    icon: OrbitIcons.checkCircle,
+    iconAsset: 'assets/google_2026/tasks.svg',
     scopes: ['https://www.googleapis.com/auth/tasks.readonly'],
   ),
   _GoogleConnector(
@@ -134,7 +140,8 @@ class OrbitApp extends StatelessWidget {
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: OrbitAppleTokens.groupedSurface,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           labelStyle: OrbitAppleTokens.callout.copyWith(
             color: OrbitAppleTokens.secondaryLabel,
           ),
@@ -160,7 +167,8 @@ class OrbitApp extends StatelessWidget {
             foregroundColor: OrbitAppleTokens.pageBackground,
             textStyle: OrbitAppleTokens.headline,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
+              borderRadius:
+                  BorderRadius.circular(OrbitAppleTokens.controlRadius),
             ),
           ),
         ),
@@ -261,9 +269,8 @@ class _OrbitAuthGateState extends State<_OrbitAuthGate> {
             sessionError: snapshot.hasError
                 ? 'Não foi possível verificar a sessão. Tente entrar novamente.'
                 : null,
-            onContinueAsGuest: !kReleaseMode
-                ? () => setState(() => _guestMode = true)
-                : null,
+            onContinueAsGuest:
+                !kReleaseMode ? () => setState(() => _guestMode = true) : null,
           );
         },
       );
@@ -395,9 +402,7 @@ class _GoogleSignInScreenState extends State<_GoogleSignInScreen> {
                               )
                             : const Icon(OrbitIcons.accountCircle),
                         label: Text(
-                          _isSigningIn
-                              ? 'Conectando…'
-                              : 'Continuar com Google',
+                          _isSigningIn ? 'Conectando…' : 'Continuar com Google',
                         ),
                       ),
                       if (unavailableReason != null) ...[
@@ -541,7 +546,8 @@ class _OrbitShellState extends State<OrbitShell> {
     final id = _selectedConversationId;
     if (id == null) return null;
     for (final conversation in _conversations) {
-      if (conversation.id == id && !conversation.isArchived) return conversation;
+      if (conversation.id == id && !conversation.isArchived)
+        return conversation;
     }
     return null;
   }
@@ -589,7 +595,8 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   void _selectConversation(Conversation conversation) {
-    if (_page == _Page.home && _selectedConversationId == conversation.id) return;
+    if (_page == _Page.home && _selectedConversationId == conversation.id)
+      return;
     _composerFocusNode.unfocus();
     _rememberCurrentScreen();
     setState(() {
@@ -661,7 +668,8 @@ class _OrbitShellState extends State<OrbitShell> {
 
   Future<void> _sendMessage() async {
     final prompt = _composerController.text.trim();
-    if ((prompt.isEmpty && _pendingAttachments.isEmpty) || _isGenerating) return;
+    if ((prompt.isEmpty && _pendingAttachments.isEmpty) || _isGenerating)
+      return;
 
     final now = DateTime.now();
     final existing = _selectedConversation;
@@ -739,7 +747,8 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   void _replaceTurnResponse(String conversationId, String turnId, String text) {
-    final index = _conversations.indexWhere((item) => item.id == conversationId);
+    final index =
+        _conversations.indexWhere((item) => item.id == conversationId);
     if (index == -1) return;
     final conversation = _conversations[index];
     final turns = conversation.turns.map((turn) {
@@ -765,7 +774,8 @@ class _OrbitShellState extends State<OrbitShell> {
     final googleSignIn = widget.authService?.googleSignIn;
     if (googleSignIn == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('A autenticação Google não está configurada.')),
+        const SnackBar(
+            content: Text('A autenticação Google não está configurada.')),
       );
       return;
     }
@@ -789,17 +799,23 @@ class _OrbitShellState extends State<OrbitShell> {
     } on GoogleSignInException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não foi possível conectar ${connector.name}: $error')),
+        SnackBar(
+            content:
+                Text('Não foi possível conectar ${connector.name}: $error')),
       );
     } on PlatformException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erro na autenticação Google: ${error.message ?? error.code}')),
+        SnackBar(
+            content: Text(
+                'Erro na autenticação Google: ${error.message ?? error.code}')),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não foi possível conectar ${connector.name}: $error')),
+        SnackBar(
+            content:
+                Text('Não foi possível conectar ${connector.name}: $error')),
       );
     } finally {
       if (mounted) setState(() => _connectingGoogleService = null);
@@ -820,17 +836,23 @@ class _OrbitShellState extends State<OrbitShell> {
     } on GoogleSignInException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não foi possível desconectar a conta Google: $error')),
+        SnackBar(
+            content:
+                Text('Não foi possível desconectar a conta Google: $error')),
       );
     } on PlatformException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erro ao desconectar Google: ${error.message ?? error.code}')),
+        SnackBar(
+            content: Text(
+                'Erro ao desconectar Google: ${error.message ?? error.code}')),
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não foi possível desconectar a conta Google: $error')),
+        SnackBar(
+            content:
+                Text('Não foi possível desconectar a conta Google: $error')),
       );
     }
   }
@@ -846,7 +868,8 @@ class _OrbitShellState extends State<OrbitShell> {
       final message = error is OrbitAuthException
           ? error.message
           : 'Não foi possível entrar com Google. Tente novamente.';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) setState(() => _isOrbitAuthActionRunning = false);
     }
@@ -1110,154 +1133,161 @@ class _OrbitShellState extends State<OrbitShell> {
           child: Scaffold(
             key: _scaffoldKey,
             drawerEnableOpenDragGesture: false,
-          drawer: isDesktop
-              ? null
-              : Drawer(
-                  width: width < 380 ? width * .92 : 352,
-                  backgroundColor: OrbitAppleTokens.sidebarBackground,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.horizontal(
-                      right: Radius.circular(24),
-                    ),
-                  ),
-                  child: SafeArea(child: sidebar),
-                ),
-          appBar: isDesktop
-              ? null
-              : AppBar(
-                  toolbarHeight: OrbitAppleTokens.usesLargeText(context) ? 72 : 60,
-                  title: Semantics(
-                    header: true,
-                    child: Text(
-                      _page == _Page.connectors
-                          ? 'Conectores'
-                          : _page == _Page.archives
-                              ? 'Arquivadas'
-                              : selected?.title ?? 'Orbit',
-                      maxLines: OrbitAppleTokens.usesLargeText(context) ? 2 : 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  leading: IconButton(
-                    tooltip: isWorkspaceScreen
-                        ? 'Abrir navegação'
-                        : 'Voltar',
-                    onPressed: isWorkspaceScreen
-                        ? () => _scaffoldKey.currentState?.openDrawer()
-                        : _goBackOrHome,
-                    icon: Icon(
-                      isWorkspaceScreen ? OrbitIcons.menu : OrbitIcons.arrowBack,
-                    ),
-                  ),
-                  actions: [
-                    if (widget.authService != null)
-                      _AccountMenu(
-                        user: widget.authUser,
-                        isGuest: widget.isGuest,
-                        onSignIn: _signInToOrbit,
-                        onSignOut: _signOutOfOrbit,
+            drawer: isDesktop
+                ? null
+                : Drawer(
+                    width: width < 380 ? width * .92 : 352,
+                    backgroundColor: OrbitAppleTokens.sidebarBackground,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.horizontal(
+                        right: Radius.circular(24),
                       ),
-                    if (_page == _Page.home && _selectedConversationId == null)
-                      IconButton(
-                        key: const Key('anonymous-chat-button'),
-                        tooltip: _isAnonymousChat
-                            ? 'Desativar chat anônimo'
-                            : 'Chat anônimo',
-                        icon: Icon(
-                          _isAnonymousChat
-                              ? OrbitIcons.incognitoActive
-                              : OrbitIcons.incognito,
-                          color: _isAnonymousChat
-                              ? const Color(0xFFFF9F0A)
-                              : OrbitAppleTokens.secondaryLabel,
+                    ),
+                    child: SafeArea(child: sidebar),
+                  ),
+            appBar: isDesktop
+                ? null
+                : AppBar(
+                    toolbarHeight:
+                        OrbitAppleTokens.usesLargeText(context) ? 72 : 60,
+                    title: Semantics(
+                      header: true,
+                      child: Text(
+                        _page == _Page.connectors
+                            ? 'Conectores'
+                            : _page == _Page.archives
+                                ? 'Arquivadas'
+                                : selected?.title ?? 'Orbit',
+                        maxLines:
+                            OrbitAppleTokens.usesLargeText(context) ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    leading: IconButton(
+                      tooltip: isWorkspaceScreen ? 'Abrir navegação' : 'Voltar',
+                      onPressed: isWorkspaceScreen
+                          ? () => _scaffoldKey.currentState?.openDrawer()
+                          : _goBackOrHome,
+                      icon: Icon(
+                        isWorkspaceScreen
+                            ? OrbitIcons.menu
+                            : OrbitIcons.arrowBack,
+                      ),
+                    ),
+                    actions: [
+                      if (widget.authService != null)
+                        _AccountMenu(
+                          user: widget.authUser,
+                          isGuest: widget.isGuest,
+                          onSignIn: _signInToOrbit,
+                          onSignOut: _signOutOfOrbit,
                         ),
-                        onPressed: () {
-                          setState(() => _isAnonymousChat = !_isAnonymousChat);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                _isAnonymousChat
-                                    ? 'Modo anônimo ativado: esta conversa não será salva no histórico.'
-                                    : 'Modo anônimo desativado.',
+                      if (_page == _Page.home &&
+                          _selectedConversationId == null)
+                        IconButton(
+                          key: const Key('anonymous-chat-button'),
+                          tooltip: _isAnonymousChat
+                              ? 'Desativar chat anônimo'
+                              : 'Chat anônimo',
+                          icon: Icon(
+                            _isAnonymousChat
+                                ? OrbitIcons.incognitoActive
+                                : OrbitIcons.incognito,
+                            color: _isAnonymousChat
+                                ? const Color(0xFFFF9F0A)
+                                : OrbitAppleTokens.secondaryLabel,
+                          ),
+                          onPressed: () {
+                            setState(
+                                () => _isAnonymousChat = !_isAnonymousChat);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  _isAnonymousChat
+                                      ? 'Modo anônimo ativado: esta conversa não será salva no histórico.'
+                                      : 'Modo anônimo desativado.',
+                                ),
+                                duration: const Duration(seconds: 2),
                               ),
-                              duration: const Duration(seconds: 2),
+                            );
+                          },
+                        ),
+                      const SizedBox(width: 8),
+                    ],
+                  ),
+            body: Stack(
+              children: [
+                Row(
+                  children: [
+                    if (isDesktop && _sidebarVisible) ...[
+                      SizedBox(width: 304, child: sidebar),
+                      const VerticalDivider(width: 1, thickness: 1),
+                    ],
+                    Expanded(
+                      child: Column(
+                        children: [
+                          if (isDesktop)
+                            _WorkspaceHeader(
+                              title: _page == _Page.connectors
+                                  ? 'Conectores'
+                                  : _page == _Page.archives
+                                      ? 'Conversas arquivadas'
+                                      : selected?.title ?? 'Orbit',
+                              conversation: selected,
+                              isWorkspaceScreen: isWorkspaceScreen,
+                              sidebarVisible: _sidebarVisible,
+                              isAnonymousChat: _isAnonymousChat,
+                              onToggleSidebar: () => setState(
+                                  () => _sidebarVisible = !_sidebarVisible),
+                              onToggleAnonymous: () => setState(
+                                  () => _isAnonymousChat = !_isAnonymousChat),
+                              onBack: _goBackOrHome,
+                              onConversationAction: _handleConversationAction,
+                              accountMenu: widget.authService == null
+                                  ? null
+                                  : _AccountMenu(
+                                      user: widget.authUser,
+                                      isGuest: widget.isGuest,
+                                      onSignIn: _signInToOrbit,
+                                      onSignOut: _signOutOfOrbit,
+                                    ),
                             ),
-                          );
-                        },
+                          Expanded(
+                            child:
+                                _buildContent(selected, archivedConversations),
+                          ),
+                          if (showComposer)
+                            SafeArea(
+                              top: false,
+                              child: _Composer(
+                                controller: _composerController,
+                                focusNode: _composerFocusNode,
+                                attachments: _pendingAttachments,
+                                isGenerating: _isGenerating,
+                                onAttach: _attachFiles,
+                                onVoiceInput: _showVoiceInputComingSoon,
+                                onOpenConnectors: () =>
+                                    _selectPage(_Page.connectors),
+                                onRemoveAttachment: (name) => setState(
+                                  () => _pendingAttachments.remove(name),
+                                ),
+                                onSend: _sendMessage,
+                                onStop: _stopGeneration,
+                              ),
+                            ),
+                        ],
                       ),
-                    const SizedBox(width: 8),
+                    ),
                   ],
                 ),
-          body: Stack(
-            children: [
-              Row(
-                children: [
-                  if (isDesktop && _sidebarVisible) ...[
-                    SizedBox(width: 304, child: sidebar),
-                    const VerticalDivider(width: 1, thickness: 1),
-                  ],
-                  Expanded(
-                    child: Column(
-                      children: [
-                        if (isDesktop)
-                          _WorkspaceHeader(
-                            title: _page == _Page.connectors
-                                ? 'Conectores'
-                                : _page == _Page.archives
-                                    ? 'Conversas arquivadas'
-                                    : selected?.title ?? 'Orbit',
-                            conversation: selected,
-                            isWorkspaceScreen: isWorkspaceScreen,
-                            sidebarVisible: _sidebarVisible,
-                            isAnonymousChat: _isAnonymousChat,
-                            onToggleSidebar: () =>
-                                setState(() => _sidebarVisible = !_sidebarVisible),
-                            onToggleAnonymous: () =>
-                                setState(() => _isAnonymousChat = !_isAnonymousChat),
-                            onBack: _goBackOrHome,
-                            onConversationAction: _handleConversationAction,
-                            accountMenu: widget.authService == null
-                                ? null
-                                : _AccountMenu(
-                                    user: widget.authUser,
-                                    isGuest: widget.isGuest,
-                                    onSignIn: _signInToOrbit,
-                                    onSignOut: _signOutOfOrbit,
-                                  ),
-                          ),
-                        Expanded(
-                          child: _buildContent(selected, archivedConversations),
-                        ),
-                        if (showComposer)
-                          SafeArea(
-                            top: false,
-                            child: _Composer(
-                              controller: _composerController,
-                              focusNode: _composerFocusNode,
-                              attachments: _pendingAttachments,
-                              isGenerating: _isGenerating,
-                              onAttach: _attachFiles,
-                              onVoiceInput: _showVoiceInputComingSoon,
-                              onOpenConnectors: () => _selectPage(_Page.connectors),
-                              onRemoveAttachment: (name) => setState(
-                                () => _pendingAttachments.remove(name),
-                              ),
-                              onSend: _sendMessage,
-                              onStop: _stopGeneration,
-                            ),
-                          ),
-                      ],
-                    ),
+                if (!isDesktop && isWorkspaceScreen)
+                  _SidebarDragArea(
+                    systemGestureInset:
+                        MediaQuery.systemGestureInsetsOf(context).left,
+                    onOpen: () => _scaffoldKey.currentState?.openDrawer(),
                   ),
-                ],
-              ),
-              if (!isDesktop && isWorkspaceScreen)
-                _SidebarDragArea(
-                  systemGestureInset: MediaQuery.systemGestureInsetsOf(context).left,
-                  onOpen: () => _scaffoldKey.currentState?.openDrawer(),
-                ),
-            ],
-          ),
+              ],
+            ),
           ),
         );
       },
@@ -1296,7 +1326,10 @@ class _OrbitShellState extends State<OrbitShell> {
     try {
       final result = await FilePicker.platform.pickFiles(allowMultiple: true);
       if (result == null || !mounted) return;
-      final merged = {..._pendingAttachments, ...result.files.map((file) => file.name)};
+      final merged = {
+        ..._pendingAttachments,
+        ...result.files.map((file) => file.name)
+      };
       final next = merged.take(10).toList();
       setState(() {
         _pendingAttachments
@@ -1305,13 +1338,15 @@ class _OrbitShellState extends State<OrbitShell> {
       });
       if (merged.length > 10) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('O limite é de 10 anexos por mensagem.')),
+          const SnackBar(
+              content: Text('O limite é de 10 anexos por mensagem.')),
         );
       }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não foi possível escolher os arquivos: $error')),
+        SnackBar(
+            content: Text('Não foi possível escolher os arquivos: $error')),
       );
     }
   }
@@ -1368,8 +1403,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
     final accountLabel = widget.authUser?.email ??
         widget.authUser?.displayName ??
         (widget.isGuest ? 'Convidado' : 'Demonstração local');
-    final usesExpandedHeader =
-        MediaQuery.textScalerOf(context).scale(20) > 26;
+    final usesExpandedHeader = MediaQuery.textScalerOf(context).scale(20) > 26;
     final brand = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1497,8 +1531,8 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
           _SidebarNavButton(
             icon: OrbitIcons.chat,
             label: 'Início',
-            selected:
-                widget.page == _Page.home && widget.selectedConversationId == null,
+            selected: widget.page == _Page.home &&
+                widget.selectedConversationId == null,
             onTap: () {
               widget.onNewChat();
               _closeDrawer();
@@ -1622,9 +1656,8 @@ class _SidebarNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = selected
-        ? OrbitAppleTokens.sidebarSelected
-        : Colors.transparent;
+    final background =
+        selected ? OrbitAppleTokens.sidebarSelected : Colors.transparent;
     final foreground = selected
         ? OrbitAppleTokens.primaryLabel
         : OrbitAppleTokens.secondaryLabel;
@@ -1640,7 +1673,8 @@ class _SidebarNavButton extends StatelessWidget {
           child: Material(
             color: background,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
+              borderRadius:
+                  BorderRadius.circular(OrbitAppleTokens.controlRadius),
               side: selected
                   ? const BorderSide(
                       color: OrbitAppleTokens.sidebarSelectedBorder,
@@ -1655,10 +1689,12 @@ class _SidebarNavButton extends StatelessWidget {
               focusColor: OrbitAppleTokens.sidebarSurfacePressed,
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Row(
                   children: [
-                    ExcludeSemantics(child: Icon(icon, size: 22, color: foreground)),
+                    ExcludeSemantics(
+                        child: Icon(icon, size: 22, color: foreground)),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Text(
@@ -1722,7 +1758,8 @@ class _ConversationSidebarRow extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
             side: selected
-                ? const BorderSide(color: OrbitAppleTokens.sidebarSelectedBorder)
+                ? const BorderSide(
+                    color: OrbitAppleTokens.sidebarSelectedBorder)
                 : const BorderSide(color: OrbitAppleTokens.separator),
           ),
           clipBehavior: Clip.antiAlias,
@@ -1733,7 +1770,8 @@ class _ConversationSidebarRow extends StatelessWidget {
             focusColor: OrbitAppleTokens.sidebarSurfacePressed,
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.only(left: 14, top: 8, bottom: 8, right: 4),
+              padding:
+                  const EdgeInsets.only(left: 14, top: 8, bottom: 8, right: 4),
               child: Row(
                 children: [
                   ExcludeSemantics(
@@ -1811,8 +1849,9 @@ class _AccountMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accountLabel =
-        user?.email ?? user?.displayName ?? (isGuest ? 'Convidado' : 'Conta Orbit');
+    final accountLabel = user?.email ??
+        user?.displayName ??
+        (isGuest ? 'Convidado' : 'Conta Orbit');
     return PopupMenuButton<_AccountMenuAction>(
       key: const Key('account-menu'),
       tooltip: 'Conta: $accountLabel',
@@ -1907,9 +1946,7 @@ class _WorkspaceHeader extends StatelessWidget {
                   : 'Voltar',
               onPressed: isWorkspaceScreen ? onToggleSidebar : onBack,
               icon: Icon(
-                isWorkspaceScreen
-                    ? OrbitIcons.sidebar
-                    : OrbitIcons.arrowBack,
+                isWorkspaceScreen ? OrbitIcons.sidebar : OrbitIcons.arrowBack,
                 size: 22,
               ),
             ),
@@ -1925,12 +1962,13 @@ class _WorkspaceHeader extends StatelessWidget {
                 ),
               ),
             ),
-            if (conversation == null && isWorkspaceScreen && onToggleAnonymous != null)
+            if (conversation == null &&
+                isWorkspaceScreen &&
+                onToggleAnonymous != null)
               IconButton(
                 key: const Key('anonymous-chat-button-desktop'),
-                tooltip: isAnonymousChat
-                    ? 'Desativar chat anônimo'
-                    : 'Chat anônimo',
+                tooltip:
+                    isAnonymousChat ? 'Desativar chat anônimo' : 'Chat anônimo',
                 icon: Icon(
                   isAnonymousChat
                       ? OrbitIcons.incognitoActive
@@ -1948,7 +1986,8 @@ class _WorkspaceHeader extends StatelessWidget {
                 child: PopupMenuButton<String>(
                   tooltip: 'Ações da conversa',
                   padding: EdgeInsets.zero,
-                  onSelected: (action) => onConversationAction(conversation!, action),
+                  onSelected: (action) =>
+                      onConversationAction(conversation!, action),
                   itemBuilder: (context) => const [
                     PopupMenuItem(value: 'rename', child: Text('Renomear')),
                     PopupMenuItem(value: 'archive', child: Text('Arquivar')),
@@ -1958,7 +1997,7 @@ class _WorkspaceHeader extends StatelessWidget {
                 ),
               ),
             if (accountMenu != null) accountMenu!,
-            ],
+          ],
         ),
       );
 }
@@ -1980,7 +2019,8 @@ class _WelcomePanel extends StatelessWidget {
               28,
             ),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight - 68),
+              constraints:
+                  BoxConstraints(minHeight: constraints.maxHeight - 68),
               child: Center(
                 child: SizedBox(
                   width: contentWidth,
@@ -2020,7 +2060,8 @@ class _WelcomePanel extends StatelessWidget {
 }
 
 class _ConversationView extends StatelessWidget {
-  const _ConversationView({required this.conversation, required this.generatingTurnId});
+  const _ConversationView(
+      {required this.conversation, required this.generatingTurnId});
 
   final Conversation conversation;
   final String? generatingTurnId;
@@ -2044,11 +2085,13 @@ class _ConversationView extends StatelessWidget {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 600),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 18, vertical: 14),
                           decoration: BoxDecoration(
                             color: OrbitAppleTokens.homeSurface,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: OrbitAppleTokens.homeOutline),
+                            border:
+                                Border.all(color: OrbitAppleTokens.homeOutline),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2066,9 +2109,14 @@ class _ConversationView extends StatelessWidget {
                                   runSpacing: 6,
                                   children: turn.attachments
                                       .map((name) => Chip(
-                                            visualDensity: VisualDensity.compact,
-                                            avatar: const Icon(OrbitIcons.attachment, size: 15),
-                                            label: Text(name, overflow: TextOverflow.ellipsis),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            avatar: const Icon(
+                                                OrbitIcons.attachment,
+                                                size: 15),
+                                            label: Text(name,
+                                                overflow:
+                                                    TextOverflow.ellipsis),
                                           ))
                                       .toList(),
                                 ),
@@ -2093,20 +2141,23 @@ class _ConversationView extends StatelessWidget {
                           ),
                         ),
                         Expanded(
-                          child: turn.response.isEmpty && turn.id == generatingTurnId
+                          child: turn.response.isEmpty &&
+                                  turn.id == generatingTurnId
                               ? const Padding(
                                   padding: EdgeInsets.only(top: 5),
                                   child: SizedBox(
                                     width: 16,
                                     height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
                                   ),
                                 )
                               : SelectableText(
                                   turn.response.isEmpty
                                       ? 'Resposta interrompida.'
                                       : turn.response,
-                                  style: OrbitAppleTokens.body.copyWith(height: 1.5),
+                                  style: OrbitAppleTokens.body
+                                      .copyWith(height: 1.5),
                                 ),
                         ),
                       ],
@@ -2172,7 +2223,8 @@ class _ComposerState extends State<_Composer> {
   }
 
   void _showUnavailable(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _buildMessageField({required bool compact}) => Semantics(
@@ -2229,12 +2281,8 @@ class _ComposerState extends State<_Composer> {
         style: IconButton.styleFrom(
           minimumSize: const Size(40, 40),
           padding: EdgeInsets.zero,
-          backgroundColor: emphasized
-              ? Colors.white
-              : const Color(0xFF2C2C2E),
-          foregroundColor: emphasized
-              ? Colors.black
-              : const Color(0xFFE5E5E7),
+          backgroundColor: emphasized ? Colors.white : const Color(0xFF2C2C2E),
+          foregroundColor: emphasized ? Colors.black : const Color(0xFFE5E5E7),
           disabledBackgroundColor: const Color(0xFF242426),
           disabledForegroundColor: const Color(0xFF636366),
           shape: const CircleBorder(),
@@ -2410,8 +2458,9 @@ class _ComposerState extends State<_Composer> {
             valueListenable: widget.controller,
             builder: (context, value, child) {
               final hasDraft = value.text.trim().isNotEmpty;
-              final isExpanded =
-                  hasDraft || widget.attachments.isNotEmpty || widget.isGenerating;
+              final isExpanded = hasDraft ||
+                  widget.attachments.isNotEmpty ||
+                  widget.isGenerating;
               final canSend = hasDraft || widget.attachments.isNotEmpty;
               final duration = OrbitAppleTokens.motionDuration(
                 context,
@@ -2428,7 +2477,7 @@ class _ComposerState extends State<_Composer> {
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.32),
+                      color: Colors.black.withValues(alpha: 0.32),
                       blurRadius: 16,
                       offset: const Offset(0, 4),
                     ),
@@ -2538,14 +2587,16 @@ class _GoogleConnector {
     required this.name,
     required this.description,
     required this.icon,
-    this.iconAsset, required this.scopes,
+    this.iconAsset,
+    required this.scopes,
   });
 
   final String id;
   final String name;
   final String description;
   final IconData icon;
-  final String? iconAsset; final List<String> scopes;
+  final String? iconAsset;
+  final List<String> scopes;
 }
 
 class _PageIntro extends StatelessWidget {
@@ -2615,14 +2666,18 @@ class _ConnectorsPageState extends State<_ConnectorsPage> {
 
   @override
   Widget build(BuildContext context) {
-    const communicationConnectorIds = {'gmail', 'calendar', 'contacts', 'tasks'};
+    const communicationConnectorIds = {
+      'gmail',
+      'calendar',
+      'contacts',
+      'tasks'
+    };
     final query = _searchQuery.toLowerCase();
 
     final matchingConnectors = widget.connectors.where((connector) {
       if (query.isNotEmpty) {
         final matchesName = connector.name.toLowerCase().contains(query);
-        final matchesDesc =
-            connector.description.toLowerCase().contains(query);
+        final matchesDesc = connector.description.toLowerCase().contains(query);
         if (!matchesName && !matchesDesc) return false;
       }
       switch (_selectedFilter) {
@@ -2942,7 +2997,8 @@ class _ConnectedAccountCard extends StatelessWidget {
     );
 
     return Container(
-      constraints: const BoxConstraints(minHeight: OrbitAppleTokens.listRowMinHeight),
+      constraints:
+          const BoxConstraints(minHeight: OrbitAppleTokens.listRowMinHeight),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: OrbitAppleTokens.groupedSurface,
@@ -3021,7 +3077,8 @@ class _ConnectorServiceRow extends StatelessWidget {
       container: true,
       label: '${connector.name}. $status. ${connector.description}',
       child: Container(
-        constraints: const BoxConstraints(minHeight: OrbitAppleTokens.listRowMinHeight),
+        constraints:
+            const BoxConstraints(minHeight: OrbitAppleTokens.listRowMinHeight),
         padding: const EdgeInsets.all(16),
         child: isLargeText
             ? Column(
@@ -3044,7 +3101,8 @@ class _ConnectorServiceRow extends StatelessWidget {
               )
             : Row(
                 children: [
-                  _ServiceIcon(icon: connector.icon, asset: connector.iconAsset),
+                  _ServiceIcon(
+                      icon: connector.icon, asset: connector.iconAsset),
                   const SizedBox(width: 14),
                   Expanded(child: details),
                   const SizedBox(width: 12),
@@ -3318,7 +3376,8 @@ class _ArchiveConversationRow extends StatelessWidget {
       container: true,
       label: '${conversation.title}, ${conversation.turns.length} mensagens',
       child: Container(
-        constraints: const BoxConstraints(minHeight: OrbitAppleTokens.listRowMinHeight),
+        constraints:
+            const BoxConstraints(minHeight: OrbitAppleTokens.listRowMinHeight),
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
         decoration: BoxDecoration(
           color: OrbitAppleTokens.groupedSurface,
@@ -3337,7 +3396,8 @@ class _ArchiveConversationRow extends StatelessWidget {
             : Row(
                 children: [
                   Expanded(
-                    child: _ArchiveConversationDetails(conversation: conversation),
+                    child:
+                        _ArchiveConversationDetails(conversation: conversation),
                   ),
                   const SizedBox(width: 8),
                   actions,
