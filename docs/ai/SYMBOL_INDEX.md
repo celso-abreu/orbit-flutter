@@ -224,11 +224,11 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 |---|---|---|
 | `OrbitConversationRow` | class | 8-116 |
 
-## `apps/orbit_flutter/lib/widgets/orbit_empty_state.dart` (51 linhas, 1.2 KB)
+## `apps/orbit_flutter/lib/widgets/orbit_empty_state.dart` (47 linhas, 1.2 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `OrbitEmptyState` | class | 6-51 |
+| `OrbitEmptyState` | class | 6-47 |
 
 ## `apps/orbit_flutter/lib/widgets/orbit_loading_indicator.dart` (35 linhas, 1.0 KB)
 
