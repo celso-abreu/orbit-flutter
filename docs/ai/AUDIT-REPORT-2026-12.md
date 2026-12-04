@@ -93,7 +93,9 @@ Ambiente: `ubuntu-latest`, Flutter 3.50.1 (stable, fixado em `FLUTTER_VERSION`),
 | Build Android | `flutter build apk --release` | ✅ APK gerado e publicado como artifact `orbit-android-apk` |
 | Docs | `python3 tools/check_docs.py` + `python3 tools/gen_project_map.py --check` | ✅ (workflow `ai-docs`) |
 
-Run de referência: workflow **ci** em `16b2a1f` — jobs *Analyze and test* ✅ e *Android APK* ✅ (todos os passos, incluindo o upload do artifact). Anotações do run: apenas avisos de depreciação de Node 20 em `actions/checkout@v4`/`actions/upload-artifact@v4` (não são falhas).
+Run de referência (código final): workflow **ci** em `10b3274` (run `47323447375`) — jobs *Analyze and test* ✅ e *Android APK* ✅, com todos os passos verdes, incluindo *Check formatting*, *Analyze*, *Test*, *Set file_picker Android compile SDK*, *Build Android APK* e o upload do artifact.
+Workflow **ai-docs** no mesmo commit (run `47323447106`) ✅ com `check_docs.py` e `gen_project_map.py --check` em dia.
+Anotações dos runs: apenas avisos de depreciação de Node 20 em `actions/checkout@v4`/`actions/upload-artifact@v4` (não são falhas). Houve um run intermediário do `ai-docs` reprovado (`fb52409`) por `SYMBOL_INDEX.md` desatualizado; o índice foi regerado e o run seguinte passou.
 
 ### Problemas que permanecem
 - **`material_ui`**: no Flutter 3.50, `package:flutter/material.dart` está marcado como obsoleto em favor de `material_ui` (30 infos). Foi tentado via `dart fix` durante a auditoria: a migração automática adicionava a dependência e quebrava o escopo do `pubspec.yaml`, então foi revertida de propósito — o app segue em `material.dart` e os avisos são apenas *info*. Migrar de verdade exige adicionar `material_ui`, revisar tema/Cupertino e revalidar testes e APK.
