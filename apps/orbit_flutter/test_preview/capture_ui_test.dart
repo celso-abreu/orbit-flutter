@@ -360,14 +360,12 @@ ThemeData _theme() {
     ),
     snackBarTheme: base.snackBarTheme.copyWith(
       contentTextStyle:
-          (base.snackBarTheme.contentTextStyle ??
-                  OrbitAppleTokens.callout)
+          (base.snackBarTheme.contentTextStyle ?? OrbitAppleTokens.callout)
               .copyWith(fontFamily: _textFamily),
     ),
     chipTheme: base.chipTheme.copyWith(
-      labelStyle:
-          (base.chipTheme.labelStyle ?? OrbitAppleTokens.footnote)
-              .copyWith(fontFamily: _textFamily),
+      labelStyle: (base.chipTheme.labelStyle ?? OrbitAppleTokens.footnote)
+          .copyWith(fontFamily: _textFamily),
     ),
   );
 }
