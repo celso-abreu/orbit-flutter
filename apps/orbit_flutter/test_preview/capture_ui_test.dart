@@ -26,7 +26,12 @@ import 'package:orbit_flutter/services/orbit_auth_service.dart';
 import 'package:orbit_flutter/theme/orbit_theme.dart';
 
 /// Pasta de saída relativa a `apps/orbit_flutter`.
+///
+/// O comparador de golden resolve caminhos a partir do diretório do teste
+/// (`test_preview/`), por isso o `../` em [_goldenPath].
 const String outputDir = 'design/captures';
+
+String get _goldenPath => '../$outputDir';
 
 /// Nome da família registrada com o arquivo de fonte de texto do sistema.
 const String _textFamily = 'OrbitPreviewSans';
@@ -413,7 +418,7 @@ Future<void> _shot(WidgetTester tester, String name, {Size? size}) async {
   }
   await expectLater(
     find.byType(MaterialApp),
-    matchesGoldenFile('$outputDir/$name.png'),
+    matchesGoldenFile('$_goldenPath/$name.png'),
   );
 }
 
@@ -472,7 +477,11 @@ Future<String> _loadSystemTextFont() async {
 // ---------------------------------------------------------------------------
 
 class _FakeAuthService implements OrbitAuthService {
-  const _FakeAuthService({this.user, this.signInUnavailable, this.failSignIn});
+  const _FakeAuthService({
+    this.user,
+    this.signInUnavailable,
+    this.failSignIn = false,
+  });
 
   final OrbitAuthUser? user;
   final String? signInUnavailable;
