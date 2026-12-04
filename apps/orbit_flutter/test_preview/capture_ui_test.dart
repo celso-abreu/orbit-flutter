@@ -304,7 +304,12 @@ void main() {
 
     testWidgets('24 carregamento do histórico', (tester) async {
       final store = _PendingConversationStore();
-      await _pump(tester, _loadingApp(store), const Size(1440, 900), settle: false);
+      await _pump(
+        tester,
+        _loadingApp(store),
+        const Size(1440, 900),
+        settle: false,
+      );
       await _shot(tester, '24-carregando-historico', settle: false);
       // Libera o future antes do fim do teste: deixar pendente contamina o
       // teste seguinte (o binding fecha a árvore com um FutureBuilder aberto).
