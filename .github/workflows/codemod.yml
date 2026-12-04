@@ -1,8 +1,9 @@
 name: codemod
 
-# Temporario (auditoria): aplica `dart fix` + `dart format`, publica o relatorio
-# de analise/testes no branch `ci-diagnostics` e devolve as mudancas no branch
-# atual. Remove este arquivo ao encerrar a manutencao.
+# Temporario (auditoria): aplica apenas correcoes deterministas, roda
+# `dart format` e publica no branch `ci-diagnostics` o relatorio
+# (`diag-report.md`) e o patch resultante (`codemod.diff`), que e aplicado
+# localmente. Nao faz push no branch de trabalho. Remover ao final.
 on:
   push:
     branches: ['arena/**']
@@ -17,7 +18,7 @@ env:
 
 jobs:
   codemod:
-    name: Apply fixes and report
+    name: Apply deterministic fixes and report
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,107 +26,57 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          fetch-depth: 0
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter pub get
-      - name: Apply fixes and collect report
+      - name: pub get
+        run: flutter pub get
+      - name: Apply deterministic fixes and collect report
         run: |
           set +e
           out="$RUNNER_TEMP/report.md"
           {
+            echo "### commit"
+            git rev-parse HEAD
+            echo
             echo '### dart fix --dry-run'
             dart fix --dry-run
             echo
-            echo '### dart fix --apply'
-            dart fix --apply
+            echo '### dart fix --apply (safe codes)'
+            for code in prefer_const_constructors unnecessary_const unused_import \
+                        curly_braces_in_flow_control_structures \
+                        use_key_in_widget_constructors prefer_final_fields; do
+              dart fix --apply --code="$code"
+            done
             echo
             echo '### dart format'
             dart format lib test
             echo
             echo '### flutter analyze'
-            flutter analyze --no-fatal-infos
+            flutter analyze --no-fatal-infos 2>&1
             echo
             echo '### flutter test'
-            flutter test --reporter expanded
+            flutter test --reporter expanded 2>&1
           } > "$out" 2>&1
           echo '--- report collected'
-          tail -c 6000 "$out"
-      - name: Publish environment fix
-        if: always()
-        working-directory: apps/orbit_flutter
-        run: |
-          set -e
-          python3 - <<'PY' > /tmp/envfix.diff
-          import hashlib, json, subprocess
-          from pathlib import Path
-
-          snap_a = json.loads(Path('/tmp/envfix/snapA.json').read_text())
-          snap_b = json.loads(Path('/tmp/envfix/snapB.json').read_text())
-          generated = 'a' * 64          # untouched by the codemod
-          original = 'b' * 64           # rewritten by the codemod
-          patch = []
-          for path in sorted({*snap_a, *snap_b}):
-              before = snap_a.get(path, generated)
-              after = snap_b.get(path)
-              if before == after or after is None:
-                  continue
-              lines = Path(path).read_text().splitlines(keepends=True)
-              if len(lines) < 2:
-                  continue
-              new_line = f"import 'package:material_ui/material_ui.dart';
-"
-              lines = [new_line if l.rstrip('\n') == "import 'package:flutter/material.dart';" else l for l in lines]
-              patch.append(f'--- a/{path}')
-              patch.append(f'+++ b/{path}')
-              patch.append(f'@@ -1,{len(lines)} +1,{len(lines)} @@')
-              patch.extend(' ' + l.rstrip('\n') for l in lines)
-          print('\n'.join(patch))
-          PY
-          if [ -s /tmp/envfix.diff ]; then
-            git apply /tmp/envfix.diff
-            echo 'environment fix applied'
-          else
-            echo 'nothing to revert'
-          fi
-          python3 - <<'PY'
-          import hashlib, json, shutil
-          from pathlib import Path
-          shutil.copytree('lib', Path('/tmp/envfix/snapA_tmp'), dirs_exist_ok=True)
-          data = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(Path('lib').rglob('*.dart'))}
-          Path('/tmp/envfix/snapA.json').write_text(json.dumps(data, indent=0))
-          print('snapshot A updated:', len(data))
-          PY
-      - name: Publish diagnostics branch
+          grep -E 'error •|warning •|issues found|All tests passed|Some tests failed|\+[0-9]+.*:' "$out" | tail -40
+      - name: Publish diagnostics and patch
         if: always()
         working-directory: .
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -e
           cp "$RUNNER_TEMP/report.md" ./diag-report.md
+          git --no-pager diff > ./codemod.diff || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git stash push --include-untracked -- apps/orbit_flutter >/dev/null 2>&1 || true
-          git checkout --orphan ci-diagnostics-tmp
+          git checkout --orphan ci-diagnostics-work
           git rm -rf --cached . >/dev/null 2>&1
           rm -rf apps docs tools .github
-          git add diag-report.md
-          git commit -m "chore(ci): diagnostics report"
-          git push origin ci-diagnostics-tmp:ci-diagnostics --force
-          git reset --hard "origin/${{ github.ref_name }}"
-      - name: Commit and push fixes
-        working-directory: .
-        run: |
-          git checkout "origin/${{ github.ref_name }}" -- . 2>/dev/null || true
-          if git diff --quiet; then
-            echo 'Nada para aplicar.'
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "style: apply dart fix and dart format [skip ci]"
-          git push origin "HEAD:${{ github.ref_name }}"
+          git add diag-report.md codemod.diff
+          git commit -m "chore(ci): diagnostics report and codemod patch"
+          git push origin ci-diagnostics-work:ci-diagnostics --force
