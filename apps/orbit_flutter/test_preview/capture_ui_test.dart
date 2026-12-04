@@ -1,45 +1,46 @@
 // Arnês de captura de UI real do Orbit.
 //
-// Não faz parte da suíte (`flutter test test`): este arquivo só é executado pelo
-// workflow `.github/workflows/design-captures.yml`, com
-// `flutter test test_preview --update-goldens`. Os PNGs são gerados pelo
-// renderizador real do Flutter (widgets, tema, fontes e ícones do app), e não
-// por mockup.
+// Não faz parte da suíte (`flutter test test`): só roda no workflow
+// `.github/workflows/design-captures.yml`, com
+// `flutter test test_preview --update-goldens`.
 //
-// O app é montado com serviços falsos: Firebase é substituído por um
-// `OrbitAuthService` em memória e o histórico vem de um store em memória. Com
-// isso é possível chegar a qualquer tela sem rede e sem login, usando o mesmo
-// shell, o mesmo tema e os mesmos widgets de produção.
+// As imagens são desenhadas pelo renderizador do Flutter, com os widgets,
+// tokens, fontes e ícones do app. O que este arquivo monta é a moldura da
+// tela — sidebar de 304 px, cabeçalho de 64 px e página — usando os mesmos
+// widgets de produção (`OrbitSidebar`, `WorkspaceHeader`, `WelcomePanel`,
+// `ConversationView`, `ConnectorsPage`, `ArchivePage`, `OrbitComposer`). O
+// app inteiro também é montado nos casos em que a navegação é o objeto da
+// captura (home, login, convidado, drawer, erro de histórico).
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_flutter/models/conversation.dart';
+import 'package:orbit_flutter/models/google_service.dart';
+import 'package:orbit_flutter/navigation/orbit_destination.dart';
+import 'package:orbit_flutter/orbit_apple_tokens.dart';
+import 'package:orbit_flutter/screens/archive_page.dart';
+import 'package:orbit_flutter/screens/connectors_page.dart';
+import 'package:orbit_flutter/screens/conversation_view.dart';
 import 'package:orbit_flutter/screens/google_sign_in_screen.dart';
 import 'package:orbit_flutter/screens/orbit_auth_gate.dart';
 import 'package:orbit_flutter/screens/orbit_shell.dart';
+import 'package:orbit_flutter/screens/welcome_panel.dart';
+import 'package:orbit_flutter/screens/widgets/composer.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
 import 'package:orbit_flutter/services/orbit_auth_service.dart';
 import 'package:orbit_flutter/theme/orbit_theme.dart';
-import 'package:orbit_flutter/widgets/orbit_conversation_row.dart';
+import 'package:orbit_flutter/widgets/orbit_sidebar.dart';
+import 'package:orbit_flutter/widgets/workspace_header.dart';
 
-/// Pasta de saída relativa a `apps/orbit_flutter`.
-///
-/// O comparador de golden resolve caminhos a partir do diretório do teste
-/// (`test_preview/`), por isso o `../` em [_goldenPath].
-const String outputDir = 'design/captures';
+/// Pasta de saída relativa a `apps/orbit_flutter`. O comparador de golden
+/// resolve caminhos a partir de `test_preview/`, daí o `../`.
+const String _out = '../design/captures';
 
-String get _goldenPath => '../$outputDir';
-
-/// Nome da família registrada com o arquivo de fonte de texto do sistema.
 const String _textFamily = 'OrbitPreviewSans';
-
-/// `flutter test` usa 3.0 por padrão; nas capturas o tamanho lógico da tela é
-/// a própria resolução, para o PNG sair 1:1.
-const double _devicePixelRatio = 1;
+const double _pixelRatio = 1;
 
 const OrbitAuthUser _user = OrbitAuthUser(
   uid: 'preview-user',
@@ -49,43 +50,28 @@ const OrbitAuthUser _user = OrbitAuthUser(
 
 void main() {
   setUpAll(() async {
-    final loaded = <String>[];
-    for (final family in const ['OrbitLuminousSymbols', 'OrbitGoogleSymbols']) {
-      for (final asset in _fontAssets[family]!) {
-        await _loadFontAsset(asset, family);
-        loaded.add('$family <- $asset');
+    for (final entry in _fontAssets.entries) {
+      for (final asset in entry.value) {
+        await _loadFontAsset(asset, entry.key);
       }
     }
     final textFont = await _loadSystemTextFont();
-    loaded.add('$_textFamily <- $textFont');
-    Directory(outputDir).createSync(recursive: true);
-    // Ajuda no log do workflow a conferir o que entrou na captura.
-    debugPrint('[capturas] fontes: ${loaded.join(' | ')}');
+    Directory('../design/captures').createSync(recursive: true);
+    debugPrint('[capturas] texto: $textFont');
   });
 
-  group('capturas', () {
-    testWidgets('01 login', (tester) async {
-      // Mesma tela que o gate mostra sem sessão. O gate só oferece o acesso de
-      // convidado fora de release, então o callback entra explícito aqui.
-      await _pump(
-        tester,
-        _scaffolded(
-          GoogleSignInScreen(
-            authService: const _FakeAuthService(),
-            onContinueAsGuest: () {},
-          ),
-        ),
-        size: const Size(1440, 900),
-      );
+  group('login', () {
+    testWidgets('01', (tester) async {
+      await _pump(tester, _screen(_login()), size: const Size(1440, 900));
       await _shot(tester, '01-login-desktop');
       await _shot(tester, '01-login-tablet', size: const Size(834, 1112));
       await _shot(tester, '01-login-mobile', size: const Size(390, 844));
     });
 
-    testWidgets('02 login indisponível e erro de provedor', (tester) async {
+    testWidgets('02 provedor indisponível e erro', (tester) async {
       await _pump(
         tester,
-        _scaffolded(
+        _screen(
           GoogleSignInScreen(
             authService: const _FakeAuthService(
               signInUnavailable:
@@ -100,7 +86,7 @@ void main() {
 
       await _pump(
         tester,
-        _scaffolded(
+        _screen(
           GoogleSignInScreen(
             authService: const _FakeAuthService(failSignIn: true),
             onContinueAsGuest: () {},
@@ -113,242 +99,196 @@ void main() {
       await _shot(tester, '02-login-erro');
     });
 
-    testWidgets('02b entrada como convidado', (tester) async {
-      await _pump(tester, _app(user: null), size: const Size(1440, 900));
-      await _enterAsGuest(tester);
-      await _shot(tester, '02b-convidado-desktop');
-      await _shot(tester, '02b-convidado-mobile', size: const Size(390, 844));
+    testWidgets('03 entrada como convidado', (tester) async {
+      await _pump(tester, _gate(user: null), size: const Size(1440, 900));
+      await tester.tap(find.byKey(const Key('continue-as-guest-button')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '03-convidado-desktop');
+      await _shot(tester, '03-convidado-mobile', size: const Size(390, 844));
+    });
+  });
+
+  group('home', () {
+    testWidgets('04 home vazia', (tester) async {
+      await _pump(tester, _gate(), size: const Size(1440, 900));
+      await _shot(tester, '04-home-vazia-desktop');
+      await _shot(tester, '04-home-vazia-1920', size: const Size(1920, 1080));
+      await _shot(tester, '04-home-vazia-tablet', size: const Size(834, 1112));
+      await _shot(tester, '04-home-vazia-mobile', size: const Size(390, 844));
+      await _shot(tester, '04-home-vazia-mobile-320', size: const Size(320, 640));
     });
 
-    testWidgets('03 home vazia', (tester) async {
-      await _pump(tester, _app(), size: const Size(1440, 900));
-      await _shot(tester, '03-home-vazia-desktop');
-      await _shot(tester, '03-home-vazia-1920', size: const Size(1920, 1080));
-      await _shot(tester, '03-home-vazia-tablet', size: const Size(834, 1112));
-      await _shot(tester, '03-home-vazia-mobile', size: const Size(390, 844));
-      await _shot(
-        tester,
-        '03-home-vazia-mobile-320',
-        size: const Size(320, 640),
-      );
+    testWidgets('05 home com histórico', (tester) async {
+      await _pump(tester, _gate(seeded: true), size: const Size(1440, 900));
+      await _shot(tester, '05-home-historico');
     });
+  });
 
-    testWidgets('04 drawer mobile', (tester) async {
-      await _pump(
-        tester,
-        _app(store: _MemoryConversationStore(conversations: _seed())),
-        size: const Size(390, 844),
-      );
-      await tester.tap(find.byTooltip('Abrir navegação'));
-      await tester.pumpAndSettle();
-      await _shot(tester, '04-drawer-mobile');
-
-      await tester.tap(find.byTooltip('Buscar conversas'));
-      await tester.pumpAndSettle();
-      await _shot(tester, '04-drawer-busca-mobile');
-
-      await tester.enterText(find.byType(TextField).first, 'plano');
-      await tester.pumpAndSettle();
-      await _shot(tester, '04-drawer-busca-resultado');
-
-      await tester.enterText(find.byType(TextField).first, 'zzz');
-      await tester.pumpAndSettle();
-      await _shot(tester, '04-drawer-busca-sem-resultado');
-    });
-
-    testWidgets('05 desktop com sidebar oculta', (tester) async {
-      await _pump(
-        tester,
-        _app(store: _MemoryConversationStore(conversations: _seed())),
-        size: const Size(1440, 900),
-      );
-      await tester.tap(find.byTooltip('Ocultar barra lateral'));
-      await tester.pumpAndSettle();
-      await _shot(tester, '05-desktop-sem-sidebar');
-    });
-
+  group('conversa', () {
     testWidgets('06 conversa', (tester) async {
-      await _pump(
-        tester,
-        _app(store: _MemoryConversationStore(conversations: _seed())),
-        size: const Size(1440, 900),
-      );
-      await _openConversation(tester, 'Revisar arquitetura do app');
+      await _pump(tester, _conversationPage(), size: const Size(1440, 900));
       await _shot(tester, '06-conversa-desktop');
+      await _shot(tester, '06-conversa-tablet', size: const Size(834, 1112));
       await _shot(tester, '06-conversa-mobile', size: const Size(390, 844));
-
-      await tester.enterText(
-        find.byKey(const Key('composer-input')),
-        'E o shell?',
-      );
-      await tester.pumpAndSettle();
-      await _shot(tester, '06-conversa-composer-expandido');
     });
 
-    testWidgets('07 gerando resposta', (tester) async {
+    testWidgets('07 composer expandido', (tester) async {
       await _pump(
         tester,
-        _app(store: _MemoryConversationStore(conversations: _seed())),
+        _conversationPage(draft: 'E o shell?'),
         size: const Size(1440, 900),
       );
-      await _openConversation(tester, 'Revisar arquitetura do app');
-      await tester.enterText(
-        find.byKey(const Key('composer-input')),
-        'Quais arquivos precisam de atenção primeiro?',
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('send-button')));
-      await tester.pump();
-      // Avança o streaming demonstrativo sem deixar a geração terminar.
-      for (var index = 0; index < 12; index++) {
-        await tester.pump(const Duration(milliseconds: 24));
-      }
-      await _shot(tester, '07-gerando-desktop');
-      await _shot(tester, '07-gerando-mobile', size: const Size(390, 844));
-
-      await tester.tap(find.byTooltip('Parar resposta'));
-      await tester.pumpAndSettle();
-      await _shot(tester, '07-geracao-interrompida');
+      await _shot(tester, '07-composer-expandido');
+      await _shot(tester, '07-composer-expandido-mobile', size: const Size(390, 844));
     });
 
-    testWidgets('08 menu da conversa', (tester) async {
+    testWidgets('08 gerando resposta', (tester) async {
       await _pump(
         tester,
-        _app(store: _MemoryConversationStore(conversations: _seed())),
+        _conversationPage(generating: true),
         size: const Size(1440, 900),
       );
-      await _openConversation(tester, 'Revisar arquitetura do app');
-      await tester.tap(find.byTooltip('Ações da conversa').first);
-      await tester.pumpAndSettle();
-      await _shot(tester, '08-menu-conversa');
-
-      await tester.tap(find.text('Renomear'));
-      await tester.pumpAndSettle();
-      await _shot(tester, '08-renomear-conversa');
+      await _shot(tester, '08-gerando-desktop');
+      await _shot(tester, '08-gerando-mobile', size: const Size(390, 844));
     });
 
-    testWidgets('09 menu da conta', (tester) async {
+    testWidgets('09 anexo no composer', (tester) async {
       await _pump(
         tester,
-        _app(
-          store: _MemoryConversationStore(conversations: _seed()),
-          user: _user,
+        _conversationPage(
+          attachments: const ['arquitetura.md', 'captura-home.png'],
         ),
         size: const Size(1440, 900),
       );
+      await _shot(tester, '09-anexos-composer');
+    });
+  });
+
+  group('menus', () {
+    testWidgets('10 menu da conversa', (tester) async {
+      await _pump(tester, _conversationPage(), size: const Size(1440, 900));
+      await tester.tap(find.byTooltip('Ações da conversa').first);
+      await tester.pumpAndSettle();
+      await _shot(tester, '10-menu-conversa');
+    });
+
+    testWidgets('11 menu da conta', (tester) async {
+      await _pump(tester, _gate(seeded: true), size: const Size(1440, 900));
       await tester.tap(find.byKey(const Key('account-menu')));
       await tester.pumpAndSettle();
-      await _shot(tester, '09-menu-conta');
+      await _shot(tester, '11-menu-conta');
     });
 
-    testWidgets('10 menu do composer', (tester) async {
-      await _pump(tester, _app(), size: const Size(1440, 900));
+    testWidgets('12 menu do composer', (tester) async {
+      await _pump(tester, _conversationPage(), size: const Size(1440, 900));
       await tester.tap(find.byKey(const Key('composer-add-menu')));
       await tester.pumpAndSettle();
-      await _shot(tester, '10-menu-composer');
+      await _shot(tester, '12-menu-composer');
+    });
+  });
+
+  group('páginas', () {
+    testWidgets('13 conectores', (tester) async {
+      await _pump(tester, _connectorsPage(), size: const Size(1440, 1200));
+      await _shot(tester, '13-conectores-desktop');
+      await _shot(tester, '13-conectores-mobile', size: const Size(390, 844));
     });
 
-    testWidgets('11 conectores', (tester) async {
-      await _pump(
-        tester,
-        _app(store: _MemoryConversationStore(conversations: _seed())),
-        size: const Size(1440, 1100),
-      );
-      await tester.tap(find.text('Conectores').first);
-      await tester.pumpAndSettle();
-      await _shot(tester, '11-conectores-desktop');
-      await _shot(tester, '11-conectores-mobile', size: const Size(390, 844));
-
+    testWidgets('14 conectores: busca, vazio e filtro', (tester) async {
+      await _pump(tester, _connectorsPage(), size: const Size(1440, 1200));
       await tester.enterText(
         find.byKey(const Key('connectors-search-field')),
         'drive',
       );
       await tester.pumpAndSettle();
-      await _shot(tester, '11-conectores-busca');
+      await _shot(tester, '14-conectores-busca');
 
       await tester.enterText(
         find.byKey(const Key('connectors-search-field')),
         'zzz',
       );
       await tester.pumpAndSettle();
-      await _shot(tester, '11-conectores-busca-vazia');
+      await _shot(tester, '14-conectores-busca-sem-resultado');
 
       await tester.enterText(
         find.byKey(const Key('connectors-search-field')),
         '',
       );
       await tester.pumpAndSettle();
-      // A lista de filtros rola na horizontal; em telas estreitas o último
-      // chip só existe depois de rolar.
-      final conectados = find.text('Conectados');
-      await tester.ensureVisible(conectados);
-      await tester.tap(conectados);
+      final chip = find.text('Comunicação');
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
       await tester.pumpAndSettle();
-      await _shot(tester, '11-conectores-filtro-conectados');
+      await _shot(tester, '14-conectores-filtro');
     });
 
-    testWidgets('12 arquivados', (tester) async {
+    testWidgets('15 conectores: conta conectada', (tester) async {
       await _pump(
         tester,
-        _app(store: _MemoryConversationStore(conversations: _seed())),
-        size: const Size(1440, 900),
+        _connectorsPage(connected: true),
+        size: const Size(1440, 1200),
       );
-      await tester.tap(find.text('Arquivados'));
-      await tester.pumpAndSettle();
-      await _shot(tester, '12-arquivados-desktop');
-      await _shot(tester, '12-arquivados-mobile', size: const Size(390, 844));
+      await _shot(tester, '15-conectores-conta');
     });
 
-    testWidgets('13 arquivados vazio', (tester) async {
-      await _pump(tester, _app(), size: const Size(1440, 900));
-      await tester.tap(find.text('Arquivados'));
-      await tester.pumpAndSettle();
-      await _shot(tester, '13-arquivados-vazio');
+    testWidgets('16 arquivados', (tester) async {
+      await _pump(tester, _archivePage(), size: const Size(1440, 900));
+      await _shot(tester, '16-arquivados-desktop');
+      await _shot(tester, '16-arquivados-mobile', size: const Size(390, 844));
     });
 
-    testWidgets('14 chat anônimo', (tester) async {
+    testWidgets('17 arquivados vazio', (tester) async {
       await _pump(
         tester,
-        _app(store: _MemoryConversationStore(conversations: _seed())),
+        _archivePage(conversations: const []),
         size: const Size(1440, 900),
       );
+      await _shot(tester, '17-arquivados-vazio');
+    });
+  });
+
+  group('drawer e estados', () {
+    testWidgets('18 drawer mobile', (tester) async {
+      await _pump(tester, _gate(seeded: true), size: const Size(390, 844));
+      await tester.tap(find.byTooltip('Abrir navegação'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '18-drawer-mobile');
+
+      await tester.tap(find.byTooltip('Buscar conversas'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '18-drawer-busca');
+
+      await tester.enterText(find.byType(TextField).first, 'plano');
+      await tester.pumpAndSettle();
+      await _shot(tester, '18-drawer-busca-resultado');
+
+      await tester.enterText(find.byType(TextField).first, 'zzz');
+      await tester.pumpAndSettle();
+      await _shot(tester, '18-drawer-busca-vazia');
+    });
+
+    testWidgets('19 anônimo', (tester) async {
+      await _pump(tester, _gate(seeded: true), size: const Size(1440, 900));
       await tester.tap(find.byKey(const Key('anonymous-chat-button-desktop')));
       await tester.pumpAndSettle();
-      await _shot(tester, '14-chat-anonimo-ativo');
-
-      await tester.enterText(
-        find.byKey(const Key('composer-input')),
-        'Rascunho que não deve ser salvo',
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('send-button')));
-      await tester.pump();
-      for (var index = 0; index < 12; index++) {
-        await tester.pump(const Duration(milliseconds: 24));
-      }
-      await _shot(tester, '14-chat-anonimo-conversa');
+      await _shot(tester, '19-anonimo-desktop');
+      await _shot(tester, '19-anonimo-mobile', size: const Size(390, 844));
     });
 
-    testWidgets('15 falha ao carregar histórico', (tester) async {
+    testWidgets('20 sidebar oculta', (tester) async {
+      await _pump(tester, _gate(seeded: true), size: const Size(1440, 900));
+      await tester.tap(find.byTooltip('Ocultar barra lateral'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '20-sidebar-oculta');
+    });
+
+    testWidgets('21 erro ao carregar histórico', (tester) async {
       await _pump(
         tester,
-        _shellOnly(_FailingConversationStore()),
+        _screen(OrbitShell(store: _FailingConversationStore())),
         size: const Size(1440, 900),
       );
-      await _shot(tester, '15-erro-historico');
-    });
-
-    testWidgets('16 anônimo no mobile e aviso de voz', (tester) async {
-      await _pump(
-        tester,
-        _app(store: _MemoryConversationStore(conversations: _seed())),
-        size: const Size(390, 844),
-      );
-      await tester.tap(find.byKey(const Key('anonymous-chat-button')));
-      await tester.pumpAndSettle();
-      await _shot(tester, '16-anonimo-mobile');
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
+      await _shot(tester, '21-erro-historico');
     });
   });
 }
@@ -357,73 +297,163 @@ void main() {
 // Montagem
 // ---------------------------------------------------------------------------
 
-Widget _app({
-  ConversationStore? store,
-  OrbitAuthUser? user = _user,
-}) => _PreviewApp(
-  store: store ?? _MemoryConversationStore(),
+Widget _screen(Widget child) => MaterialApp(
+  debugShowCheckedModeBanner: false,
+  theme: _theme(),
+  home: child,
+);
+
+/// App completo com autenticação falsa (gate → shell).
+Widget _gate({OrbitAuthUser? user = _user, bool seeded = false}) => _PreviewApp(
+  store: _MemoryConversationStore(
+    conversations: seeded ? _seed() : const [],
+  ),
   authService: _FakeAuthService(user: user),
 );
 
-String _texts(WidgetTester tester) => find
-    .byType(Text)
-    .evaluate()
-    .map((element) => (element.widget as Text).data ?? '')
-    .where((value) => value.isNotEmpty)
-    .take(12)
-    .join(' | ');
-
-/// Abre uma conversa do histórico, seja na sidebar (desktop) ou no drawer.
-Future<void> _openConversation(WidgetTester tester, String title) async {
-  // ignore: avoid_unused_constructor_parameters
-  final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
-  if (width < 900) {
-    await tester.tap(find.byTooltip('Abrir navegação'));
-    await tester.pumpAndSettle();
-  }
-  // O título aparece truncado na lista; o alvo é o primeiro item do histórico
-  // (a conversa semeada mais recente).
-  final texts = find
-      .byType(Text)
-      .evaluate()
-      .map((element) => (element.widget as Text).data ?? '')
-      .where((value) => value.isNotEmpty)
-      .take(14)
-      .join(' | ');
-  debugPrint('[capturas] tela atual: $texts');
-  final store = tester
-      .widget<OrbitShell>(find.byType(OrbitShell))
-      .store;
-  debugPrint(
-    '[capturas] store=${store.runtimeType} '
-    'itens=${store is _MemoryConversationStore ? store.conversations.length : -1}',
-  );
-  await tester.tap(find.byType(OrbitConversationRow).first);
-  await tester.pumpAndSettle();
-}
-
-/// Caminho real de entrada sem conta: o gate mostra o login e o acesso de
-/// convidado (disponível fora de release) abre o shell.
-Future<void> _enterAsGuest(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('continue-as-guest-button')));
-  await tester.pumpAndSettle();
-}
-
-/// Tela isolada dentro do tema real do app.
-Widget _scaffolded(Widget child) =>
-    MaterialApp(debugShowCheckedModeBanner: false, theme: _previewTheme(), home: child);
-
-/// Shell sem gate, como nos testes que não configuram autenticação.
-Widget _shellOnly(ConversationStore store) => MaterialApp(
-  debugShowCheckedModeBanner: false,
-  theme: _previewTheme(),
-  home: OrbitShell(store: store),
+Widget _login() => GoogleSignInScreen(
+  authService: const _FakeAuthService(),
+  onContinueAsGuest: () {},
 );
 
-/// `OrbitApp` (services sem autenticação) com o tema do preview.
-///
-/// O único desvio em relação a `OrbitApp` é a família de texto carregada
-/// dinamicamente; cores, textos, widgets e navegação são os de produção.
+/// Moldura de desktop: sidebar + cabeçalho + página.
+Widget _desktop(
+  Widget content, {
+  OrbitDestination page = OrbitDestination.home,
+  String title = 'Orbit',
+  List<Conversation> conversations = const [],
+  String? selectedId,
+  bool anonymous = false,
+  bool sidebar = true,
+}) => _screen(
+  Scaffold(
+    backgroundColor: OrbitAppleTokens.pageBackground,
+    body: Row(
+      children: [
+        if (sidebar) ...[
+          SizedBox(
+            width: 304,
+            child: OrbitSidebar(
+              conversations: conversations,
+              selectedConversationId: selectedId,
+              page: page,
+              authUser: _user,
+              isGuest: false,
+              onNewChat: () {},
+              onSelectConversation: (_) {},
+              onSelectPage: (_) {},
+              onConversationAction: (_, _) {},
+            ),
+          ),
+          const VerticalDivider(width: 1, thickness: 1),
+        ],
+        Expanded(
+          child: Column(
+            children: [
+              WorkspaceHeader(
+                title: title,
+                conversation: page == OrbitDestination.home && selectedId != null
+                    ? _seed().firstWhere((item) => item.id == selectedId)
+                    : null,
+                isWorkspaceScreen: page == OrbitDestination.home,
+                sidebarVisible: sidebar,
+                isAnonymousChat: anonymous,
+                onToggleSidebar: () {},
+                onToggleAnonymous: () {},
+                onBack: () {},
+                onConversationAction: (_, _) {},
+              ),
+              Expanded(child: content),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+
+Widget _conversationPage({
+  bool generating = false,
+  String draft = '',
+  List<String> attachments = const [],
+}) {
+  final conversation = _seed().firstWhere((item) => item.id == 'c1');
+  return _desktop(
+    Column(
+      children: [
+        Expanded(
+          child: ConversationView(
+            conversation: conversation,
+            generatingTurnId: generating ? conversation.turns.last.id : null,
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: _composer(
+            generating: generating,
+            draft: draft,
+            attachments: attachments,
+          ),
+        ),
+      ],
+    ),
+    title: conversation.title,
+    conversations: _seed().where((item) => !item.isArchived).toList(),
+    selectedId: conversation.id,
+  );
+}
+
+Widget _composer({
+  bool generating = false,
+  String draft = '',
+  List<String> attachments = const [],
+}) {
+  final controller = TextEditingController(text: draft);
+  final focusNode = FocusNode();
+  addTearDown(controller.dispose);
+  addTearDown(focusNode.dispose);
+  return OrbitComposer(
+    controller: controller,
+    focusNode: focusNode,
+    attachments: attachments,
+    isGenerating: generating,
+    onAttach: () {},
+    onVoiceInput: () {},
+    onOpenConnectors: () {},
+    onRemoveAttachment: (_) {},
+    onSend: () {},
+    onStop: () {},
+  );
+}
+
+Widget _connectorsPage({bool connected = false}) => _desktop(
+  ConnectorsPage(
+    connectors: googleServices,
+    connectedServices: connected ? const {'gmail'} : const {},
+    accountEmail: connected ? 'pessoa@example.com' : null,
+    connectingServiceId: null,
+    onConnect: (_) {},
+    onDisconnect: () {},
+  ),
+  page: OrbitDestination.connectors,
+  title: 'Conectores',
+  conversations: _seed().where((item) => !item.isArchived).toList(),
+);
+
+Widget _archivePage({List<Conversation>? conversations}) => _desktop(
+  ArchivePage(
+    conversations:
+        conversations ??
+        _seed().where((item) => item.isArchived).toList(),
+    onRestore: (_) {},
+    onDelete: (_) {},
+  ),
+  page: OrbitDestination.archives,
+  title: 'Arquivadas',
+  conversations: _seed().where((item) => !item.isArchived).toList(),
+);
+
+/// App completo com o tema do preview.
 class _PreviewApp extends StatelessWidget {
   const _PreviewApp({required this.store, required this.authService});
 
@@ -434,7 +464,7 @@ class _PreviewApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Orbit',
     debugShowCheckedModeBanner: false,
-    theme: _previewTheme(),
+    theme: _theme(),
     home: OrbitAuthGate(
       store: store,
       authService: authService,
@@ -443,7 +473,8 @@ class _PreviewApp extends StatelessWidget {
   );
 }
 
-ThemeData _previewTheme() {
+/// Tema do app com a família de texto carregada no arnês.
+ThemeData _theme() {
   final base = buildOrbitTheme();
   return base.copyWith(
     textTheme: base.textTheme.apply(fontFamily: _textFamily),
@@ -460,8 +491,8 @@ Future<void> _pump(
   Widget app, {
   required Size size,
 }) async {
-  tester.view.devicePixelRatio = _devicePixelRatio;
-  tester.view.physicalSize = size * _devicePixelRatio;
+  tester.view.devicePixelRatio = _pixelRatio;
+  tester.view.physicalSize = size * _pixelRatio;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(app);
   await tester.pumpAndSettle();
@@ -469,12 +500,12 @@ Future<void> _pump(
 
 Future<void> _shot(WidgetTester tester, String name, {Size? size}) async {
   if (size != null) {
-    tester.view.physicalSize = size * _devicePixelRatio;
+    tester.view.physicalSize = size * _pixelRatio;
     await tester.pumpAndSettle();
   }
   await expectLater(
     find.byType(MaterialApp),
-    matchesGoldenFile('$_goldenPath/$name.png'),
+    matchesGoldenFile('$_out/$name.png'),
   );
 }
 
@@ -489,8 +520,6 @@ const Map<String, List<String>> _fontAssets = {
 
 Future<void> _loadFontAsset(String asset, String family) async {
   final data = await rootBundle.load(asset);
-  // Cópia própria: o ByteData do bundle pode ser liberado depois do primeiro
-  // frame.
   final copy = ByteData.sublistView(
     Uint8List.fromList(data.buffer.asUint8List()),
   );
@@ -498,10 +527,8 @@ Future<void> _loadFontAsset(String asset, String family) async {
   await loader.load();
 }
 
-/// Registra um arquivo de texto do sistema como `_textFamily`.
-///
-/// `flutter test` não traz Roboto; o runner do GitHub Actions oferece algumas
-/// alternativas. Todas são sans-serif com métricas próximas das do Android.
+/// `flutter test` não traz Roboto; registra o primeiro arquivo disponível como
+/// [_textFamily]. Sem nenhum, o Flutter usaria a fonte de teste (ilegível).
 Future<String> _loadSystemTextFont() async {
   const candidates = [
     '/usr/share/fonts/truetype/roboto/unhinted/RobotoTTF/Roboto-Regular.ttf',
@@ -514,22 +541,18 @@ Future<String> _loadSystemTextFont() async {
     if (!file.existsSync()) continue;
     final loader = FontLoader(_textFamily)
       ..addFont(
-        Future<ByteData>.value(
-          ByteData.sublistView(file.readAsBytesSync()),
-        ),
+        Future<ByteData>.value(ByteData.sublistView(file.readAsBytesSync())),
       );
     await loader.load();
     return path;
   }
-  // Sem nenhum arquivo, o Flutter usa a fonte de teste (Ahem, só quadrados).
   throw StateError(
-    'Nenhuma fonte de texto do sistema encontrada; as capturas sairiam '
-    'ilegíveis. Candidatos: ${candidates.join(', ')}',
+    'Nenhuma fonte de texto encontrada; candidatos: ${candidates.join(', ')}',
   );
 }
 
 // ---------------------------------------------------------------------------
-// Fakes
+// Fakes e dados
 // ---------------------------------------------------------------------------
 
 class _FakeAuthService implements OrbitAuthService {
@@ -591,8 +614,6 @@ class _FailingConversationStore implements ConversationStore {
   Future<void> save(List<Conversation> conversations) async {}
 }
 
-/// Conversas de exemplo alinhadas com os grupos da página de arquivados
-/// (hoje, últimos 7 dias, anteriores).
 List<Conversation> _seed() {
   final now = DateTime.now();
   DateTime daysAgo(int days) => now.subtract(Duration(days: days));
