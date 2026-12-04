@@ -64,8 +64,10 @@ void main() {
     testWidgets('01', (tester) async {
       await _pump(tester, _screen(_login()), size: const Size(1440, 900));
       await _shot(tester, '01-login-desktop');
-      await _shot(tester, '01-login-tablet', size: const Size(834, 1112));
-      await _shot(tester, '01-login-mobile', size: const Size(390, 844));
+      await _pump(tester, _screen(_login()), size: const Size(834, 1112));
+      await _shot(tester, '01-login-tablet');
+      await _pump(tester, _screen(_login()), size: const Size(390, 844));
+      await _shot(tester, '01-login-mobile');
     });
 
     testWidgets('02 provedor indisponível e erro', (tester) async {
@@ -104,7 +106,10 @@ void main() {
       await tester.tap(find.byKey(const Key('continue-as-guest-button')));
       await tester.pumpAndSettle();
       await _shot(tester, '03-convidado-desktop');
-      await _shot(tester, '03-convidado-mobile', size: const Size(390, 844));
+      await _pump(tester, _gate(user: null), size: const Size(390, 844));
+      await tester.tap(find.byKey(const Key('continue-as-guest-button')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '03-convidado-mobile');
     });
   });
 
@@ -112,10 +117,14 @@ void main() {
     testWidgets('04 home vazia', (tester) async {
       await _pump(tester, _gate(), size: const Size(1440, 900));
       await _shot(tester, '04-home-vazia-desktop');
-      await _shot(tester, '04-home-vazia-1920', size: const Size(1920, 1080));
-      await _shot(tester, '04-home-vazia-tablet', size: const Size(834, 1112));
-      await _shot(tester, '04-home-vazia-mobile', size: const Size(390, 844));
-      await _shot(tester, '04-home-vazia-mobile-320', size: const Size(320, 640));
+      await _pump(tester, _gate(), size: const Size(1920, 1080));
+      await _shot(tester, '04-home-vazia-1920');
+      await _pump(tester, _gate(), size: const Size(834, 1112));
+      await _shot(tester, '04-home-vazia-tablet');
+      await _pump(tester, _gate(), size: const Size(390, 844));
+      await _shot(tester, '04-home-vazia-mobile');
+      await _pump(tester, _gate(), size: const Size(320, 640));
+      await _shot(tester, '04-home-vazia-mobile-320');
     });
 
     testWidgets('05 home com histórico', (tester) async {
@@ -128,8 +137,22 @@ void main() {
     testWidgets('06 conversa', (tester) async {
       await _pump(tester, _conversationPage(), size: const Size(1440, 900));
       await _shot(tester, '06-conversa-desktop');
-      await _shot(tester, '06-conversa-tablet', size: const Size(834, 1112));
-      await _shot(tester, '06-conversa-mobile', size: const Size(390, 844));
+      await _pump(tester, _conversationPage(), size: const Size(834, 1112));
+      await _shot(tester, '06-conversa-tablet');
+      await _pump(
+        tester,
+        _mobile(
+          ConversationView(
+            conversation: _seed().firstWhere((item) => item.id == 'c1'),
+            generatingTurnId: null,
+          ),
+          title: 'Revisar arquitetura do app',
+          scaffoldKey: GlobalKey<ScaffoldState>(),
+          selectedId: 'c1',
+        ),
+        size: const Size(390, 844),
+      );
+      await _shot(tester, '06-conversa-mobile');
     });
 
     testWidgets('07 composer expandido', (tester) async {
@@ -139,7 +162,16 @@ void main() {
         size: const Size(1440, 900),
       );
       await _shot(tester, '07-composer-expandido');
-      await _shot(tester, '07-composer-expandido-mobile', size: const Size(390, 844));
+      await _pump(
+        tester,
+        _mobile(
+          const SizedBox.shrink(),
+          title: 'Orbit',
+          scaffoldKey: GlobalKey<ScaffoldState>(),
+        ),
+        size: const Size(390, 844),
+      );
+      await _shot(tester, '07-composer-mobile');
     });
 
     testWidgets('08 gerando resposta', (tester) async {
@@ -149,7 +181,20 @@ void main() {
         size: const Size(1440, 900),
       );
       await _shot(tester, '08-gerando-desktop');
-      await _shot(tester, '08-gerando-mobile', size: const Size(390, 844));
+      await _pump(
+        tester,
+        _mobile(
+          ConversationView(
+            conversation: _seed().firstWhere((item) => item.id == 'c1'),
+            generatingTurnId: _seed().first.turns.last.id,
+          ),
+          title: 'Revisar arquitetura do app',
+          scaffoldKey: GlobalKey<ScaffoldState>(),
+          selectedId: 'c1',
+        ),
+        size: const Size(390, 844),
+      );
+      await _shot(tester, '08-gerando-mobile');
     });
 
     testWidgets('09 anexo no composer', (tester) async {
@@ -191,7 +236,25 @@ void main() {
     testWidgets('13 conectores', (tester) async {
       await _pump(tester, _connectorsPage(), size: const Size(1440, 1200));
       await _shot(tester, '13-conectores-desktop');
-      await _shot(tester, '13-conectores-mobile', size: const Size(390, 844));
+      await _pump(
+        tester,
+        _mobile(
+          ConnectorsPage(
+            connectors: googleServices,
+            connectedServices: const {},
+            accountEmail: null,
+            connectingServiceId: null,
+            onConnect: (_) {},
+            onDisconnect: () {},
+          ),
+          title: 'Conectores',
+          composer: false,
+          page: OrbitDestination.connectors,
+          scaffoldKey: GlobalKey<ScaffoldState>(),
+        ),
+        size: const Size(390, 844),
+      );
+      await _shot(tester, '13-conectores-mobile');
     });
 
     testWidgets('14 conectores: busca, vazio e filtro', (tester) async {
@@ -234,7 +297,22 @@ void main() {
     testWidgets('16 arquivados', (tester) async {
       await _pump(tester, _archivePage(), size: const Size(1440, 900));
       await _shot(tester, '16-arquivados-desktop');
-      await _shot(tester, '16-arquivados-mobile', size: const Size(390, 844));
+      await _pump(
+        tester,
+        _mobile(
+          ArchivePage(
+            conversations: _seed().where((item) => item.isArchived).toList(),
+            onRestore: (_) {},
+            onDelete: (_) {},
+          ),
+          title: 'Arquivadas',
+          composer: false,
+          page: OrbitDestination.archives,
+          scaffoldKey: GlobalKey<ScaffoldState>(),
+        ),
+        size: const Size(390, 844),
+      );
+      await _shot(tester, '16-arquivados-mobile');
     });
 
     testWidgets('17 arquivados vazio', (tester) async {
@@ -272,7 +350,10 @@ void main() {
       await tester.tap(find.byKey(const Key('anonymous-chat-button-desktop')));
       await tester.pumpAndSettle();
       await _shot(tester, '19-anonimo-desktop');
-      await _shot(tester, '19-anonimo-mobile', size: const Size(390, 844));
+      await _pump(tester, _gate(seeded: true), size: const Size(390, 844));
+      await tester.tap(find.byKey(const Key('anonymous-chat-button')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '19-anonimo-mobile');
     });
 
     testWidgets('20 sidebar oculta', (tester) async {
@@ -367,6 +448,59 @@ Widget _desktop(
             ],
           ),
         ),
+      ],
+    ),
+  ),
+);
+
+/// Moldura compacta: AppBar de 60 px (menu + título) + conteúdo + drawer com a
+/// sidebar real. Mesmo desenho do shell em telas < 900 px.
+Widget _mobile(
+  Widget content, {
+  String title = 'Orbit',
+  bool composer = true,
+  OrbitDestination page = OrbitDestination.home,
+  required GlobalKey<ScaffoldState> scaffoldKey,
+  String? selectedId,
+}) => _screen(
+  Scaffold(
+    key: scaffoldKey,
+    backgroundColor: OrbitAppleTokens.pageBackground,
+    drawerEnableOpenDragGesture: false,
+    drawer: Drawer(
+      width: 352,
+      backgroundColor: OrbitAppleTokens.sidebarBackground,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
+      ),
+      child: SafeArea(
+        child: OrbitSidebar(
+          conversations: _seed().where((item) => !item.isArchived).toList(),
+          selectedConversationId: selectedId,
+          page: page,
+          authUser: _user,
+          isGuest: false,
+          onNewChat: () {},
+          onSelectConversation: (_) {},
+          onSelectPage: (_) {},
+          onConversationAction: (_, _) {},
+        ),
+      ),
+    ),
+    appBar: AppBar(
+      toolbarHeight: 60,
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      leading: IconButton(
+        tooltip: 'Abrir navegação',
+        onPressed: () => scaffoldKey.currentState?.openDrawer(),
+        icon: const Icon(Icons.menu),
+      ),
+    ),
+    body: Column(
+      children: [
+        Expanded(child: content),
+        if (composer)
+          SafeArea(top: false, child: _composer()),
       ],
     ),
   ),
