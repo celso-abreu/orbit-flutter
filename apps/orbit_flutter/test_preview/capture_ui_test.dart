@@ -202,6 +202,13 @@ void main() {
       );
       final direto = tester.widget<OrbitSidebar>(find.byType(OrbitSidebar));
       debugPrint('[capturas] sem gate: ${direto.conversations.length}');
+      for (final item in _seed()) {
+        debugPrint(
+          '[capturas] ${item.id} arquivada=${item.isArchived} '
+          'titulo=${item.title.length} turnos=${item.turns.length} '
+          'rota=${isAnonymousConversation(item)}',
+        );
+      }
       expect(sidebar.conversations, isNotEmpty);
       await _shot(tester, '05-home-historico');
     });
