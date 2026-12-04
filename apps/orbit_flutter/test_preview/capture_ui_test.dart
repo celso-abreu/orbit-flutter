@@ -391,6 +391,13 @@ Future<void> _openConversation(WidgetTester tester, String title) async {
       .take(14)
       .join(' | ');
   debugPrint('[capturas] tela atual: $texts');
+  final store = tester
+      .widget<OrbitShell>(find.byType(OrbitShell))
+      .store;
+  debugPrint(
+    '[capturas] store=${store.runtimeType} '
+    'itens=${store is _MemoryConversationStore ? store.conversations.length : -1}',
+  );
   await tester.tap(find.byType(OrbitConversationRow).first);
   await tester.pumpAndSettle();
 }
