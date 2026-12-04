@@ -76,9 +76,11 @@ void main() {
         );
       }
       expect(_glyphIndex(data, 0x2603), 0);
-      // FontLoader precisa de um pump para aplicar a fonte; roda antes de
-    // qualquer OrbitApp para não alterar uma árvore já montada.
-    await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+      // Carregar a fonte é assíncrono no engine: `runAsync` drena o trabalho
+    // real para não deixar frames/callbacks pendentes ao final do teste.
+    await tester.runAsync(() async {
+      await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+    });
     await tester.pumpAndSettle();
     }
 
@@ -106,10 +108,10 @@ void main() {
     expect(find.byType(Icon), findsNWidgets(_icons.length));
     expect(tester.takeException(), isNull);
 
-    // A troca de fonte agenda um frame; desmonta e resolve o frame pendente
-    // antes do teste terminar.
+    // Desmonta a grade e drena o trabalho assíncrono restante da fonte.
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('composer e modo anônimo usam os novos ícones', (tester) async {
@@ -176,14 +178,14 @@ void main() {
     await tester.scrollUntilVisible(
       find.byIcon(OrbitIcons.lock),
       240,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.lock), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('connectors-search-field')),
       -240,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
     expect(find.byTooltip('Voltar'), findsOneWidget);
