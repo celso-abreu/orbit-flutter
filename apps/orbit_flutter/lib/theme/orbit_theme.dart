@@ -63,8 +63,7 @@ ThemeData buildOrbitTheme() => ThemeData(
           foregroundColor: OrbitAppleTokens.pageBackground,
           textStyle: OrbitAppleTokens.headline,
           shape: RoundedRectangleBorder(
-            borderRadius:
-                BorderRadius.circular(OrbitAppleTokens.controlRadius),
+            borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
           ),
         ),
       ),

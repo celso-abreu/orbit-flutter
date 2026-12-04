@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
 import '../services/orbit_auth_service.dart';
+
 enum AccountMenuAction { signIn, signOut }
 
 class OrbitAccountMenu extends StatelessWidget {
-  const OrbitAccountMenu({super.key,
+  const OrbitAccountMenu({
+    super.key,
     required this.user,
     required this.isGuest,
     required this.onSignIn,

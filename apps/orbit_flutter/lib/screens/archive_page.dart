@@ -10,7 +10,8 @@ import '../widgets/orbit_service_icon.dart';
 import '../widgets/orbit_surface_card.dart';
 
 class ArchivePage extends StatelessWidget {
-  const ArchivePage({super.key,
+  const ArchivePage({
+    super.key,
     required this.conversations,
     required this.onRestore,
     required this.onDelete,
@@ -42,38 +43,37 @@ class ArchivePage extends StatelessWidget {
 
     return OrbitScreenScaffold(
       children: [
-            const OrbitPageIntro(
-              title: 'Conversas arquivadas',
-              description:
-                  'Guarde conversas fora da lista principal e restaure-as quando precisar.',
-            ),
-            if (conversations.isEmpty)
-              const ArchiveEmptyState()
-            else
-              for (final entry in groups.entries)
-                if (entry.value.isNotEmpty) ...[
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      entry.key,
-                      style: OrbitAppleTokens.sectionHeader,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  for (final conversation in entry.value) ...[
-                    ArchiveConversationRow(
-                      conversation: conversation,
-                      onRestore: () => onRestore(conversation),
-                      onDelete: () => onDelete(conversation),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  const SizedBox(height: 12),
-                ],
+        const OrbitPageIntro(
+          title: 'Conversas arquivadas',
+          description:
+              'Guarde conversas fora da lista principal e restaure-as quando precisar.',
+        ),
+        if (conversations.isEmpty)
+          const ArchiveEmptyState()
+        else
+          for (final entry in groups.entries)
+            if (entry.value.isNotEmpty) ...[
+              Semantics(
+                header: true,
+                child: Text(
+                  entry.key,
+                  style: OrbitAppleTokens.sectionHeader,
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (final conversation in entry.value) ...[
+                ArchiveConversationRow(
+                  conversation: conversation,
+                  onRestore: () => onRestore(conversation),
+                  onDelete: () => onDelete(conversation),
+                ),
+                const SizedBox(height: 8),
+              ],
+              const SizedBox(height: 12),
+            ],
       ],
     );
   }
-
 }
 
 class ArchiveEmptyState extends StatelessWidget {
@@ -160,8 +160,7 @@ class ArchiveConversationRow extends StatelessWidget {
 }
 
 class ArchiveConversationDetails extends StatelessWidget {
-  const ArchiveConversationDetails({
-    super.key, required this.conversation});
+  const ArchiveConversationDetails({super.key, required this.conversation});
 
   final Conversation conversation;
 

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../orbit_apple_tokens.dart';
-
 /// Moldura comum das páginas secundárias (conectores e arquivadas).
 ///
 /// Centraliza a largura máxima, o padding e a rolagem para que as páginas

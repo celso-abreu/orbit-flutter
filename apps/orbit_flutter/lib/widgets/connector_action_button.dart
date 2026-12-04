@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
-import 'orbit_loading_indicator.dart';
+
 class ConnectorActionButton extends StatelessWidget {
-  const ConnectorActionButton({super.key,
+  const ConnectorActionButton({
+    super.key,
     required this.connectorName,
     required this.connected,
     required this.connecting,
@@ -24,7 +25,7 @@ class ConnectorActionButton extends StatelessWidget {
       return Semantics(
         liveRegion: true,
         label: 'Conectando serviço',
-        child: SizedBox(
+        child: const SizedBox(
           width: OrbitAppleTokens.controlMinSize,
           height: OrbitAppleTokens.controlMinSize,
           child: Center(
@@ -43,18 +44,18 @@ class ConnectorActionButton extends StatelessWidget {
     if (connected) {
       return Semantics(
         label: 'Conectado',
-        child: SizedBox(
+        child: const SizedBox(
           height: OrbitAppleTokens.controlMinSize,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 OrbitIcons.checkCircle,
                 color: OrbitAppleTokens.success,
                 size: 20,
               ),
-              const SizedBox(width: 6),
-              const Text('Conectado', style: OrbitAppleTokens.footnote),
+              SizedBox(width: 6),
+              Text('Conectado', style: OrbitAppleTokens.footnote),
             ],
           ),
         ),

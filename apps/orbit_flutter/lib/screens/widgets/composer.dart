@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../../orbit_apple_tokens.dart';
 import '../../orbit_icons.dart';
 import '../../widgets/orbit_loading_indicator.dart';
+
 enum ComposerAddAction { camera, gallery, files, connectors }
 
 class OrbitComposer extends StatefulWidget {
-  const OrbitComposer({super.key,
+  const OrbitComposer({
+    super.key,
     required this.controller,
     required this.focusNode,
     required this.attachments,
@@ -335,7 +337,8 @@ class _OrbitComposerState extends State<OrbitComposer> {
 }
 
 class ComposerAddMenuItem extends StatelessWidget {
-  const ComposerAddMenuItem({super.key,required this.icon, required this.label});
+  const ComposerAddMenuItem(
+      {super.key, required this.icon, required this.label});
 
   final IconData icon;
   final String label;

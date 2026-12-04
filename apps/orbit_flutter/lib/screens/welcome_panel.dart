@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../orbit_apple_tokens.dart';
+
 class WelcomePanel extends StatelessWidget {
-  const WelcomePanel();
+  const WelcomePanel({super.key});
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(

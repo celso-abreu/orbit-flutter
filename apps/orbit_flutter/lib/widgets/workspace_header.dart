@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../models/conversation.dart';
-import '../navigation/conversation_action.dart';
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
+
 class WorkspaceHeader extends StatelessWidget {
-  const WorkspaceHeader({super.key,
+  const WorkspaceHeader({
+    super.key,
     required this.title,
     required this.conversation,
     required this.isWorkspaceScreen,
@@ -24,7 +25,7 @@ class WorkspaceHeader extends StatelessWidget {
   final bool sidebarVisible;
   final VoidCallback onToggleSidebar;
   final VoidCallback onBack;
-  final void Function(Conversation, String) onConversationAction;
+  final void Function(Conversation, ConversationAction) onConversationAction;
   final bool isAnonymousChat;
   final VoidCallback? onToggleAnonymous;
   final Widget? accountMenu;

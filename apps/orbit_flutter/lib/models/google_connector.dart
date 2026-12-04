@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 import '../orbit_icons.dart';
 
 /// Conector Google exibido na tela de conectores.

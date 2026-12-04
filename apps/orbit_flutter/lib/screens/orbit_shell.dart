@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/conversation.dart';
+import '../models/conversation.dart';
 import '../models/google_connector.dart';
 import '../models/google_service.dart';
 import '../navigation/conversation_action.dart';
@@ -14,16 +15,17 @@ import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
 import '../services/conversation_store.dart';
 import '../services/orbit_auth_service.dart';
+import '../widgets/orbit_account_menu.dart';
 import '../widgets/orbit_loading_indicator.dart';
+import '../widgets/orbit_sidebar.dart';
+import '../widgets/orbit_sidebar_drag_handle.dart';
 import '../widgets/orbit_surface_card.dart';
+import '../widgets/workspace_header.dart';
 import 'archive_page.dart';
 import 'connectors_page.dart';
 import 'conversation_view.dart';
 import 'welcome_panel.dart';
 import 'widgets/composer.dart';
-import '../widgets/orbit_sidebar.dart';
-import '../widgets/orbit_sidebar_drag_handle.dart';
-import '../widgets/workspace_header.dart';
 
 /// Conversas anônimas existem só em memória e nunca entram no histórico.
 bool isAnonymousConversation(Conversation conversation) =>
@@ -199,6 +201,16 @@ class _OrbitShellState extends State<OrbitShell> {
     });
   }
 
+  /// Higieniza um nome de arquivo recebido do seletor: remove caminhos e
+  /// caracteres de controle, limita o tamanho e ignora entradas vazias.
+  static String? _sanitizeAttachmentName(String? name) {
+    if (name == null) return null;
+    final baseName = name.split(RegExp(r'[/\\]')).last;
+    final clean = baseName.replaceAll(RegExp(r'[\x00-\x1F]'), '').trim();
+    if (clean.isEmpty) return null;
+    return clean.length <= 200 ? clean : '${clean.substring(0, 197)}…';
+  }
+
   void _handleSystemBack() {
     if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
       _scaffoldKey.currentState?.closeDrawer();
@@ -299,8 +311,8 @@ class _OrbitShellState extends State<OrbitShell> {
 
     final summary = prompt.isEmpty
         ? '${turn.attachments.length} arquivo(s) anexado(s)'
-        : prompt.length > 160
-            ? '${prompt.substring(0, 160)}…'
+        : prompt.characters.length > 160
+            ? '${prompt.characters.take(160)}…'
             : prompt;
     final response =
         'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
@@ -851,7 +863,9 @@ class _OrbitShellState extends State<OrbitShell> {
       if (result == null || !mounted) return;
       final merged = <String>{
         ..._pendingAttachments,
-        ...result.files.map((file) => file.name),
+        ...result.files
+            .map((file) => _sanitizeAttachmentName(file.name))
+            .whereType<String>(),
       };
       final next = merged.take(_maxAttachments).toList();
       setState(() {

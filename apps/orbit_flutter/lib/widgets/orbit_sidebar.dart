@@ -4,10 +4,10 @@ import '../models/conversation.dart';
 import '../navigation/orbit_destination.dart';
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
-import '../navigation/conversation_action.dart';
 import '../services/orbit_auth_service.dart';
 import 'orbit_conversation_row.dart';
 import 'orbit_sidebar_nav_button.dart';
+
 class OrbitSidebar extends StatefulWidget {
   const OrbitSidebar({
     super.key,
@@ -30,7 +30,7 @@ class OrbitSidebar extends StatefulWidget {
   final VoidCallback onNewChat;
   final ValueChanged<Conversation> onSelectConversation;
   final ValueChanged<OrbitDestination> onSelectPage;
-  final void Function(Conversation, String) onConversationAction;
+  final void Function(Conversation, ConversationAction) onConversationAction;
 
   @override
   State<OrbitSidebar> createState() => _OrbitSidebarState();
@@ -70,10 +70,10 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             color: OrbitAppleTokens.accent,
           ),
         ),
-        SizedBox(width: 10),
+        const SizedBox(width: 10),
         Semantics(
           header: true,
-          child: Text('Orbit', style: OrbitAppleTokens.title),
+          child: const Text('Orbit', style: OrbitAppleTokens.title),
         ),
       ],
     );
@@ -216,7 +216,8 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
             child: Semantics(
               header: true,
-              child: Text('Recentes', style: OrbitAppleTokens.sectionHeader),
+              child:
+                  const Text('Recentes', style: OrbitAppleTokens.sectionHeader),
             ),
           ),
           Expanded(
@@ -267,7 +268,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               child: Row(
                 children: [
-                  CircleAvatar(
+                  const CircleAvatar(
                     radius: 18,
                     backgroundColor: OrbitAppleTokens.sidebarSurface,
                     child: ExcludeSemantics(
@@ -278,7 +279,7 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                       ),
                     ),
                   ),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       accountLabel,

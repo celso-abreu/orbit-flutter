@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 class OrbitSidebarDragHandle extends StatefulWidget {
-  const OrbitSidebarDragHandle({super.key,
+  const OrbitSidebarDragHandle({
+    super.key,
     required this.systemGestureInset,
     required this.onOpen,
   });

@@ -29,7 +29,8 @@ class OrbitServiceIcon extends StatelessWidget {
         height: 24,
         child: asset.endsWith('.svg')
             ? SvgPicture.asset(asset, fit: BoxFit.contain)
-            : Image.asset(asset, fit: BoxFit.contain, excludeFromSemantics: true),
+            : Image.asset(asset,
+                fit: BoxFit.contain, excludeFromSemantics: true),
       );
     }
 

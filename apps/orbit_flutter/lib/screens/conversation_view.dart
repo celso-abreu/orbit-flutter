@@ -4,9 +4,10 @@ import '../models/conversation.dart';
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
 import '../widgets/orbit_loading_indicator.dart';
+
 class ConversationView extends StatelessWidget {
   const ConversationView(
-      {required this.conversation, required this.generatingTurnId});
+      {super.key, required this.conversation, required this.generatingTurnId});
 
   final Conversation conversation;
   final String? generatingTurnId;

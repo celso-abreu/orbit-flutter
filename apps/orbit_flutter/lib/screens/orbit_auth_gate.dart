@@ -12,7 +12,8 @@ import 'orbit_shell.dart';
 /// Em release a sessão é obrigatória; em debug/profile é oferecido o acesso
 /// de convidado, que mantém o histórico local separado por UID.
 class OrbitAuthGate extends StatefulWidget {
-  const OrbitAuthGate({super.key,
+  const OrbitAuthGate({
+    super.key,
     required this.store,
     required this.authService,
     this.storeForUser,

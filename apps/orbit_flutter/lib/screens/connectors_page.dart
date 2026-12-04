@@ -21,7 +21,8 @@ enum ConnectorFilter {
 }
 
 class ConnectorsPage extends StatefulWidget {
-  const ConnectorsPage({super.key,
+  const ConnectorsPage({
+    super.key,
     required this.connectors,
     required this.connectedServices,
     required this.accountEmail,
@@ -91,163 +92,160 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
 
     return OrbitScreenScaffold(
       children: [
-            const OrbitPageIntro(
-              title: 'Serviços Google',
-              description:
-                  'Conecte apenas o que deseja consultar. Todas as permissões são somente leitura.',
+        const OrbitPageIntro(
+          title: 'Serviços Google',
+          description:
+              'Conecte apenas o que deseja consultar. Todas as permissões são somente leitura.',
+        ),
+        if (widget.accountEmail != null) ...[
+          ConnectedAccountCard(
+            email: widget.accountEmail!,
+            enabled: widget.connectingServiceId == null,
+            onDisconnect: widget.onDisconnect,
+          ),
+          const SizedBox(height: 24),
+        ],
+        Container(
+          decoration: BoxDecoration(
+            color: OrbitAppleTokens.groupedSurface,
+            borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
+            border: Border.all(
+              color: OrbitAppleTokens.separatorFor(context),
             ),
-            if (widget.accountEmail != null) ...[
-              ConnectedAccountCard(
-                email: widget.accountEmail!,
-                enabled: widget.connectingServiceId == null,
-                onDisconnect: widget.onDisconnect,
+          ),
+          child: TextField(
+            key: const Key('connectors-search-field'),
+            controller: _searchController,
+            onChanged: (val) => setState(() => _searchQuery = val.trim()),
+            style: OrbitAppleTokens.body.copyWith(fontSize: 15),
+            cursorColor: Colors.white,
+            decoration: InputDecoration(
+              hintText: 'Buscar conectores ou serviços…',
+              hintStyle: OrbitAppleTokens.secondaryBody.copyWith(fontSize: 15),
+              prefixIcon: const Icon(
+                OrbitIcons.search,
+                size: 20,
+                color: OrbitAppleTokens.secondaryLabel,
               ),
-              const SizedBox(height: 24),
-            ],
-            Container(
-              decoration: BoxDecoration(
-                color: OrbitAppleTokens.groupedSurface,
-                borderRadius:
-                    BorderRadius.circular(OrbitAppleTokens.controlRadius),
-                border: Border.all(
-                  color: OrbitAppleTokens.separatorFor(context),
-                ),
-              ),
-              child: TextField(
-                key: const Key('connectors-search-field'),
-                controller: _searchController,
-                onChanged: (val) => setState(() => _searchQuery = val.trim()),
-                style: OrbitAppleTokens.body.copyWith(fontSize: 15),
-                cursorColor: Colors.white,
-                decoration: InputDecoration(
-                  hintText: 'Buscar conectores ou serviços…',
-                  hintStyle:
-                      OrbitAppleTokens.secondaryBody.copyWith(fontSize: 15),
-                  prefixIcon: const Icon(
-                    OrbitIcons.search,
-                    size: 20,
-                    color: OrbitAppleTokens.secondaryLabel,
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          tooltip: 'Limpar busca',
-                          icon: const Icon(
-                            OrbitIcons.close,
-                            size: 18,
-                            color: OrbitAppleTokens.secondaryLabel,
-                          ),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                        )
-                      : null,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 38,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final filter in ConnectorFilter.values)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _buildFilterChip(
-                        label: filter.label,
-                        filter: filter,
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      tooltip: 'Limpar busca',
+                      icon: const Icon(
+                        OrbitIcons.close,
+                        size: 18,
+                        color: OrbitAppleTokens.secondaryLabel,
                       ),
-                    ),
-                ],
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    )
+                  : null,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
               ),
             ),
-            const SizedBox(height: 24),
-            if (showSections) ...[
-              ConnectorSection(
-                title: 'Comunicação e agenda',
-                connectors: communicationConnectors,
-                connectedServices: widget.connectedServices,
-                connectingServiceId: widget.connectingServiceId,
-                onConnect: widget.onConnect,
-              ),
-              const SizedBox(height: 24),
-              ConnectorSection(
-                title: 'Arquivos e conteúdo',
-                connectors: contentConnectors,
-                connectedServices: widget.connectedServices,
-                connectingServiceId: widget.connectingServiceId,
-                onConnect: widget.onConnect,
-              ),
-            ] else if (matchingConnectors.isNotEmpty) ...[
-              ConnectorSection(
-                title: _selectedFilter == ConnectorFilter.communication
-                    ? 'Comunicação e agenda'
-                    : _selectedFilter == ConnectorFilter.content
-                        ? 'Arquivos e conteúdo'
-                        : _selectedFilter == ConnectorFilter.connected
-                            ? 'Serviços conectados'
-                            : 'Resultados (${matchingConnectors.length})',
-                connectors: matchingConnectors,
-                connectedServices: widget.connectedServices,
-                connectingServiceId: widget.connectingServiceId,
-                onConnect: widget.onConnect,
-              ),
-            ] else ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 36),
-                child: Center(
-                  child: OrbitEmptyState(
-                    icon: OrbitIcons.searchOff,
-                    title: 'Nenhum conector encontrado',
-                    titleStyle: OrbitAppleTokens.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                    message: query.isNotEmpty
-                        ? 'Nenhum resultado para "$_searchQuery".'
-                        : 'Nenhum conector nesta categoria.',
+          ),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 38,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final filter in ConnectorFilter.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _buildFilterChip(
+                    label: filter.label,
+                    filter: filter,
                   ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        if (showSections) ...[
+          ConnectorSection(
+            title: 'Comunicação e agenda',
+            connectors: communicationConnectors,
+            connectedServices: widget.connectedServices,
+            connectingServiceId: widget.connectingServiceId,
+            onConnect: widget.onConnect,
+          ),
+          const SizedBox(height: 24),
+          ConnectorSection(
+            title: 'Arquivos e conteúdo',
+            connectors: contentConnectors,
+            connectedServices: widget.connectedServices,
+            connectingServiceId: widget.connectingServiceId,
+            onConnect: widget.onConnect,
+          ),
+        ] else if (matchingConnectors.isNotEmpty) ...[
+          ConnectorSection(
+            title: _selectedFilter == ConnectorFilter.communication
+                ? 'Comunicação e agenda'
+                : _selectedFilter == ConnectorFilter.content
+                    ? 'Arquivos e conteúdo'
+                    : _selectedFilter == ConnectorFilter.connected
+                        ? 'Serviços conectados'
+                        : 'Resultados (${matchingConnectors.length})',
+            connectors: matchingConnectors,
+            connectedServices: widget.connectedServices,
+            connectingServiceId: widget.connectingServiceId,
+            onConnect: widget.onConnect,
+          ),
+        ] else ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 36),
+            child: Center(
+              child: OrbitEmptyState(
+                icon: OrbitIcons.searchOff,
+                title: 'Nenhum conector encontrado',
+                titleStyle: OrbitAppleTokens.body.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+                message: query.isNotEmpty
+                    ? 'Nenhum resultado para "$_searchQuery".'
+                    : 'Nenhum conector nesta categoria.',
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: OrbitAppleTokens.elevatedSurface,
+            borderRadius: BorderRadius.circular(OrbitAppleTokens.controlRadius),
+            border: Border.all(
+              color: OrbitAppleTokens.separatorFor(context),
+            ),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: Icon(
+                  OrbitIcons.lock,
+                  size: 18,
+                  color: OrbitAppleTokens.secondaryLabel,
+                ),
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'As conexões são apenas para consulta. Os dados ainda não são usados pelas respostas demonstrativas do chat.',
+                  style: OrbitAppleTokens.footnote,
                 ),
               ),
             ],
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: OrbitAppleTokens.elevatedSurface,
-                borderRadius:
-                    BorderRadius.circular(OrbitAppleTokens.controlRadius),
-                border: Border.all(
-                  color: OrbitAppleTokens.separatorFor(context),
-                ),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ExcludeSemantics(
-                    child: Icon(
-                      OrbitIcons.lock,
-                      size: 18,
-                      color: OrbitAppleTokens.secondaryLabel,
-                    ),
-                  ),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'As conexões são apenas para consulta. Os dados ainda não são usados pelas respostas demonstrativas do chat.',
-                      style: OrbitAppleTokens.footnote,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          ),
+        ),
       ],
     );
   }

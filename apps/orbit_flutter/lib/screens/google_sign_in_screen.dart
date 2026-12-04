@@ -9,7 +9,8 @@ import '../widgets/orbit_auth_message.dart';
 import '../widgets/orbit_loading_indicator.dart';
 
 class GoogleSignInScreen extends StatefulWidget {
-  const GoogleSignInScreen({super.key,
+  const GoogleSignInScreen({
+    super.key,
     required this.authService,
     required this.onContinueAsGuest,
     this.sessionError,
@@ -89,14 +90,14 @@ class _GoogleSignInScreenState extends State<GoogleSignInScreen> {
                       const SizedBox(height: 24),
                       Semantics(
                         header: true,
-                        child: Text(
+                        child: const Text(
                           'Entrar no Orbit',
                           textAlign: TextAlign.center,
                           style: OrbitAppleTokens.largeTitle,
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
+                      const Text(
                         'Continue com sua conta Google. No primeiro acesso, '
                         'sua conta Orbit será criada automaticamente.',
                         textAlign: TextAlign.center,
@@ -127,7 +128,7 @@ class _GoogleSignInScreenState extends State<GoogleSignInScreen> {
                         OrbitAuthMessage(message, isError: true),
                       ],
                       const SizedBox(height: 16),
-                      Text(
+                      const Text(
                         'As permissões de Drive, Gmail e outros serviços são '
                         'solicitadas separadamente, somente quando você conectar cada serviço.',
                         textAlign: TextAlign.center,
@@ -140,7 +141,7 @@ class _GoogleSignInScreenState extends State<GoogleSignInScreen> {
                           onPressed: widget.onContinueAsGuest,
                           child: const Text('Continuar como convidado'),
                         ),
-                        Text(
+                        const Text(
                           'Acesso de convidado disponível durante o desenvolvimento.',
                           textAlign: TextAlign.center,
                           style: OrbitAppleTokens.caption,
