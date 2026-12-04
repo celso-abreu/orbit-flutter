@@ -24,3 +24,6 @@ Thumbs.db
 google-services.json
 GoogleService-Info.plist
 key.properties
+
+# Lockfile: commitado para builds reproduzíveis do app
+# (não ignorar apps/orbit_flutter/pubspec.lock)

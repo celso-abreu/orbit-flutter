@@ -1,0 +1,185 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  verify:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Flutter and Dart versions
+        run: |
+          flutter --version
+          dart --version
+      - run: flutter pub get
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Test
+        run: flutter test --reporter expanded
+
+  android:
+    name: Android APK
+    needs: verify
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Generate Android runner
+        run: |
+          flutter create --no-pub --project-name orbit_flutter --org com.orbitapp --platforms android .ci_scaffold
+          cp -R .ci_scaffold/android ./android
+      - name: Set Android compile SDK
+        run: |
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' android/app/build.gradle
+          else
+            echo 'Android app Gradle file not found' >&2
+            exit 1
+          fi
+      - run: flutter pub get
+      - name: Set file_picker Android compile SDK
+        run: |
+          plugin_gradle="$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) -print -quit)"
+          if [ -z "$plugin_gradle" ]; then
+            echo 'file_picker Android Gradle file not found' >&2
+            exit 1
+          fi
+          if [[ "$plugin_gradle" == *.kts ]]; then
+            sed -E -i 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/' "$plugin_gradle"
+            grep -Eq 'compileSdk[[:space:]]*=[[:space:]]*36' "$plugin_gradle"
+          else
+            sed -E -i 's/compileSdk(Version)?[[:space:]]+[0-9]+/compileSdk 36/' "$plugin_gradle"
+            grep -Eq 'compileSdk(Version)?[[:space:]]+36' "$plugin_gradle"
+          fi
+      - name: Configure Google sign-in (optional)
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo 'Google sign-in is not configured; add the GOOGLE_SERVICES_JSON_BASE64 Actions secret to enable it.'
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+
+          import json, os; google_services = json.loads(Path('android/app/google-services.json').read_text()); web_ids = [oauth['client_id'] for client in google_services.get('client', []) for oauth in client.get('oauth_client', []) if oauth.get('client_type') == 3]; assert web_ids, 'google-services.json must contain a web OAuth client (client_type: 3).'; open(os.environ['GITHUB_ENV'], 'a').write('GOOGLE_SERVER_CLIENT_ID=' + web_ids[0] + chr(10)); settings = Path('android/settings.gradle.kts')
+
+          app = Path('android/app/build.gradle.kts')
+          for path in (settings, app):
+              if not path.exists():
+                  raise SystemExit(f'Expected Kotlin Gradle file not found: {path}')
+              text = path.read_text()
+              if 'plugins {' not in text:
+                  raise SystemExit(f'Gradle plugins block not found: {path}')
+              if path == settings:
+                  plugin = '    id("com.google.gms.google-services") version "4.4.3" apply false\n'
+              else:
+                  plugin = '    id("com.google.gms.google-services")\n'
+              if 'com.google.gms.google-services' not in text:
+                  text = text.replace('plugins {\n', 'plugins {\n' + plugin, 1)
+                  path.write_text(text)
+          PY
+      - name: Configure stable Android signing (optional)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo 'No release keystore configured; using the generated debug signing key.'
+            exit 0
+          fi
+          if [ -z "$ANDROID_STORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
+            echo 'All Android signing secrets are required when a keystore is configured.' >&2
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/orbit-release.keystore"
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_STORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=$RUNNER_TEMP/orbit-release.keystore
+          EOF
+          if [ -f android/app/build.gradle.kts ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path('android/app/build.gradle.kts')
+          text = path.read_text()
+          if 'signingConfigs {' not in text:
+              text = 'import java.io.FileInputStream\nimport java.util.Properties\n\n' + text
+              marker = 'android {'
+              if marker not in text or '    buildTypes {' not in text:
+                  raise SystemExit('Unexpected Kotlin Gradle structure; release signing was not configured.')
+              config = '''val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+          }
+
+          '''
+              text = text.replace(marker, config + marker, 1)
+              signing = '''    signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+
+          '''
+              text = text.replace('    buildTypes {', signing + '    buildTypes {', 1)
+          old = 'signingConfig = signingConfigs.getByName("debug")'
+          if old not in text:
+              raise SystemExit('Expected generated debug signing configuration was not found.')
+          path.write_text(text.replace(old, 'signingConfig = signingConfigs.getByName("release")', 1))
+          PY
+          elif [ -f android/app/build.gradle ]; then
+            echo 'Stable signing configuration for Groovy Gradle is not implemented.' >&2
+            exit 1
+          else
+            echo 'Android app Gradle file not found' >&2
+            exit 1
+          fi
+      - name: Build Android APK
+        run: flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: orbit-android-apk
+          path: apps/orbit_flutter/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: ignore

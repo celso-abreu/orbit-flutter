@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:orbit_flutter/main.dart';
+import 'package:orbit_flutter/app.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/orbit_icons.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
