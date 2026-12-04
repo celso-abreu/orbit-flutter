@@ -165,19 +165,29 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `hasGgufMagicFile` | func | 16-34 |
 | `ggufFileLooksInvalid` | func | 35-46 |
 
-## `apps/orbit_flutter/lib/services/local_inference.dart` (339 linhas, 11.7 KB)
+## `apps/orbit_flutter/lib/services/llama_backend.dart` (180 linhas, 5.4 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `InferenceRole` | enum | 9-11 |
-| `InferenceMessage` | class | 12-19 |
-| `kOrbitSystemPrompt` | const | 20-25 |
-| `kInferenceHistoryTurns` | const | 26-28 |
-| `InferenceException` | class | 29-74 |
-| `LocalInferenceEngine` | class | 75-89 |
-| `LocalInferenceService` | class | 90-145 |
-| `LlamaCppEngine` | class | 146-322 |
-| `_loadFailureDetail` | func | 323-339 |
+| `BackendHealResult` | class | 7-23 |
+| `isBackendSo` | func | 24-31 |
+| `libllamaPathFromMaps` | func | 32-41 |
+| `dirnameOf` | func | 42-79 |
+| `ensureExecutionBackends` | func | 80-180 |
+
+## `apps/orbit_flutter/lib/services/local_inference.dart` (350 linhas, 12.2 KB)
+
+| Simbolo | Tipo | Linhas |
+|---|---|---|
+| `InferenceRole` | enum | 10-12 |
+| `InferenceMessage` | class | 13-20 |
+| `kOrbitSystemPrompt` | const | 21-26 |
+| `kInferenceHistoryTurns` | const | 27-29 |
+| `InferenceException` | class | 30-75 |
+| `LocalInferenceEngine` | class | 76-90 |
+| `LocalInferenceService` | class | 91-146 |
+| `LlamaCppEngine` | class | 147-333 |
+| `_loadFailureDetail` | func | 334-350 |
 
 ## `apps/orbit_flutter/lib/services/model_downloads.dart` (494 linhas, 16.0 KB)
 

@@ -4,6 +4,7 @@ import 'package:llm_llamacpp/llm_llamacpp.dart';
 import '../models/conversation.dart';
 import '../models/llm_model.dart';
 import 'gguf_file.dart';
+import 'llama_backend.dart';
 
 /// Papel de uma mensagem no histórico enviado ao modelo.
 enum InferenceRole { system, user, assistant }
@@ -173,6 +174,16 @@ class LlamaCppEngine implements LocalInferenceEngine {
         rethrow;
       } catch (_) {
         // Sem leitura do arquivo (permissão etc.): deixa o llama.cpp julgar.
+      }
+      // Sem backend registrado nenhum modelo carrega ('no backends are
+      // loaded'): inspeciona e, se preciso, registra os backends à mão
+      // antes de entregar o arquivo ao llama.cpp.
+      final backend = await ensureExecutionBackends();
+      if (!backend.ok) {
+        throw InferenceException(
+          'o motor de inferência não conseguiu registrar um backend de '
+          'execução neste aparelho. Detalhes: ${backend.diagnostic}',
+        );
       }
       final repo = LlamaCppRepository();
       final loaded = await repo.loadModel(modelPath);

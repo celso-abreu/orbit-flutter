@@ -8,6 +8,7 @@ SDK Dart: `>=3.6.0 <4.0.0`.
 
 | Pacote | Versão | Uso | Onde |
 |---|---|---|---|
+| `ffi` | ^2.1.0 | `toNativeUtf8`/`calloc` para chamar `ggml_backend_load` com caminho nativo | `services/llama_backend.dart` |
 | `file_picker` | ^8.1.7 | Seleção de anexos (guarda só os nomes) | `_attachFiles` em `main.dart` |
 | `firebase_auth` | ^6.1.2 | Credencial Firebase opcional do serviço de autenticação (sem tela de login no app) | `services/orbit_auth_service.dart` |
 | `firebase_core` | ^4.2.1 | Inicialização do Firebase | `createOrbitAuthService` em `services/orbit_auth_service.dart` |
