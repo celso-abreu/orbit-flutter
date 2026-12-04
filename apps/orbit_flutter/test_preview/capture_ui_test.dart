@@ -141,6 +141,11 @@ void main() {
       await _openFirstConversation(tester);
       await _startGeneration(tester);
       await _shot(tester, '08-gerando-mobile', settle: false);
+      // Encerra o stream demonstrativo antes do fim do teste: a geração usa
+      // `Future.delayed` encadeado, que o binding acusaria como timer pendente.
+      await tester.tap(find.byTooltip('Parar resposta'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '08-geracao-interrompida');
     });
 
     testWidgets('10 menu da conversa', (tester) async {
