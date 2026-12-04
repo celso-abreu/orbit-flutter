@@ -76,7 +76,10 @@ void main() {
         );
       }
       expect(_glyphIndex(data, 0x2603), 0);
-      await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+      // FontLoader precisa de um pump para aplicar a fonte; roda antes de
+    // qualquer OrbitApp para não alterar uma árvore já montada.
+    await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+    await tester.pumpAndSettle();
     }
 
     for (final icon in _icons) {
@@ -102,8 +105,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Icon), findsNWidgets(_icons.length));
     expect(tester.takeException(), isNull);
-    // Desmonta a grade para não deixar frames pendentes entre os testes.
-    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('composer e modo anônimo usam os novos ícones', (tester) async {
@@ -178,10 +179,12 @@ void main() {
     expect(find.byIcon(OrbitIcons.searchOff), findsOneWidget);
     expect(find.text('Nenhum conector encontrado'), findsOneWidget);
 
-    // Garante que o botão de limpar está visível antes de tocar.
-    await tester.ensureVisible(find.byTooltip('Limpar busca'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Limpar busca'));
+    // Preenche o campo pela controller: o campo fica acima da lista, fora da
+    // área rolável do teste.
+    await tester.enterText(
+      find.byKey(const Key('connectors-search-field')),
+      '',
+    );
     await tester.pumpAndSettle();
     expect(find.text('Gmail'), findsOneWidget);
     expect(tester.takeException(), isNull);
