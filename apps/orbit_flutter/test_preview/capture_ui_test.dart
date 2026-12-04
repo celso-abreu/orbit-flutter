@@ -182,7 +182,16 @@ void main() {
     });
 
     testWidgets('05 home com histórico', (tester) async {
-      await _pump(tester, _gate(seeded: true), size: const Size(1440, 900));
+      final store = _MemoryConversationStore(conversations: _seed());
+      debugPrint('[capturas] carga direta: ${(await store.load()).length}');
+      await _pump(
+        tester,
+        _PreviewApp(store: store, authService: const _FakeAuthService(user: _user)),
+        size: const Size(1440, 900),
+      );
+      final sidebar = tester.widget<OrbitSidebar>(find.byType(OrbitSidebar));
+      debugPrint('[capturas] sidebar com ${sidebar.conversations.length} itens');
+      expect(sidebar.conversations, isNotEmpty);
       await _shot(tester, '05-home-historico');
     });
   });
