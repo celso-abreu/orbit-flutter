@@ -50,11 +50,11 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `OrbitDestination` | enum | 5-16 |
 | `NavigationSnapshot` | class | 17-29 |
 
-## `apps/orbit_flutter/lib/orbit_apple_tokens.dart` (132 linhas, 4.1 KB)
+## `apps/orbit_flutter/lib/orbit_apple_tokens.dart` (134 linhas, 4.1 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `OrbitAppleTokens` | class | 8-132 |
+| `OrbitAppleTokens` | class | 8-134 |
 
 ## `apps/orbit_flutter/lib/orbit_icons.dart` (225 linhas, 5.1 KB)
 
