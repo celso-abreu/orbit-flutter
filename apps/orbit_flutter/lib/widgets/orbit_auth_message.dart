@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../orbit_apple_tokens.dart';
 
 class OrbitAuthMessage extends StatelessWidget {
-  const OrbitAuthMessage(this.message, {this.isError = false});
+  const OrbitAuthMessage(this.message, {super.key, this.isError = false});
 
   final String message;
   final bool isError;

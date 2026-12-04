@@ -9,7 +9,7 @@ import '../widgets/orbit_auth_message.dart';
 import '../widgets/orbit_loading_indicator.dart';
 
 class GoogleSignInScreen extends StatefulWidget {
-  const GoogleSignInScreen({
+  const GoogleSignInScreen({super.key,
     required this.authService,
     required this.onContinueAsGuest,
     this.sessionError,

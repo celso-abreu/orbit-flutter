@@ -5,7 +5,7 @@ import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
 import '../navigation/conversation_action.dart';
 class OrbitConversationRow extends StatelessWidget {
-  const OrbitConversationRow({
+  const OrbitConversationRow({super.key,
     required this.conversation,
     required this.selected,
     required this.onTap,

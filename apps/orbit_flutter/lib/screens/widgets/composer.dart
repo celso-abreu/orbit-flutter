@@ -6,7 +6,7 @@ import '../../widgets/orbit_loading_indicator.dart';
 enum ComposerAddAction { camera, gallery, files, connectors }
 
 class OrbitComposer extends StatefulWidget {
-  const OrbitComposer({
+  const OrbitComposer({super.key,
     required this.controller,
     required this.focusNode,
     required this.attachments,
@@ -31,13 +31,13 @@ class OrbitComposer extends StatefulWidget {
   final VoidCallback onStop;
 
   @override
-  State<OrbitComposer> createState() => OrbitComposerState();
+  State<OrbitComposer> createState() => _OrbitComposerState();
 }
 
-class OrbitComposerState extends State<OrbitComposer> {
+class _OrbitComposerState extends State<OrbitComposer> {
   final GlobalKey _fieldSubtreeKey = GlobalKey();
 
-  void _handleAddAction(_ComposerAddAction action) {
+  void _handleAddAction(ComposerAddAction action) {
     switch (action) {
       case ComposerAddAction.files:
         widget.onAttach();
@@ -126,7 +126,7 @@ class OrbitComposerState extends State<OrbitComposer> {
         icon: icon,
       );
 
-  Widget _buildAddMenu() => PopupMenuButton<_ComposerAddAction>(
+  Widget _buildAddMenu() => PopupMenuButton<ComposerAddAction>(
         key: const Key('composer-add-menu'),
         tooltip: 'Adicionar conteúdo',
         offset: const Offset(0, -210),
@@ -335,7 +335,7 @@ class OrbitComposerState extends State<OrbitComposer> {
 }
 
 class ComposerAddMenuItem extends StatelessWidget {
-  const ComposerAddMenuItem({required this.icon, required this.label});
+  const ComposerAddMenuItem({super.key,required this.icon, required this.label});
 
   final IconData icon;
   final String label;

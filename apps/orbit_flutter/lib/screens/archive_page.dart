@@ -10,7 +10,7 @@ import '../widgets/orbit_service_icon.dart';
 import '../widgets/orbit_surface_card.dart';
 
 class ArchivePage extends StatelessWidget {
-  const ArchivePage({
+  const ArchivePage({super.key,
     required this.conversations,
     required this.onRestore,
     required this.onDelete,
@@ -61,7 +61,7 @@ class ArchivePage extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   for (final conversation in entry.value) ...[
-                    _ArchiveConversationRow(
+                    ArchiveConversationRow(
                       conversation: conversation,
                       onRestore: () => onRestore(conversation),
                       onDelete: () => onDelete(conversation),
@@ -90,8 +90,9 @@ class ArchiveEmptyState extends StatelessWidget {
       );
 }
 
-class _ArchiveConversationRow extends StatelessWidget {
-  const _ArchiveConversationRow({
+class ArchiveConversationRow extends StatelessWidget {
+  const ArchiveConversationRow({
+    super.key,
     required this.conversation,
     required this.onRestore,
     required this.onDelete,
@@ -138,7 +139,7 @@ class _ArchiveConversationRow extends StatelessWidget {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _ArchiveConversationDetails(conversation: conversation),
+                  ArchiveConversationDetails(conversation: conversation),
                   const SizedBox(height: 12),
                   Align(alignment: Alignment.centerRight, child: actions),
                 ],
@@ -147,7 +148,7 @@ class _ArchiveConversationRow extends StatelessWidget {
                 children: [
                   Expanded(
                     child:
-                        _ArchiveConversationDetails(conversation: conversation),
+                        ArchiveConversationDetails(conversation: conversation),
                   ),
                   const SizedBox(width: 8),
                   actions,
@@ -158,8 +159,9 @@ class _ArchiveConversationRow extends StatelessWidget {
   }
 }
 
-class _ArchiveConversationDetails extends StatelessWidget {
-  const _ArchiveConversationDetails({required this.conversation});
+class ArchiveConversationDetails extends StatelessWidget {
+  const ArchiveConversationDetails({
+    super.key, required this.conversation});
 
   final Conversation conversation;
 

@@ -24,5 +24,3 @@ class GoogleConnector {
   /// Escopos OAuth somente leitura usados ao conectar o serviço.
   final List<String> scopes;
 }
-
-import 'package:flutter/widgets.dart';

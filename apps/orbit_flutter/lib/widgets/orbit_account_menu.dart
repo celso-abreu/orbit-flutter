@@ -6,7 +6,7 @@ import '../services/orbit_auth_service.dart';
 enum AccountMenuAction { signIn, signOut }
 
 class OrbitAccountMenu extends StatelessWidget {
-  const OrbitAccountMenu({
+  const OrbitAccountMenu({super.key,
     required this.user,
     required this.isGuest,
     required this.onSignIn,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 class OrbitSidebarDragHandle extends StatefulWidget {
-  const OrbitSidebarDragHandle({
+  const OrbitSidebarDragHandle({super.key,
     required this.systemGestureInset,
     required this.onOpen,
   });
@@ -9,10 +9,10 @@ class OrbitSidebarDragHandle extends StatefulWidget {
   final VoidCallback onOpen;
 
   @override
-  State<OrbitSidebarDragHandle> createState() => OrbitSidebarDragHandleState();
+  State<OrbitSidebarDragHandle> createState() => _OrbitSidebarDragHandleState();
 }
 
-class OrbitSidebarDragHandleState extends State<OrbitSidebarDragHandle> {
+class _OrbitSidebarDragHandleState extends State<OrbitSidebarDragHandle> {
   static const _minimumDragDistance = 24.0;
   static const _minimumFlingVelocity = 250.0;
   double _dragDistance = 0;

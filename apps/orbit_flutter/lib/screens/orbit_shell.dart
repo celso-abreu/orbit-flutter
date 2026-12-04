@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/conversation.dart';
@@ -19,9 +21,9 @@ import 'connectors_page.dart';
 import 'conversation_view.dart';
 import 'welcome_panel.dart';
 import 'widgets/composer.dart';
-import 'widgets/orbit_sidebar.dart';
-import 'widgets/orbit_sidebar_drag_handle.dart';
-import 'widgets/workspace_header.dart';
+import '../widgets/orbit_sidebar.dart';
+import '../widgets/orbit_sidebar_drag_handle.dart';
+import '../widgets/workspace_header.dart';
 
 /// Conversas anônimas existem só em memória e nunca entram no histórico.
 bool isAnonymousConversation(Conversation conversation) =>
@@ -98,6 +100,10 @@ class _OrbitShellState extends State<OrbitShell> {
   Future<void> _saveHistory() async {
     final persistent =
         _conversations.where((c) => !isAnonymousConversation(c)).toList();
+    final previous = _lastSavedConversations;
+    if (previous != null && _sameConversations(previous, persistent)) {
+      return;
+    }
     try {
       await widget.store.save(persistent);
       _lastSavedConversations = List.of(persistent);
@@ -105,6 +111,21 @@ class _OrbitShellState extends State<OrbitShell> {
       if (!mounted) return;
       _showMessage('Não foi possível salvar o histórico: $error');
     }
+  }
+
+  /// Compara dois históricos por referência dos itens, que são imutáveis.
+  ///
+  /// Evita regravar o mesmo JSON quando nada mudou (por exemplo ao parar uma
+  /// geração que não produziu novas palavras).
+  static bool _sameConversations(
+    List<Conversation> previous,
+    List<Conversation> next,
+  ) {
+    if (previous.length != next.length) return false;
+    for (var index = 0; index < previous.length; index++) {
+      if (!identical(previous[index], next[index])) return false;
+    }
+    return true;
   }
 
   /// Conversas visíveis (não anônimas), da mais recente para a mais antiga.
@@ -692,7 +713,7 @@ class _OrbitShellState extends State<OrbitShell> {
                     ),
                     actions: [
                       if (widget.authService != null)
-                        _AccountMenu(
+                        OrbitAccountMenu(
                           user: widget.authUser,
                           isGuest: widget.isGuest,
                           onSignIn: _signInToOrbit,
@@ -730,7 +751,7 @@ class _OrbitShellState extends State<OrbitShell> {
                       child: Column(
                         children: [
                           if (isDesktop)
-                            _WorkspaceHeader(
+                            WorkspaceHeader(
                               title: _page == OrbitDestination.home
                                   ? selected?.title ?? _page.title
                                   : _page.title,
@@ -745,7 +766,7 @@ class _OrbitShellState extends State<OrbitShell> {
                               onConversationAction: _handleConversationAction,
                               accountMenu: widget.authService == null
                                   ? null
-                                  : _AccountMenu(
+                                  : OrbitAccountMenu(
                                       user: widget.authUser,
                                       isGuest: widget.isGuest,
                                       onSignIn: _signInToOrbit,
@@ -818,7 +839,7 @@ class _OrbitShellState extends State<OrbitShell> {
             generatingTurnId: _isGenerating ? _activeTurnId : null,
           );
         }
-        return const _WelcomePanel();
+        return const WelcomePanel();
     }
   }
 

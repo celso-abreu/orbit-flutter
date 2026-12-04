@@ -5,7 +5,7 @@ import '../navigation/conversation_action.dart';
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
 class WorkspaceHeader extends StatelessWidget {
-  const WorkspaceHeader({
+  const WorkspaceHeader({super.key,
     required this.title,
     required this.conversation,
     required this.isWorkspaceScreen,

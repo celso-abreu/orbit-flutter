@@ -4,7 +4,7 @@ import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
 import 'orbit_loading_indicator.dart';
 class ConnectorActionButton extends StatelessWidget {
-  const ConnectorActionButton({
+  const ConnectorActionButton({super.key,
     required this.connectorName,
     required this.connected,
     required this.connecting,

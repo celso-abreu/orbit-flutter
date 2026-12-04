@@ -21,7 +21,7 @@ enum ConnectorFilter {
 }
 
 class ConnectorsPage extends StatefulWidget {
-  const ConnectorsPage({
+  const ConnectorsPage({super.key,
     required this.connectors,
     required this.connectedServices,
     required this.accountEmail,
@@ -38,10 +38,10 @@ class ConnectorsPage extends StatefulWidget {
   final VoidCallback onDisconnect;
 
   @override
-  State<ConnectorsPage> createState() => ConnectorsPageState();
+  State<ConnectorsPage> createState() => _ConnectorsPageState();
 }
 
-class ConnectorsPageState extends State<ConnectorsPage> {
+class _ConnectorsPageState extends State<ConnectorsPage> {
   final TextEditingController _searchController = TextEditingController();
   ConnectorFilter _selectedFilter = ConnectorFilter.all;
   String _searchQuery = '';
@@ -97,7 +97,7 @@ class ConnectorsPageState extends State<ConnectorsPage> {
                   'Conecte apenas o que deseja consultar. Todas as permissões são somente leitura.',
             ),
             if (widget.accountEmail != null) ...[
-              _ConnectedAccountCard(
+              ConnectedAccountCard(
                 email: widget.accountEmail!,
                 enabled: widget.connectingServiceId == null,
                 onDisconnect: widget.onDisconnect,
@@ -171,7 +171,7 @@ class ConnectorsPageState extends State<ConnectorsPage> {
             ),
             const SizedBox(height: 24),
             if (showSections) ...[
-              _ConnectorSection(
+              ConnectorSection(
                 title: 'Comunicação e agenda',
                 connectors: communicationConnectors,
                 connectedServices: widget.connectedServices,
@@ -179,7 +179,7 @@ class ConnectorsPageState extends State<ConnectorsPage> {
                 onConnect: widget.onConnect,
               ),
               const SizedBox(height: 24),
-              _ConnectorSection(
+              ConnectorSection(
                 title: 'Arquivos e conteúdo',
                 connectors: contentConnectors,
                 connectedServices: widget.connectedServices,
@@ -187,7 +187,7 @@ class ConnectorsPageState extends State<ConnectorsPage> {
                 onConnect: widget.onConnect,
               ),
             ] else if (matchingConnectors.isNotEmpty) ...[
-              _ConnectorSection(
+              ConnectorSection(
                 title: _selectedFilter == ConnectorFilter.communication
                     ? 'Comunicação e agenda'
                     : _selectedFilter == ConnectorFilter.content
@@ -285,8 +285,9 @@ class ConnectorsPageState extends State<ConnectorsPage> {
   }
 }
 
-class _ConnectorSection extends StatelessWidget {
-  const _ConnectorSection({
+class ConnectorSection extends StatelessWidget {
+  const ConnectorSection({
+    super.key,
     required this.title,
     required this.connectors,
     required this.connectedServices,
@@ -318,7 +319,7 @@ class _ConnectorSection extends StatelessWidget {
             child: Column(
               children: [
                 for (var index = 0; index < connectors.length; index++) ...[
-                  _ConnectorServiceRow(
+                  ConnectorServiceRow(
                     connector: connectors[index],
                     connected: connectedServices.contains(connectors[index].id),
                     connecting: connectingServiceId == connectors[index].id,
@@ -341,8 +342,9 @@ class _ConnectorSection extends StatelessWidget {
       );
 }
 
-class _ConnectedAccountCard extends StatelessWidget {
-  const _ConnectedAccountCard({
+class ConnectedAccountCard extends StatelessWidget {
+  const ConnectedAccountCard({
+    super.key,
     required this.email,
     required this.enabled,
     required this.onDisconnect,
@@ -400,8 +402,9 @@ class _ConnectedAccountCard extends StatelessWidget {
   }
 }
 
-class _ConnectorServiceRow extends StatelessWidget {
-  const _ConnectorServiceRow({
+class ConnectorServiceRow extends StatelessWidget {
+  const ConnectorServiceRow({
+    super.key,
     required this.connector,
     required this.connected,
     required this.connecting,
@@ -419,7 +422,7 @@ class _ConnectorServiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLargeText = OrbitAppleTokens.usesLargeText(context);
     final status = connected ? 'Conectado' : 'Não conectado';
-    final action = _ConnectorAction(
+    final action = ConnectorActionButton(
       connectorName: connector.name,
       connected: connected,
       connecting: connecting,
@@ -476,53 +479,6 @@ class _ConnectorServiceRow extends StatelessWidget {
                   action,
                 ],
               ),
-      ),
-    );
-  }
-}
-
-class OrbitServiceIcon extends StatelessWidget {
-  const OrbitServiceIcon({required this.icon, this.asset});
-
-  final IconData icon;
-  final String? asset;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget iconContent;
-    if (asset == null) {
-      iconContent = Icon(icon, size: 22, color: OrbitAppleTokens.primaryLabel);
-    } else {
-      iconContent = SizedBox(
-        width: 24,
-        height: 24,
-        child: asset!.endsWith('.svg')
-            ? SvgPicture.asset(
-                asset!,
-                fit: BoxFit.contain,
-              )
-            : Image.asset(
-                asset!,
-                fit: BoxFit.contain,
-                excludeFromSemantics: true,
-              ),
-      );
-    }
-
-    return Container(
-      width: OrbitAppleTokens.controlMinSize,
-      height: OrbitAppleTokens.controlMinSize,
-      decoration: const BoxDecoration(
-        color: OrbitAppleTokens.controlSurface,
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: ExcludeSemantics(
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: Center(child: iconContent),
-        ),
       ),
     );
   }

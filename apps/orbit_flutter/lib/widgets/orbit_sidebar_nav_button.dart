@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
 class OrbitSidebarNavButton extends StatelessWidget {
-  const OrbitSidebarNavButton({
+  const OrbitSidebarNavButton({super.key,
     required this.icon,
     required this.label,
     required this.selected,
