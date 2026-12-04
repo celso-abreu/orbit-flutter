@@ -17,6 +17,7 @@ Pipelines:
 | `.github/workflows/ci.yml` | push em `main`, pull request e manual | `dart format` (verificação), `flutter analyze`, `flutter test` e build do APK Android |
 | `.github/workflows/release-apk.yml` | push em `main` ou manual | compila o APK e publica no Release `apk-latest` e no branch `release-apk` |
 | `.github/workflows/ai-docs.yml` | push/PR em `main` | valida a documentação e o índice de símbolos (`tools/`) |
+| `.github/workflows/diagnostics.yml` | manual | publica versões do SDK, `pub outdated`, análise e testes no branch `ci-diagnostics` |
 
 Pull requests validam o código sem publicar releases. A publicação usa `GITHUB_TOKEN` e os secrets de assinatura descritos abaixo.
 
