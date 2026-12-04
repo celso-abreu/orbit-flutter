@@ -112,6 +112,13 @@ void main() {
       await _shot(tester, '02-login-erro');
     });
 
+    testWidgets('02b entrada como convidado', (tester) async {
+      await _pump(tester, _app(user: null), size: const Size(1440, 900));
+      await _enterAsGuest(tester);
+      await _shot(tester, '02b-convidado-desktop');
+      await _shot(tester, '02b-convidado-mobile', size: const Size(390, 844));
+    });
+
     testWidgets('03 home vazia', (tester) async {
       await _pump(tester, _app(), size: const Size(1440, 900));
       await _shot(tester, '03-home-vazia-desktop');
@@ -348,10 +355,20 @@ void main() {
 // Montagem
 // ---------------------------------------------------------------------------
 
-Widget _app({ConversationStore? store, OrbitAuthUser? user}) => _PreviewApp(
+Widget _app({
+  ConversationStore? store,
+  OrbitAuthUser? user = _user,
+}) => _PreviewApp(
   store: store ?? _MemoryConversationStore(),
   authService: _FakeAuthService(user: user),
 );
+
+/// Caminho real de entrada sem conta: o gate mostra o login e o acesso de
+/// convidado (disponível fora de release) abre o shell.
+Future<void> _enterAsGuest(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('continue-as-guest-button')));
+  await tester.pumpAndSettle();
+}
 
 /// Tela isolada dentro do tema real do app.
 Widget _scaffolded(Widget child) =>
