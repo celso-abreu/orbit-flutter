@@ -62,6 +62,35 @@ jobs:
           } > "$out" 2>&1
           echo '--- report collected'
           grep -E 'error •|warning •|issues found|All tests passed|Some tests failed|\+[0-9]+.*:' "$out" | tail -40
+      - name: Android build diagnostics
+        if: always()
+        continue-on-error: true
+        run: |
+          set +e
+          out="$RUNNER_TEMP/android.md"
+          {
+            echo '### generate runner'
+            flutter create --no-pub --project-name orbit_flutter --org com.orbitapp --platforms android .ci_scaffold 2>&1 | tail -5
+            cp -R .ci_scaffold/android ./android
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts 2>/dev/null
+            echo '### pub get'
+            flutter pub get 2>&1 | tail -3
+            echo '### pub cache'
+            echo "PUB_CACHE=${PUB_CACHE:-unset} HOME=$HOME"
+            ls -d "$HOME"/.pub-cache/hosted/pub.dev/file_picker* 2>&1 | head
+            ls -d "$HOME"/.pub-cache/hosted/pub.dev/android_file_picker* 2>&1 | head
+            echo '### file_picker tree'
+            find "$HOME/.pub-cache/hosted/pub.dev" -maxdepth 3 -name '*.gradle*' -path '*file_picker*' 2>&1 | head -20
+            echo '### gradle compileSdk declarations'
+            grep -rIn --include='build.gradle' --include='build.gradle.kts' -E 'compileSdk' "$HOME/.pub-cache/hosted/pub.dev/file_picker-"* 2>&1 | head -20
+            echo '### old patch step (verbatim)'
+            plugin_gradle="$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) -print -quit)"
+            echo "plugin_gradle=$plugin_gradle"
+            echo '### build apk'
+            flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID= 2>&1 | tail -40
+          } > "$out" 2>&1
+          echo '--- android diagnostics collected'
+          tail -c 3000 "$out"
       - name: Publish diagnostics and patch
         if: always()
         working-directory: .
@@ -70,6 +99,10 @@ jobs:
         run: |
           set -e
           cp "$RUNNER_TEMP/report.md" ./diag-report.md
+          if [ -f "$RUNNER_TEMP/android.md" ]; then
+            printf '\n' >> ./diag-report.md
+            cat "$RUNNER_TEMP/android.md" >> ./diag-report.md
+          fi
           git --no-pager diff > ./codemod.diff || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
