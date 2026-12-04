@@ -8,7 +8,12 @@ on:
   workflow_dispatch:
   push:
     paths:
+      # Capturas do app real: qualquer mudança em `lib/` ou nos assets pode
+      # mudar o desenho das telas, então recapturamos também por isso.
       - 'apps/orbit_flutter/test_preview/**'
+      - 'apps/orbit_flutter/lib/**'
+      - 'apps/orbit_flutter/assets/**'
+      - 'apps/orbit_flutter/pubspec.yaml'
       - '.github/workflows/design-captures.yml'
 
 permissions:
