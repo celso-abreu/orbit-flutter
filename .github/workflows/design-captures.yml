@@ -59,10 +59,10 @@ jobs:
           blocks = []
           for index, line in enumerate(lines):
               if 'EXCEPTION CAUGHT' in line:
-                  blocks.append(lines[index:index + 26])
+                  blocks.append(lines[max(0, index - 6):index + 22][::-1])
           # Todos os blocos de exceção, em ordem, cabendo no limite do check
           # (50 anotações / ~64 KB). O primeiro bloco costuma bastar.
-          for block in blocks[:6]:
+          for block in blocks[:3]:
               for line in block:
                   if line.strip():
                       print('::error::' + esc(line))
