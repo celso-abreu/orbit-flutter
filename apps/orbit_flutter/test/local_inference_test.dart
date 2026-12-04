@@ -59,6 +59,78 @@ void main() {
     });
   });
 
+  group('describeLoadError', () {
+    // Regressão do LFM2.5 1.2B / Qwen3.5 0.8B: o caminho do modelo termina
+    // em '.gguf' e vazava para qualquer mensagem do llama.cpp, que classifi-
+    // cava a falha como 'arquivo corrompido' e apagava um GGUF válido.
+    const path = '/data/user/0/ai.orbit/app/files/models/'
+        'LFM2.5-1.2B-Instruct-Q4_K_M.gguf';
+
+    test('caminho .gguf na mensagem não vira '
+        'falso positivo de arquivo corrompido', () {
+      final (message, corrupt) = describeLoadError(
+        Exception('ModelLoadException: error loading model hyperparameters: '
+            'key not found in model: lfm2.rope.dimension_sections ($path)'),
+        modelPath: path,
+      );
+
+      expect(corrupt, isFalse);
+      expect(message, contains('incompatível'));
+      expect(message, isNot(contains('corrompido')));
+    });
+
+    test('arquitetura desconhecida aponta para outro modelo', () {
+      final (message, corrupt) = describeLoadError(
+        Exception('llama_model_load: unknown model architecture: qwen35'),
+        modelPath: path,
+      );
+
+      expect(corrupt, isFalse);
+      expect(message, contains('arquitetura'));
+    });
+
+    test('mágia inválida é o único caminho a sugerir novo download', () {
+      final (message, corrupt) = describeLoadError(
+        Exception('invalid magic: expected GGUF header'),
+        modelPath: path,
+      );
+
+      expect(corrupt, isTrue);
+      expect(message, contains('corrompido'));
+    });
+
+    test('tensor ilegível (download truncado) pede novo download', () {
+      final (message, corrupt) = describeLoadError(
+        Exception('gguf_file_create: failed to read tensor data'),
+        modelPath: path,
+      );
+
+      expect(corrupt, isTrue);
+      expect(message, contains('corrompido'));
+    });
+
+    test('falta de memória não apaga o arquivo', () {
+      final (message, corrupt) = describeLoadError(
+        Exception('failed to allocate tensor buffer: out of memory'),
+        modelPath: path,
+      );
+
+      expect(corrupt, isFalse);
+      expect(message, contains('memória'));
+    });
+
+    test('erro desconhecido mostra o detalhe do llama.cpp', () {
+      final (message, corrupt) = describeLoadError(
+        Exception('algo inesperado aconteceu'),
+        modelPath: path,
+      );
+
+      expect(corrupt, isFalse);
+      expect(message, contains('llama.cpp:'));
+      expect(message, contains('algo inesperado aconteceu'));
+    });
+  });
+
   group('LocalInferenceService', () {
     test('carrega o modelo uma única vez e troca ao mudar', () async {
       final engines = <_FakeEngine>[];

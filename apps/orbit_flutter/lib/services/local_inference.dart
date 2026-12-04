@@ -3,6 +3,7 @@ import 'package:llm_llamacpp/llm_llamacpp.dart';
 
 import '../models/conversation.dart';
 import '../models/llm_model.dart';
+import 'gguf_file.dart';
 
 /// Papel de uma mensagem no histórico enviado ao modelo.
 enum InferenceRole { system, user, assistant }
@@ -155,6 +156,24 @@ class LlamaCppEngine implements LocalInferenceEngine {
   Future<void> load(LlmModel model, String modelPath) async {
     await unload();
     try {
+      // Só marcamos o arquivo como corrompido quando a nossa própria
+      // inspeção falha: a mágia 'GGUF' no início do arquivo é a prova
+      // concreta de que o download chegou inteiro. Sem isso, qualquer
+      // texto de erro do llama.cpp (que cita o caminho '*.gguf') era
+      // confundido com arquivo danificado e o app apagava um GGUF válido.
+      try {
+        if (await ggufFileLooksInvalid(modelPath)) {
+          throw const InferenceException(
+            'o arquivo do modelo veio corrompido e foi removido. '
+            'Baixe de novo na tela Modelos.',
+            corruptFile: true,
+          );
+        }
+      } on InferenceException {
+        rethrow;
+      } catch (_) {
+        // Sem leitura do arquivo (permissão etc.): deixa o llama.cpp julgar.
+      }
       final repo = LlamaCppRepository();
       final loaded = await repo.loadModel(modelPath);
       final chat = LlamaCppChatRepository.withModel(
@@ -169,7 +188,9 @@ class LlamaCppEngine implements LocalInferenceEngine {
       _modelPath = loaded.path;
     } catch (error) {
       await _disposeQuietly();
-      final (message, corruptFile) = _describeLoadError(error);
+      if (error is InferenceException) rethrow;
+      final (message, corruptFile) =
+          describeLoadError(error, modelPath: modelPath);
       throw InferenceException(message, corruptFile: corruptFile);
     }
   }
@@ -220,9 +241,21 @@ class LlamaCppEngine implements LocalInferenceEngine {
 /// Classifica o erro de carregamento em mensagem amigável e informa se o
 /// arquivo GGUF local está corrompido (caso a UI o apague para novo download).
 ///
+/// O caminho do arquivo é removido do texto antes das comparações: todo
+/// modelo termina em `.gguf`, e um `contains('gguf')` ingênuo transformava
+/// qualquer falha do llama.cpp (que cita o caminho) em 'arquivo corrompido'
+/// — apagando um GGUF válido e prendendo o usuário num loop de download.
+///
 /// Retorna `(mensagem, arquivoCorrompido)`.
-(String, bool) _describeLoadError(Object error) {
-  final text = '$error'.toLowerCase();
+(String, bool) describeLoadError(Object error, {String modelPath = ''}) {
+  var text = '$error'.toLowerCase();
+  if (modelPath.isNotEmpty) {
+    text = text.replaceAll(modelPath.toLowerCase(), ' ');
+    final fileName = modelPath.split('/').last.toLowerCase();
+    if (fileName.isNotEmpty) text = text.replaceAll(fileName, ' ');
+    // Sobras do caminho sem a barra completa (ex.: 'files/models/...').
+    text = text.replaceAll('.gguf', ' ');
+  }
   if (text.contains('architecture')) {
     return (
       'a versão do app ainda não suporta a arquitetura deste modelo. '
@@ -230,28 +263,46 @@ class LlamaCppEngine implements LocalInferenceEngine {
       false,
     );
   }
-  if (text.contains('tensor') ||
-      text.contains('gguf') ||
-      text.contains('magic') ||
-      text.contains('corrupt')) {
-    return (
-      'o arquivo do modelo veio corrompido e foi removido. '
-      'Baixe de novo na tela Modelos.',
-      true,
-    );
-  }
+  // 'ram' com fronteira de palavra: sem isso, 'hyperparameters' (comum em
+  // erros do llama.cpp) dispara o ramo de memória por engano.
   if (text.contains('memory') ||
       text.contains('alloc') ||
-      text.contains('ram')) {
+      RegExp(r'\bram\b').hasMatch(text) ||
+      text.contains('memória')) {
     return (
       'o aparelho ficou sem memória para carregar este modelo. '
       'Feche outros apps ou escolha um modelo menor.',
       false,
     );
   }
+  // Só marcamos como corrompido com indícios explícitos de arquivo danificado
+  // (mágia invalidada, dados de tensor ilegíveis, transferência cortada).
+  // A prova principal é a inspeção própria feita antes de carregar.
+  if (text.contains('magic') ||
+      text.contains('corrupt') ||
+      text.contains('truncat') ||
+      text.contains('tensor')) {
+    return (
+      'o arquivo do modelo veio corrompido e foi removido. '
+      'Baixe de novo na tela Modelos.',
+      true,
+    );
+  }
+  if (text.contains('key not found in model')) {
+    return (
+      'este modelo é incompatível com o motor de inferência do app: faltam '
+      'informações no arquivo GGUF. Escolha outro modelo na tela Modelos.',
+      false,
+    );
+  }
+  final detail = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final snippet = detail.length > 110
+      ? '${detail.substring(0, 110)}…'
+      : detail;
   return (
     'não foi possível carregar o modelo no aparelho. '
-    'Tente novamente em instantes.',
+    'Tente novamente em instantes ou escolha outro modelo na tela Modelos.'
+    '${snippet.isNotEmpty ? ' (llama.cpp: $snippet)' : ''}',
     false,
   );
 }

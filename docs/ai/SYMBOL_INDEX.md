@@ -156,31 +156,39 @@ Use para ler apenas o trecho necessario (intervalo de linhas) em vez do arquivo 
 | `ConversationStore` | class | 7-10 |
 | `SharedPreferencesConversationStore` | class | 12-42 |
 
-## `apps/orbit_flutter/lib/services/local_inference.dart` (257 linhas, 8.0 KB)
+## `apps/orbit_flutter/lib/services/gguf_file.dart` (46 linhas, 1.6 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `InferenceRole` | enum | 8-10 |
-| `InferenceMessage` | class | 11-18 |
-| `kOrbitSystemPrompt` | const | 19-24 |
-| `kInferenceHistoryTurns` | const | 25-27 |
-| `InferenceException` | class | 28-73 |
-| `LocalInferenceEngine` | class | 74-88 |
-| `LocalInferenceService` | class | 89-144 |
-| `LlamaCppEngine` | class | 145-257 |
+| `kGgufMagicBytes` | const | 4-6 |
+| `hasGgufMagic` | func | 7-15 |
+| `hasGgufMagicFile` | func | 16-34 |
+| `ggufFileLooksInvalid` | func | 35-46 |
 
-## `apps/orbit_flutter/lib/services/model_downloads.dart` (488 linhas, 15.6 KB)
+## `apps/orbit_flutter/lib/services/local_inference.dart` (308 linhas, 10.4 KB)
 
 | Simbolo | Tipo | Linhas |
 |---|---|---|
-| `ModelDownloadStatus` | enum | 10-13 |
-| `ModelDownloadState` | class | 14-42 |
-| `DownloadOverview` | class | 43-69 |
-| `ModelDownloadManager` | class | 70-452 |
-| `_ggufMagicBytes` | const | 453 |
+| `InferenceRole` | enum | 9-11 |
+| `InferenceMessage` | class | 12-19 |
+| `kOrbitSystemPrompt` | const | 20-25 |
+| `kInferenceHistoryTurns` | const | 26-28 |
+| `InferenceException` | class | 29-74 |
+| `LocalInferenceEngine` | class | 75-89 |
+| `LocalInferenceService` | class | 90-145 |
+| `LlamaCppEngine` | class | 146-308 |
+
+## `apps/orbit_flutter/lib/services/model_downloads.dart` (494 linhas, 16.0 KB)
+
+| Simbolo | Tipo | Linhas |
+|---|---|---|
+| `ModelDownloadStatus` | enum | 11-14 |
+| `ModelDownloadState` | class | 15-43 |
+| `DownloadOverview` | class | 44-70 |
+| `ModelDownloadManager` | class | 71-453 |
 | `_DownloadHttpException` | class | 455-462 |
-| `_describeDownloadError` | func | 464-475 |
-| `formatDownloadSize` | func | 476-488 |
+| `_describeDownloadError` | func | 464-481 |
+| `formatDownloadSize` | func | 482-494 |
 
 ## `apps/orbit_flutter/lib/services/model_settings_store.dart` (29 linhas, 1.0 KB)
 

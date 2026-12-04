@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/llm_model.dart';
+import 'gguf_file.dart';
 
 /// Estado do download de um modelo GGUF em um instante.
 enum ModelDownloadStatus { idle, downloading, completed, error }
@@ -342,10 +343,26 @@ class ModelDownloadManager {
         await fileSink.close();
         sink = null;
 
+        // O servidor informou o tamanho total e veio menos? A conexão foi
+        // cortada no meio: o parcial fica no disco para a próxima retomada
+        // (via cabeçalho Range) e nenhum GGUF truncado vira 'concluído'.
+        if (total > 0 && received != total) {
+          return _setState(
+            modelId,
+            ModelDownloadState(
+              status: ModelDownloadStatus.error,
+              receivedBytes: received,
+              totalBytes: total,
+              errorMessage: 'A transferência foi cortada antes do fim. '
+                  'Toque em Baixar para retomar de onde parou.',
+            ),
+          );
+        }
+
         // Todo GGUF começa com os bytes mágicos 'GGUF'; qualquer outra
         // coisa (página de erro, transferência cortada) vira estado de erro
         // com o arquivo descartado, em vez de um 'concluído' falso.
-        if (!await _hasGgufMagic(partialFile)) {
+        if (!await hasGgufMagicFile(partialFile)) {
           await partialFile.delete();
           return _setState(
             modelId,
@@ -401,20 +418,6 @@ class ModelDownloadManager {
     }
   }
 
-  Future<bool> _hasGgufMagic(File file) async {
-    final raf = await file.open();
-    try {
-      final header = await raf.read(4);
-      return header.length == 4 &&
-          header[0] == _ggufMagicBytes[0] &&
-          header[1] == _ggufMagicBytes[1] &&
-          header[2] == _ggufMagicBytes[2] &&
-          header[3] == _ggufMagicBytes[3];
-    } finally {
-      await raf.close();
-    }
-  }
-
   ModelDownloadState _setState(String modelId, ModelDownloadState state) {
     listenable(modelId).value = state;
     var count = 0;
@@ -449,9 +452,6 @@ class ModelDownloadManager {
   }
 }
 
-/// Os quatro bytes iniciais de todo arquivo GGUF ('GGUF' = 0x46554747).
-const List<int> _ggufMagicBytes = <int>[0x47, 0x47, 0x55, 0x46];
-
 class _DownloadHttpException implements Exception {
   const _DownloadHttpException(this.statusCode);
 
@@ -467,6 +467,12 @@ String _describeDownloadError(Object error) {
   }
   if (error is SocketException) {
     return 'Sem conexão estável. Toque em Baixar para retomar quando a rede voltar.';
+  }
+  if (error is HttpException) {
+    // O servidor fechou a conexão no meio da transferência: o parcial fica
+    // no disco e o próximo toque retoma do ponto onde parou.
+    return 'A conexão caiu no meio da transferência. '
+        'Toque em Baixar para retomar de onde parou.';
   }
   return 'Não foi possível baixar o modelo. Toque em Tentar novamente.';
 }

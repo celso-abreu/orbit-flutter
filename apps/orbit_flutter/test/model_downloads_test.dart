@@ -32,6 +32,7 @@ void main() {
   late int statusCode;
   late bool slowChunks;
   late bool serveInvalidGguf;
+  late bool truncateBody;
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('model_downloads');
@@ -39,6 +40,7 @@ void main() {
     statusCode = HttpStatus.ok;
     slowChunks = false;
     serveInvalidGguf = false;
+    truncateBody = false;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     baseUrl = 'http://127.0.0.1:${server.port}';
     server.listen((request) async {
@@ -68,8 +70,10 @@ void main() {
         );
         request.response.add(body.sublist(start));
       } else {
-        request.response.headers
-            .set(HttpHeaders.contentLengthHeader, body.length);
+        request.response.headers.set(
+          HttpHeaders.contentLengthHeader,
+          truncateBody ? body.length + 1024 : body.length,
+        );
         if (slowChunks) {
           for (var offset = 0; offset < body.length; offset += 4096) {
             final end =
@@ -115,6 +119,34 @@ void main() {
     expect(state.status, ModelDownloadStatus.error);
     expect(state.errorMessage, contains('GGUF'));
     expect(File('${tempDir.path}/teste.gguf').existsSync(), isFalse);
+    expect(File('${tempDir.path}/teste.gguf.part').existsSync(), isFalse);
+  });
+
+  test('transferência cortada vira erro mantendo o parcial para retomada',
+      () async {
+    // O servidor anuncia mais bytes do que envia (conexão caiu no meio):
+    // nenhum GGUF truncado pode virar 'concluído', senão o llama.cpp depois
+    // diria 'tensor corrompido' e o app apagaria o arquivo à toa.
+    truncateBody = true;
+
+    final state = await manager().start(_model);
+
+    expect(state.status, ModelDownloadStatus.error);
+    expect(state.errorMessage, isNotNull);
+    expect(File('${tempDir.path}/teste.gguf').existsSync(), isFalse);
+    final partial = File('${tempDir.path}/teste.gguf.part');
+    expect(partial.existsSync(), isTrue);
+    expect(partial.lengthSync(), greaterThan(0));
+
+    // Rede voltou: o botão de baixo retoma do parcial e completa.
+    truncateBody = false;
+    final retried = await manager().start(_model);
+
+    expect(retried.status, ModelDownloadStatus.completed);
+    expect(
+      File('${tempDir.path}/teste.gguf').readAsBytesSync(),
+      _expectedBody(),
+    );
     expect(File('${tempDir.path}/teste.gguf.part').existsSync(), isFalse);
   });
 
