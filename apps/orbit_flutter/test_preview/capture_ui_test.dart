@@ -277,7 +277,13 @@ void main() {
         '',
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Conectados'));
+      final conectados = find.text('Conectados');
+      await tester.scrollUntilVisible(
+        conectados,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(conectados);
       await tester.pumpAndSettle();
       await _shot(tester, '11-conectores-filtro-conectados');
     });
@@ -367,7 +373,9 @@ Future<void> _openConversation(WidgetTester tester, String title) async {
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();
   }
-  await tester.tap(find.text(title).last);
+  // O título aparece truncado na sidebar/drawer, por isso o alvo é o botão
+  // com o nome completo na semântica.
+  await tester.tap(find.bySemanticsLabel('Conversa: $title'));
   await tester.pumpAndSettle();
 }
 
