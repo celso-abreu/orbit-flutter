@@ -70,17 +70,30 @@ jobs:
       - run: flutter pub get
       - name: Set file_picker Android compile SDK
         run: |
-          plugin_gradle="$(find "$HOME/.pub-cache/hosted/pub.dev" -type f \( -path '*/file_picker-*/android/build.gradle' -o -path '*/file_picker-*/android/build.gradle.kts' \) -print -quit)"
-          if [ -z "$plugin_gradle" ]; then
-            echo 'file_picker Android Gradle file not found' >&2
-            exit 1
-          fi
-          if [[ "$plugin_gradle" == *.kts ]]; then
-            sed -E -i 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/' "$plugin_gradle"
-            grep -Eq 'compileSdk[[:space:]]*=[[:space:]]*36' "$plugin_gradle"
-          else
-            sed -E -i 's/compileSdk(Version)?[[:space:]]+[0-9]+/compileSdk 36/' "$plugin_gradle"
-            grep -Eq 'compileSdk(Version)?[[:space:]]+36' "$plugin_gradle"
+          set -u
+          pub_cache="${PUB_CACHE:-$HOME/.pub-cache}/hosted/pub.dev"
+          echo "pub cache: $pub_cache"
+          ls -d "$pub_cache"/file_picker* "$pub_cache"/android_file_picker* 2>/dev/null || true
+
+          patched=0
+          while IFS= read -r gradle_file; do
+            if [[ "$gradle_file" == *.kts ]]; then
+              sed -E -i 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/' "$gradle_file"
+              grep -Eq 'compileSdk[[:space:]]*=[[:space:]]*36' "$gradle_file"
+            else
+              sed -E -i 's/compileSdk(Version)?[[:space:]]+[0-9]+/compileSdk 36/' "$gradle_file"
+              grep -Eq 'compileSdk(Version)?[[:space:]]+36' "$gradle_file"
+            fi
+            echo "patched: $gradle_file"
+            patched=$((patched + 1))
+          done < <(grep -rIl --include='build.gradle' --include='build.gradle.kts' -E 'compileSdk' \
+                     "$pub_cache"/file_picker-* "$pub_cache"/android_file_picker-* 2>/dev/null || true)
+
+          if [ "$patched" -eq 0 ]; then
+            echo 'Nenhum build.gradle do file_picker com compileSdk foi encontrado.'
+            echo 'O plugin pode ja declarar o SDK necessario; o build abaixo e a validacao final.'
+            grep -rIn --include='build.gradle' --include='build.gradle.kts' -E 'compileSdk' \
+              "$pub_cache"/file_picker-* 2>/dev/null | head -20 || true
           fi
       - name: Configure Google sign-in (optional)
         env:
