@@ -30,3 +30,6 @@ key.properties
 
 # Lockfile: commitado para builds reproduzíveis do app
 # (não ignorar apps/orbit_flutter/pubspec.lock)
+
+# Capturas de UI geradas por `.github/workflows/design-captures.yml`
+apps/orbit_flutter/design/captures/

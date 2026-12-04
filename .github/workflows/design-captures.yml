@@ -1,0 +1,48 @@
+name: design-captures
+
+# Gera capturas de UI do app real (widgets, tema, fontes e ícones do Flutter)
+# dentro do ambiente de CI, onde o SDK e o pub.dev estão disponíveis, e publica
+# os PNGs como artifact. Não roda na suíte normal: `test_preview` é um diretório
+# à parte, executado apenas aqui.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/orbit_flutter/test_preview/**'
+      - '.github/workflows/design-captures.yml'
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  capture:
+    name: Capturar telas
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/orbit_flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Flutter version
+        run: flutter --version
+      - name: Dependências
+        run: flutter pub get
+      - name: Capturar telas reais
+        run: flutter test test_preview --update-goldens --reporter expanded
+      - name: Listar capturas
+        run: |
+          find design/captures -name '*.png' -printf '%10s  %p\n' | sort -k2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: orbit-design-captures
+          path: apps/orbit_flutter/design/captures/*.png
+          if-no-files-found: error
+          retention-days: 30
