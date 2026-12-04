@@ -258,6 +258,12 @@ void main() {
   ) async {
     // Regressão: `_loadConversations` gravava a lista sem `setState`, então a
     // sidebar só era preenchida depois de qualquer outra interação.
+    // Em telas >= 900 px a sidebar é montada direto no shell (no mobile ela
+    // vive no drawer e só aparece quando aberta).
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
     final store = _MemoryConversationStore()
       ..conversations = [
         Conversation(
