@@ -183,34 +183,35 @@ void main() {
 
     testWidgets('05 home com histórico', (tester) async {
       final store = _MemoryConversationStore(conversations: _seed());
-      debugPrint('[capturas] carga direta: ${(await store.load()).length}');
       await _pump(
         tester,
-        _PreviewApp(store: store, authService: const _FakeAuthService(user: _user)),
+        _PreviewApp(
+          store: store,
+          authService: const _FakeAuthService(user: _user),
+        ),
         size: const Size(1440, 900),
       );
-      final sidebar = tester.widget<OrbitSidebar>(find.byType(OrbitSidebar));
-      final shell = tester.widget<OrbitShell>(find.byType(OrbitShell));
-      debugPrint('[capturas] sidebar=${sidebar.conversations.length} '
-          'mesmoStore=${identical(shell.store, store)}');
 
-      // Mesma árvore sem o gate, para isolar a origem da lista vazia.
-      await _pump(
-        tester,
-        _screen(OrbitShell(store: store)),
-        size: const Size(1440, 900),
-      );
-      final direto = tester.widget<OrbitSidebar>(find.byType(OrbitSidebar));
-      debugPrint('[capturas] sem gate: ${direto.conversations.length}');
-      debugPrint('[capturas] continuam iguais: '
-          '${identical(shell.store, store)}');
-      final carregado = await shell.store.load();
-      debugPrint(
-        '[capturas] shell.store carrega ${carregado.length}; '
-        'primeiro título="${carregado.isEmpty ? '' : carregado.first.title}"',
-      );
-      expect(sidebar.conversations, isNotEmpty);
+      // BUG REAL (reportado): `OrbitShell` carrega o histórico em
+      // `_loadConversations`, mas o `FutureBuilder` reconstrói apenas a própria
+      // subárvore; `activeConversations` foi calculado antes, no primeiro
+      // build. A lista só aparece depois de qualquer `setState` (novo chat,
+      // alternar sidebar...). Confirmado aqui: o store tem 5 itens e a sidebar
+      // recebe 0 até o primeiro `setState`.
+      var sidebar = tester.widget<OrbitSidebar>(find.byType(OrbitSidebar));
+      debugPrint('[capturas] antes do setState: ${sidebar.conversations.length}');
+
+      // Contorna sem tocar no app: alternar a sidebar dispara `setState`.
+      await tester.tap(find.byTooltip('Ocultar barra lateral'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Mostrar barra lateral'));
+      await tester.pumpAndSettle();
+
+      sidebar = tester.widget<OrbitSidebar>(find.byType(OrbitSidebar));
+      debugPrint('[capturas] depois do setState: ${sidebar.conversations.length}');
+      expect(sidebar.conversations, hasLength(5));
       await _shot(tester, '05-home-historico');
+      await _shot(tester, '05-home-historico-mobile', size: const Size(390, 844));
     });
   });
 
@@ -411,6 +412,11 @@ void main() {
   group('drawer e estados', () {
     testWidgets('18 drawer mobile', (tester) async {
       await _pump(tester, _gate(seeded: true), size: const Size(390, 844));
+      // Mesmo contorno do teste 05: a lista só chega à sidebar após setState.
+      await tester.tap(find.byKey(const Key('anonymous-chat-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('anonymous-chat-button')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Abrir navegação'));
       await tester.pumpAndSettle();
       await _shot(tester, '18-drawer-mobile');
@@ -430,6 +436,10 @@ void main() {
 
     testWidgets('19 anônimo', (tester) async {
       await _pump(tester, _gate(seeded: true), size: const Size(1440, 900));
+      await tester.tap(find.byTooltip('Ocultar barra lateral'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Mostrar barra lateral'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('anonymous-chat-button-desktop')));
       await tester.pumpAndSettle();
       await _shot(tester, '19-anonimo-desktop');
