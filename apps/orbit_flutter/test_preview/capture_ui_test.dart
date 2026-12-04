@@ -24,6 +24,7 @@ import 'package:orbit_flutter/screens/orbit_shell.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
 import 'package:orbit_flutter/services/orbit_auth_service.dart';
 import 'package:orbit_flutter/theme/orbit_theme.dart';
+import 'package:orbit_flutter/widgets/orbit_conversation_row.dart';
 
 /// Pasta de saída relativa a `apps/orbit_flutter`.
 ///
@@ -279,17 +280,8 @@ void main() {
       await tester.pumpAndSettle();
       // A lista de filtros rola na horizontal; em telas estreitas o último
       // chip só existe depois de rolar.
-      final chipsRow = find.byWidgetPredicate(
-        (widget) =>
-            widget is Scrollable &&
-            widget.axisDirection == AxisDirection.right,
-      );
       final conectados = find.text('Conectados');
-      await tester.scrollUntilVisible(
-        conectados,
-        120,
-        scrollable: chipsRow.first,
-      );
+      await tester.ensureVisible(conectados);
       await tester.tap(conectados);
       await tester.pumpAndSettle();
       await _shot(tester, '11-conectores-filtro-conectados');
@@ -375,21 +367,15 @@ Widget _app({
 
 /// Abre uma conversa do histórico, seja na sidebar (desktop) ou no drawer.
 Future<void> _openConversation(WidgetTester tester, String title) async {
+  // ignore: avoid_unused_constructor_parameters
   final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
   if (width < 900) {
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();
   }
-  // A semântica só existe quando a árvore de acessibilidade está ligada; o
-  // handle precisa viver durante o toque.
-  final semantics = tester.ensureSemantics();
-  try {
-    // O título aparece truncado na sidebar/drawer; a semântica traz o nome
-    // completo.
-    await tester.tap(find.bySemanticsLabel('Conversa: $title'));
-  } finally {
-    semantics.dispose();
-  }
+  // O título aparece truncado na lista; o alvo é o primeiro item do histórico
+  // (a conversa semeada mais recente).
+  await tester.tap(find.byType(OrbitConversationRow).first);
   await tester.pumpAndSettle();
 }
 

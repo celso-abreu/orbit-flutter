@@ -76,6 +76,11 @@ jobs:
                       continue
                   reason = candidate
                   break
+              # Primeira moldura do arnês: aponta a linha exata que falhou.
+              for forward in range(index + 1, min(len(lines), index + 40)):
+                  if 'capture_ui_test.dart:' in lines[forward]:
+                      reason += ' @ ' + lines[forward].strip()[:80]
+                      break
               reports.append(f'{name} -> {reason}')
 
           # Uma anotação por teste (o check aceita até 10 por requisição).
