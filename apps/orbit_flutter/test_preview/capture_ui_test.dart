@@ -353,9 +353,8 @@ ThemeData _theme() {
       ),
     ),
     popupMenuTheme: base.popupMenuTheme.copyWith(
-      textStyle:
-          (base.popupMenuTheme.textStyle ?? OrbitAppleTokens.callout)
-              .copyWith(fontFamily: _textFamily),
+      textStyle: (base.popupMenuTheme.textStyle ?? OrbitAppleTokens.callout)
+          .copyWith(fontFamily: _textFamily),
     ),
     snackBarTheme: base.snackBarTheme.copyWith(
       contentTextStyle:
