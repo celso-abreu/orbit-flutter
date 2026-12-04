@@ -68,7 +68,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('anonymous-chat-button-desktop')), findsNothing);
+    expect(
+      find.byKey(const Key('anonymous-chat-button-desktop')),
+      findsNothing,
+    );
 
     await tester.tap(find.byTooltip('Ações da conversa'));
     await tester.pumpAndSettle();
