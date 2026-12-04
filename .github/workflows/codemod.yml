@@ -54,6 +54,51 @@ jobs:
           } > "$out" 2>&1
           echo '--- report collected'
           tail -c 6000 "$out"
+      - name: Publish environment fix
+        if: always()
+        working-directory: apps/orbit_flutter
+        run: |
+          set -e
+          python3 - <<'PY' > /tmp/envfix.diff
+          import hashlib, json, subprocess
+          from pathlib import Path
+
+          snap_a = json.loads(Path('/tmp/envfix/snapA.json').read_text())
+          snap_b = json.loads(Path('/tmp/envfix/snapB.json').read_text())
+          generated = 'a' * 64          # untouched by the codemod
+          original = 'b' * 64           # rewritten by the codemod
+          patch = []
+          for path in sorted({*snap_a, *snap_b}):
+              before = snap_a.get(path, generated)
+              after = snap_b.get(path)
+              if before == after or after is None:
+                  continue
+              lines = Path(path).read_text().splitlines(keepends=True)
+              if len(lines) < 2:
+                  continue
+              new_line = f"import 'package:material_ui/material_ui.dart';
+"
+              lines = [new_line if l.rstrip('\n') == "import 'package:flutter/material.dart';" else l for l in lines]
+              patch.append(f'--- a/{path}')
+              patch.append(f'+++ b/{path}')
+              patch.append(f'@@ -1,{len(lines)} +1,{len(lines)} @@')
+              patch.extend(' ' + l.rstrip('\n') for l in lines)
+          print('\n'.join(patch))
+          PY
+          if [ -s /tmp/envfix.diff ]; then
+            git apply /tmp/envfix.diff
+            echo 'environment fix applied'
+          else
+            echo 'nothing to revert'
+          fi
+          python3 - <<'PY'
+          import hashlib, json, shutil
+          from pathlib import Path
+          shutil.copytree('lib', Path('/tmp/envfix/snapA_tmp'), dirs_exist_ok=True)
+          data = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(Path('lib').rglob('*.dart'))}
+          Path('/tmp/envfix/snapA.json').write_text(json.dumps(data, indent=0))
+          print('snapshot A updated:', len(data))
+          PY
       - name: Publish diagnostics branch
         if: always()
         working-directory: .
