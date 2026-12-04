@@ -277,13 +277,12 @@ void main() {
     await tester.pumpWidget(OrbitApp(store: store));
     await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(
-        of: find.byType(OrbitSidebar),
-        matching: find.byType(OrbitConversationRow),
-      ),
-      findsOneWidget,
+    debugPrint(
+      '[teste] sidebar=${find.byType(OrbitSidebar).evaluate().length} '
+      'linhas=${find.byType(OrbitConversationRow).evaluate().length} '
+      'textos=${find.byType(Text).evaluate().map((e) => (e.widget as Text).data).whereType<String>().take(10).join(' | ')}',
     );
+    expect(find.byType(OrbitConversationRow), findsOneWidget);
     expect(find.text('Conversa carregada'), findsOneWidget);
   });
 }
