@@ -91,8 +91,9 @@ class _OrbitShellState extends State<OrbitShell> {
     final id = _selectedConversationId;
     if (id == null) return null;
     for (final conversation in _conversations) {
-      if (conversation.id == id && !conversation.isArchived)
+      if (conversation.id == id && !conversation.isArchived) {
         return conversation;
+      }
     }
     return null;
   }
@@ -168,8 +169,10 @@ class _OrbitShellState extends State<OrbitShell> {
   }
 
   void _selectConversation(Conversation conversation) {
-    if (_page == OrbitDestination.home && _selectedConversationId == conversation.id)
+    if (_page == OrbitDestination.home &&
+        _selectedConversationId == conversation.id) {
       return;
+    }
     _composerFocusNode.unfocus();
     _rememberCurrentScreen();
     setState(() {
@@ -243,7 +246,9 @@ class _OrbitShellState extends State<OrbitShell> {
 
   void _showMessage(String message, {Duration? duration}) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), duration: duration ?? const Duration(seconds: 4)),
+      SnackBar(
+          content: Text(message),
+          duration: duration ?? const Duration(seconds: 4)),
     );
   }
 
@@ -263,8 +268,9 @@ class _OrbitShellState extends State<OrbitShell> {
 
   Future<void> _sendMessage() async {
     final prompt = _composerController.text.trim();
-    if ((prompt.isEmpty && _pendingAttachments.isEmpty) || _isGenerating)
+    if ((prompt.isEmpty && _pendingAttachments.isEmpty) || _isGenerating) {
       return;
+    }
 
     final now = DateTime.now();
     final existing = _selectedConversation;

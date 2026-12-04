@@ -87,15 +87,24 @@ class WorkspaceHeader extends StatelessWidget {
               SizedBox(
                 width: OrbitAppleTokens.controlMinSize,
                 height: OrbitAppleTokens.controlMinSize,
-                child: PopupMenuButton<String>(
+                child: PopupMenuButton<ConversationAction>(
                   tooltip: 'Ações da conversa',
                   padding: EdgeInsets.zero,
                   onSelected: (action) =>
                       onConversationAction(conversation!, action),
                   itemBuilder: (context) => const [
-                    PopupMenuItem(value: 'rename', child: Text('Renomear')),
-                    PopupMenuItem(value: 'archive', child: Text('Arquivar')),
-                    PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                    PopupMenuItem(
+                      value: ConversationAction.rename,
+                      child: Text('Renomear'),
+                    ),
+                    PopupMenuItem(
+                      value: ConversationAction.archive,
+                      child: Text('Arquivar'),
+                    ),
+                    PopupMenuItem(
+                      value: ConversationAction.delete,
+                      child: Text('Excluir'),
+                    ),
                   ],
                   child: const Center(child: Icon(OrbitIcons.more, size: 22)),
                 ),
