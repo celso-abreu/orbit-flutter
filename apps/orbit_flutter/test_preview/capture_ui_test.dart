@@ -688,6 +688,7 @@ ThemeData _theme({String fallbackFamily = _textFamily}) {
         fontFamily: _textFamily,
       ),
     ),
+  );
   return themed.copyWith(
     filledButtonTheme: FilledButtonThemeData(
       style: themed.filledButtonTheme.style?.copyWith(
