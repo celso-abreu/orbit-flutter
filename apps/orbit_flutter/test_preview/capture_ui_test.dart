@@ -642,11 +642,50 @@ class _PreviewApp extends StatelessWidget {
 }
 
 /// Tema do app com a família de texto carregada no arnês.
+///
+/// Os estilos do app (`OrbitAppleTokens.*`) não declaram família e por isso
+/// herdam a do tema. No arnês isso precisa valer também para os estilos
+/// próprios de botões, chip, menu e snackbar, que o app define por token.
 ThemeData _theme() {
   final base = buildOrbitTheme();
-  return base.copyWith(
+  final themed = base.copyWith(
     textTheme: base.textTheme.apply(fontFamily: _textFamily),
     primaryTextTheme: base.primaryTextTheme.apply(fontFamily: _textFamily),
+  );
+  return themed.copyWith(
+    filledButtonTheme: FilledButtonThemeData(
+      style: themed.filledButtonTheme.style?.copyWith(
+        textStyle: WidgetStatePropertyAll(
+          (themed.filledButtonTheme.style?.textStyle?.resolve({}) ??
+                  OrbitAppleTokens.headline)
+              .copyWith(fontFamily: _textFamily),
+        ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: themed.textButtonTheme.style?.copyWith(
+        textStyle: WidgetStatePropertyAll(
+          (themed.textButtonTheme.style?.textStyle?.resolve({}) ??
+                  OrbitAppleTokens.headline)
+              .copyWith(fontFamily: _textFamily),
+        ),
+      ),
+    ),
+    popupMenuTheme: themed.popupMenuTheme.copyWith(
+      textStyle: (themed.popupMenuTheme.textStyle ??
+              OrbitAppleTokens.callout)
+          .copyWith(fontFamily: _textFamily),
+    ),
+    snackBarTheme: themed.snackBarTheme.copyWith(
+      contentTextStyle:
+          (themed.snackBarTheme.contentTextStyle ??
+                  OrbitAppleTokens.callout)
+              .copyWith(fontFamily: _textFamily),
+    ),
+    chipTheme: themed.chipTheme.copyWith(
+      labelStyle: (themed.chipTheme.labelStyle ?? OrbitAppleTokens.footnote)
+          .copyWith(fontFamily: _textFamily),
+    ),
   );
 }
 
