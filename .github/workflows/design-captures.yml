@@ -37,8 +37,26 @@ jobs:
         run: flutter pub get
       # Mesmo gate do `ci.yml`: a branch não tem PR, então analyze/test rodam
       # aqui para validar qualquer mudança de código que venha junto.
+      # O ambiente de desenvolvimento não tem `dart`; o formato é aplicado
+      # aqui e devolvido na branch. O `ci.yml` continua barrando fonte
+      # desformatada em pull requests.
       - name: Formatação
-        run: dart format --output=none --set-exit-if-changed lib test test_preview
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd apps/orbit_flutter
+          dart format lib test test_preview
+          cd ../..
+          if git diff --quiet; then
+            echo 'Formatação já estava correta.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'style: dart format (${GITHUB_SHA:0:7})'
+          git push
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Testes
