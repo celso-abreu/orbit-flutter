@@ -436,7 +436,6 @@ class _ModelStorageCard extends StatelessWidget {
   );
 }
 
-
 /// Interpreta o [LlmModel.sizeLabel] ('533 MB', '1,9 GB') em bytes.
 int _modelSizeBytes(LlmModel model) {
   final match = RegExp(r'([\d.,]+)\s*(MB|GB)').firstMatch(model.sizeLabel);
