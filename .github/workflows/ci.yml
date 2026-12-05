@@ -187,10 +187,14 @@ jobs:
             exit 1
           fi
       - name: Build Android APK
-        run: flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID
+        env:
+          # llama.cpp usa só a CPU no Android (Vulkan do Mali é instável em
+          # aparelhos intermediários) e o POCO X7 é arm64-v8a.
+          LLM_LLAMACPP_ANDROID_VULKAN: '0'
+        run: flutter build apk --release --split-per-abi --dart-define=GOOGLE_SERVER_CLIENT_ID=$GOOGLE_SERVER_CLIENT_ID
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         continue-on-error: true
         with:
           name: orbit-android-apk
-          path: apps/orbit_flutter/build/app/outputs/flutter-apk/app-release.apk
+          path: apps/orbit_flutter/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           if-no-files-found: ignore
