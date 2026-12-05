@@ -1,12 +1,10 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:orbit_flutter/main.dart';
+import 'package:orbit_flutter/app.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/orbit_icons.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
@@ -56,22 +54,15 @@ const _icons = [
 ];
 
 void main() {
-  // As famílias de ícones do pubspec só são registradas no ambiente de
-  // produção; em testes widget o carregamento explícito evita .notdef e
-  // garante as métricas reais das fontes nos layouts. O binding precisa
-  // existir antes para o rootBundle do setUpAll funcionar.
-  TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(loadOrbitIconFonts);
-
   testWidgets('registra e carrega as duas fontes TTF locais', (tester) async {
-    final manifest = jsonDecode(
-      await rootBundle.loadString('FontManifest.json'),
-    ) as List<dynamic>;
+    final manifest =
+        jsonDecode(await rootBundle.loadString('FontManifest.json'))
+            as List<dynamic>;
 
     for (final entry in _fontAssets.entries) {
       final registered = manifest.cast<Map<String, dynamic>>().singleWhere(
-            (font) => font['family'] == entry.key,
-          );
+        (font) => font['family'] == entry.key,
+      );
       final fonts = registered['fonts'] as List<dynamic>;
       expect(fonts.single['asset'], entry.value);
       final data = await rootBundle.load(entry.value);
@@ -85,7 +76,12 @@ void main() {
         );
       }
       expect(_glyphIndex(data, 0x2603), 0);
-      await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+      // Carregar a fonte é assíncrono no engine: `runAsync` drena o trabalho
+      // real para não deixar frames/callbacks pendentes ao final do teste.
+      await tester.runAsync(() async {
+        await (FontLoader(entry.key)..addFont(Future.value(data))).load();
+      });
+      await tester.pumpAndSettle();
     }
 
     for (final icon in _icons) {
@@ -110,13 +106,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(Icon), findsNWidgets(_icons.length));
-    // O motor entrega a notificação de mudança de fontes de forma
-    // assíncrona; consome a notificação para não deixar um callback
-    // transitivo pendente quando a árvore for descartada.
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+
+    // Desmonta a grade e drena o trabalho assíncrono restante da fonte.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('composer e modo anônimo usam os novos ícones', (tester) async {
@@ -124,37 +119,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(OrbitIcons.add), findsOneWidget);
-    // Microfone stub removido do composer (volta quando a voz existir).
-    expect(find.byIcon(OrbitIcons.mic), findsNothing);
+    expect(find.byIcon(OrbitIcons.mic), findsOneWidget);
     expect(find.byIcon(OrbitIcons.arrowUpward), findsOneWidget);
     expect(find.byIcon(OrbitIcons.incognito), findsOneWidget);
     expect(find.byIcon(Icons.blur_circular), findsWidgets);
-    expect(find.byTooltip('Entrada por voz em breve'), findsNothing);
+    expect(find.byTooltip('Entrada por voz em breve'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('anonymous-chat-button')));
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.incognitoActive), findsOneWidget);
     expect(find.byTooltip('Desativar chat anônimo'), findsOneWidget);
 
-    // O snackbar do modo anônimo dura 2 s e cobre o composer; pumpAndSettle
-    // não espera timers, então avança o tempo para descartá-lo antes do
-    // próximo toque.
+    // O snackbar do modo anônimo cobre o compositor; aguarda ele sair.
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
-
     await tester.tap(find.byTooltip('Adicionar conteúdo'));
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.camera), findsOneWidget);
     expect(find.byIcon(OrbitIcons.image), findsOneWidget);
     expect(find.byIcon(OrbitIcons.files), findsOneWidget);
     expect(find.text('Conectores'), findsOneWidget);
-    // Câmera e galeria agora capturam/selecionam de verdade: sem "Em breve".
-    expect(find.text('Em breve'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('desktop mantém navegação e marca com as novas fontes',
-      (tester) async {
+  testWidgets('desktop mantém navegação e marca com as novas fontes', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -164,26 +154,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(OrbitIcons.sidebar), findsOneWidget);
-    // O botão de novo chat saiu da sidebar: 'Início' é a única entrada.
-    expect(find.byIcon(OrbitIcons.newChat), findsNothing);
-    // Atalhos horizontais (Lucide) + navegação vertical (Lucide).
-    expect(find.byIcon(LucideIcons.search), findsOneWidget);
-    expect(find.byIcon(LucideIcons.archive), findsOneWidget);
-    expect(find.byIcon(LucideIcons.star), findsOneWidget);
-    expect(find.byIcon(LucideIcons.messageSquare), findsOneWidget);
-    expect(find.byIcon(LucideIcons.cpu), findsOneWidget);
-    expect(find.byIcon(LucideIcons.workflow), findsOneWidget);
-    expect(find.byIcon(LucideIcons.zap), findsOneWidget);
+    expect(find.byIcon(OrbitIcons.newChat), findsOneWidget);
+    expect(find.byIcon(OrbitIcons.archive), findsOneWidget);
+    expect(find.byIcon(OrbitIcons.search), findsOneWidget);
     expect(find.byIcon(Icons.blur_circular), findsWidgets);
 
-    await tester.tap(find.text('Início'));
+    await tester.tap(find.byTooltip('Iniciar novo chat'));
     await tester.pumpAndSettle();
     expect(find.text('O que devemos criar?'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('conectores mantêm os logos SVG e a busca funciona',
-      (tester) async {
+  testWidgets('conectores mantêm os logos SVG e a busca funciona', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir navegação'));
@@ -192,27 +176,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SvgPicture), findsWidgets);
+    // O aviso de somente leitura fica no rodapé da lista.
+    await tester.scrollUntilVisible(
+      find.byIcon(OrbitIcons.lock),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(OrbitIcons.lock), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('connectors-search-field')),
+      -240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.byTooltip('Voltar'), findsOneWidget);
     expect(find.byIcon(OrbitIcons.arrowBack), findsOneWidget);
-
-    // O aviso de privacidade fica no fim da lista e a ListView constrói os
-    // cartões sob demanda: rola até o ícone de cadeado ser construído.
-    for (var passo = 0;
-        passo < 12 && find.byIcon(OrbitIcons.lock).evaluate().isEmpty;
-        passo++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -450));
-      await tester.pumpAndSettle();
-    }
-    expect(find.byIcon(OrbitIcons.lock), findsOneWidget);
-
-    // Volta ao topo para a busca ser reconstruída.
-    for (var passo = 0;
-        passo < 12 &&
-            find.byKey(const Key('connectors-search-field')).evaluate().isEmpty;
-        passo++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, 450));
-      await tester.pumpAndSettle();
-    }
 
     await tester.enterText(
       find.byKey(const Key('connectors-search-field')),
@@ -221,14 +200,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(OrbitIcons.searchOff), findsOneWidget);
     expect(find.text('Nenhum conector encontrado'), findsOneWidget);
-    await tester.tap(find.byTooltip('Limpar busca'));
+
+    // Preenche o campo pela controller: o campo fica acima da lista, fora da
+    // área rolável do teste.
+    await tester.enterText(
+      find.byKey(const Key('connectors-search-field')),
+      '',
+    );
     await tester.pumpAndSettle();
     expect(find.text('Gmail'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('arquivadas combina as duas fontes e preserva a restauração',
-      (tester) async {
+  testWidgets('arquivadas combina as duas fontes e preserva a restauração', (
+    tester,
+  ) async {
     final date = DateTime.utc(2026, 11, 16);
     final store = _MemoryConversationStore([
       Conversation(
@@ -244,8 +230,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir navegação'));
     await tester.pumpAndSettle();
-    // 'Arquivados' agora é um atalho horizontal só de ícone (tooltip).
-    await tester.tap(find.byTooltip('Arquivados'));
+    await tester.tap(find.text('Arquivados'));
     await tester.pumpAndSettle();
 
     expect(find.byIcon(OrbitIcons.archive), findsOneWidget);

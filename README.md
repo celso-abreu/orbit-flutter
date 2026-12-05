@@ -4,11 +4,24 @@ Recriação do Orbit Native em Flutter, com interface adaptável para Android e 
 
 ## Builds pelo GitHub Actions
 
-O Actions instala o Flutter nos runners e compila o APK Android.
+O Actions instala o Flutter (versão fixada no env `FLUTTER_VERSION`) e compila o APK Android.
 
 - **Releases do GitHub**: Acesse **Releases** no repositório (`https://github.com/celso-abreu/orbit-flutter/releases`) e baixe `orbit-flutter.apk`.
 - **Branch release-apk**: O APK atualizado também fica disponível diretamente no branch `release-apk`.
-- **Artifacts**: Abra **Actions → builds → último run bem-sucedido → Artifacts** e baixe `orbit-android-apk` (quando houver cota de armazenamento de artefatos disponível).
+- **Artifacts**: Abra **Actions → ci → último run bem-sucedido → Artifacts** e baixe `orbit-android-apk` (quando houver cota de armazenamento de artefatos disponível).
+
+Pipelines:
+
+| Workflow | Quando roda | O que faz |
+|---|---|---|
+| `.github/workflows/ci.yml` | push em `main`, pull request e manual | `dart format` (verificação), `flutter analyze`, `flutter test` e build do APK Android |
+| `.github/workflows/release-apk.yml` | push em `main` ou manual | compila o APK e publica no Release `apk-latest` e no branch `release-apk` |
+| `.github/workflows/ai-docs.yml` | push/PR em `main` | valida a documentação e o índice de símbolos (`tools/`) |
+| `.github/workflows/diagnostics.yml` | somente manual | publica versões do SDK, `pub outdated`, análise e testes no branch `ci-diagnostics` e como artifact `diag-report` |
+
+Pull requests validam o código sem publicar releases. A publicação usa `GITHUB_TOKEN` e os secrets de assinatura descritos abaixo.
+
+As actions são fixadas por SHA de commit (com a versão em comentário), o que evita quebras por atualização de tag e elimina os avisos de runtime Node.js descontinuado. Para atualizar, troque o SHA e atualize o comentário.
 
 ## Conectores Google (sem login)
 
@@ -51,18 +64,29 @@ Cada cartão mostra tamanho aproximado, pontos fortes e o repositório no Huggin
 
 ## Desenvolvimento local (opcional)
 
-Com Flutter instalado, gere os runners nativos uma vez e inicie o app:
+Requer Flutter 3.50 ou superior (Dart 3.9+). Gere os runners nativos uma vez e inicie o app:
 
 ```sh
 cd apps/orbit_flutter
 flutter create --no-pub --project-name orbit_flutter --org com.orbitapp --platforms android,ios,windows,macos,linux .
 flutter pub get
+dart format lib test          # formatação
+dart format --output=none --set-exit-if-changed lib test   # verificação (como no CI)
+flutter analyze --no-fatal-infos
 flutter test
 flutter run
 ```
 
+Sem configuração nativa do Firebase o app abre com o login indisponível; em debug ainda é
+possível entrar como convidado.
+
 ## Estrutura
 
-- `apps/orbit_flutter/lib/` — app Flutter, modelos e armazenamento local.
-- `.github/workflows/flutter.yml` — análise, testes e geração do APK Android.
+- `apps/orbit_flutter/lib/main.dart` — apenas o bootstrap.
+- `apps/orbit_flutter/lib/app.dart` — raiz do app e escolha entre login e workspace.
+- `apps/orbit_flutter/lib/theme/`, `navigation/`, `models/`, `services/`, `screens/`, `widgets/` — camadas separadas (tema, navegação, dados, serviços, telas e componentes).
+- `apps/orbit_flutter/test/` — testes de modelos, persistência, autenticação e widgets.
+- `.github/workflows/` — `ci.yml` (validação + APK), `release-apk.yml` (publicação), `ai-docs.yml` (documentação).
 - `AGENTS.md` e `docs/ai/` — instruções e mapa do projeto para agentes de IA (`PROJECT_MAP.md`, `ARCHITECTURE.md`, `DEPENDENCIES.md`).
+
+A arquitetura, o estado e as decisões técnicas estão em [`docs/ai/ARCHITECTURE.md`](docs/ai/ARCHITECTURE.md).

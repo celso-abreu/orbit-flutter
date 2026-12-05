@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:orbit_flutter/main.dart';
+import 'package:orbit_flutter/app.dart';
 import 'package:orbit_flutter/models/conversation.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
 
 void main() {
-  testWidgets('os oito ícones oficiais dos conectores carregam',
-      (tester) async {
+  testWidgets('os oito ícones oficiais dos conectores carregam', (
+    tester,
+  ) async {
     const assets = [
       'assets/google_2026/gmail.svg',
       'assets/google_2026/drive.svg',
@@ -38,8 +39,9 @@ void main() {
     }
   });
 
-  testWidgets('Contatos usa a arte atual na tela de conectores',
-      (tester) async {
+  testWidgets('Contatos usa a arte atual na tela de conectores', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _EmptyConversationStore()));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Abrir navegação'));
@@ -49,8 +51,14 @@ void main() {
     await tester.ensureVisible(find.text('Google Contatos'));
     await tester.pumpAndSettle();
 
-    // Apenas Google Contatos usa arte raster (PNG); os demais usam SVG.
-    final contacts = find.byType(Image);
+    final contacts = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName ==
+              'assets/google_2026/contacts.png',
+      description: 'Image com assets/google_2026/contacts.png',
+    );
     expect(contacts, findsOneWidget);
     expect(tester.getSize(contacts), const Size(24, 24));
     expect(find.byType(SvgPicture), findsWidgets);
