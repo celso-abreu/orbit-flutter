@@ -828,7 +828,7 @@ class _OrbitShellState extends State<OrbitShell> {
             ),
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: () => setState(() => _ready = _loadConversations()),
+              onPressed: () => setState(() => _ready = _loadInitialState()),
               child: const Text('Tentar novamente'),
             ),
           ],

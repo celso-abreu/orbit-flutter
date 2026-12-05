@@ -336,7 +336,7 @@ class LlamaCppEngine implements LocalInferenceEngine {
 
 /// A parte da mensagem do plugin que mostra ONDE falhou: as linhas capturadas
 /// do llama.cpp (seção 'llama.cpp errors:'), descartando avisos e o prefixo
-/// 'Failed to load model from: <caminho>'. Sem o corte, o motivo real — que
+/// 'Failed to load model from: CAMINHO'. Sem o corte, o motivo real — que
 /// vem depois da linha genérica 'failed to load model' — sumia do balcão.
 String _loadFailureDetail(String raw) {
   var detail = raw;

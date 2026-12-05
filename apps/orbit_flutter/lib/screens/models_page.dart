@@ -149,8 +149,7 @@ class _ModelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final meta =
-        '${model.developer} · ${model.sizeLabel} · '
-        '${kModelQuantizationLabel}';
+        '${model.developer} · ${model.sizeLabel} · $kModelQuantizationLabel';
     return Semantics(
       key: Key('model-card-${model.id}'),
       button: true,
@@ -437,40 +436,6 @@ class _ModelStorageCard extends StatelessWidget {
   );
 }
 
-/// Botão circular da barra superior: mesma linguagem dos círculos do
-/// composer (alvo de 44pt, superfície tonal e contorno).
-Widget _buildTopBarButton({
-  Key? key,
-  required String tooltip,
-  required Widget icon,
-  VoidCallback? onPressed,
-  bool active = false,
-}) => IconButton(
-  key: key,
-  tooltip: tooltip,
-  onPressed: onPressed,
-  style: IconButton.styleFrom(
-    minimumSize: const Size(
-      OrbitAppleTokens.controlMinSize,
-      OrbitAppleTokens.controlMinSize,
-    ),
-    padding: EdgeInsets.zero,
-    backgroundColor: active
-        ? OrbitAppleTokens.warning
-        : OrbitAppleTokens.composerControl,
-    foregroundColor: active
-        ? Colors.black
-        : OrbitAppleTokens.composerControlForeground,
-    shape: const CircleBorder(),
-    side: BorderSide(
-      color: active
-          ? OrbitAppleTokens.warning
-          : OrbitAppleTokens.composerControlBorder,
-      width: active ? 2 : 1,
-    ),
-  ),
-  icon: icon,
-);
 
 /// Interpreta o [LlmModel.sizeLabel] ('533 MB', '1,9 GB') em bytes.
 int _modelSizeBytes(LlmModel model) {

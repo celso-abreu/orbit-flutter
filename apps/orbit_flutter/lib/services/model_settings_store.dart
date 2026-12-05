@@ -24,9 +24,10 @@ class SharedPreferencesModelSettingsStore implements ModelSettingsStore {
       return;
     }
     final saved = await preferences.setString(_storageKey, modelId);
-    if (!saved)
+    if (!saved) {
       throw StateError(
         'O dispositivo recusou a gravação do modelo selecionado.',
       );
+    }
   }
 }

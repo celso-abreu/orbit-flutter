@@ -132,10 +132,7 @@ abstract final class OrbitAppleTokens {
     letterSpacing: 0.2,
   );
 
-  // Superfícies de controle do composer e da barra superior (um degrau acima
-  // do fundo da página), para que a hierarquia de profundidade venha de
-  // tons e nunca de sombras.
-  static const composerSurface = Color(0xFF1C1C1E);
+  // Demais superfícies de controle (composerSurface já existe acima).
   static const composerControl = Color(0xFF2C2C2E);
   static const composerControlBorder = Color(0xFF38383A);
   static const composerControlForeground = Color(0xFFE5E5E7);
