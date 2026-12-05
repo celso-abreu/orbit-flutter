@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   FLUTTER_VERSION: 3.50.1
@@ -198,3 +198,27 @@ jobs:
           name: orbit-android-apk
           path: apps/orbit_flutter/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           if-no-files-found: ignore
+
+      # Publica o APK da branch de trabalho no mesmo branch `release-apk`
+      # usado pelo release oficial. Só roda fora de `main`; em `main` quem
+      # publica é `release-apk.yml`.
+      - name: Publish APK to release-apk branch
+        if: github.ref != 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          test -f apps/orbit_flutter/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          cp apps/orbit_flutter/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$RUNNER_TEMP/orbit-flutter.apk"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name "orbit-ci[bot]"
+          git config user.email "orbit-ci@users.noreply.github.com"
+          git fetch origin release-apk --depth=1 || true
+          git checkout -B release-apk origin/release-apk 2>/dev/null || git checkout --orphan release-apk
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp "$RUNNER_TEMP/orbit-flutter.apk" ./orbit-flutter.apk
+          sha256sum orbit-flutter.apk > orbit-flutter.apk.sha256
+          git add orbit-flutter.apk orbit-flutter.apk.sha256
+          git commit -m "chore(apk): APK de $GITHUB_SHA (${GITHUB_REF_NAME})"
+          git push --force origin release-apk
