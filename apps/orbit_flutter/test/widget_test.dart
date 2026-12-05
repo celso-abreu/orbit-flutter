@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orbit_flutter/app.dart';
 import 'package:orbit_flutter/models/conversation.dart';
+import 'package:orbit_flutter/models/llm_model.dart';
 import 'package:orbit_flutter/services/conversation_store.dart';
+import 'package:orbit_flutter/services/local_inference.dart';
+import 'package:orbit_flutter/services/model_downloads.dart';
 
 void main() {
-  testWidgets('exibe a tela inicial e salva uma conversa demonstrativa', (
+  testWidgets('exibe a tela inicial e responde com o modelo no aparelho', (
     tester,
   ) async {
     final store = _MemoryConversationStore();
-    await tester.pumpWidget(OrbitApp(store: store));
-    await tester.pumpAndSettle();
+    await _pumpWithReadyModel(tester, store);
 
     expect(find.text('O que devemos criar?'), findsOneWidget);
     expect(find.byTooltip('Novo chat'), findsNothing);
@@ -25,7 +27,7 @@ void main() {
     }
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Entendi o pedido sobre'), findsOneWidget);
+    expect(find.textContaining('Resposta do modelo local.'), findsOneWidget);
     expect(store.conversations, hasLength(1));
     expect(
       store.conversations.single.turns.single.prompt,
@@ -262,4 +264,39 @@ class _MemoryConversationStore implements ConversationStore {
   Future<void> save(List<Conversation> value) async {
     conversations = List.of(value);
   }
+}
+
+/// Sobe o app com o modelo padrão já "no aparelho" (estados de teste do
+/// [ModelDownloadManager] e motor de inferência dublê), para os fluxos de
+/// composer e envio funcionarem sem disco nem llama.cpp.
+Future<void> _pumpWithReadyModel(
+  WidgetTester tester,
+  _MemoryConversationStore store,
+) async {
+  ModelDownloadManager.instance
+    ..debugSetStatus(kDefaultLlmModelId, ModelDownloadStatus.completed)
+    ..debugModelFilePath = '/fake/orbit.gguf';
+  LocalInferenceService.debugEngineFactory = () => _FakeInferenceEngine();
+  addTearDown(() {
+    ModelDownloadManager.instance.debugReset();
+    ModelDownloadManager.instance.debugModelFilePath = null;
+    LocalInferenceService.debugEngineFactory = null;
+  });
+  await tester.pumpWidget(OrbitApp(store: store));
+  await tester.pumpAndSettle();
+}
+
+class _FakeInferenceEngine implements LocalInferenceEngine {
+  @override
+  String? get loadedModelId => kDefaultLlmModelId;
+
+  @override
+  Future<void> load(LlmModel model, String modelPath) async {}
+
+  @override
+  Stream<String> complete({required List<InferenceMessage> messages}) =>
+      Stream.fromIterable(['Resposta ', 'do modelo ', 'local.']);
+
+  @override
+  Future<void> unload() async {}
 }

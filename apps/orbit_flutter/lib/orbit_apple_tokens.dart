@@ -132,6 +132,19 @@ abstract final class OrbitAppleTokens {
     letterSpacing: 0.2,
   );
 
+  // Demais superfícies de controle (composerSurface já existe acima).
+  static const composerControl = Color(0xFF2C2C2E);
+  static const composerControlBorder = Color(0xFF38383A);
+  static const composerControlForeground = Color(0xFFE5E5E7);
+  static const controlDisabled = Color(0xFF242426);
+  static const controlDisabledForeground = Color(0xFF636366);
+  static const menuSurface = Color(0xFF252528);
+  static const inputText = Color(0xFFF2F2F7);
+  static const inputHint = Color(0xFF8E8E93);
+
+  /// Âmbar semântico: modo anônimo e estados que pedem atenção.
+  static const warning = Color(0xFFFF9F0A);
+
   static Color separatorFor(BuildContext context) {
     return MediaQuery.highContrastOf(context) ? primaryLabel : separator;
   }

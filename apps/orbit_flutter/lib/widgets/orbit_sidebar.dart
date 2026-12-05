@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/conversation.dart';
 import '../navigation/orbit_destination.dart';
 import '../navigation/conversation_action.dart';
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
-import '../services/orbit_auth_service.dart';
 import 'orbit_conversation_row.dart';
 import 'orbit_sidebar_nav_button.dart';
 
@@ -15,8 +15,6 @@ class OrbitSidebar extends StatefulWidget {
     required this.conversations,
     required this.selectedConversationId,
     required this.page,
-    required this.authUser,
-    required this.isGuest,
     required this.onNewChat,
     required this.onSelectConversation,
     required this.onSelectPage,
@@ -26,8 +24,6 @@ class OrbitSidebar extends StatefulWidget {
   final List<Conversation> conversations;
   final String? selectedConversationId;
   final OrbitDestination page;
-  final OrbitAuthUser? authUser;
-  final bool isGuest;
   final VoidCallback onNewChat;
   final ValueChanged<Conversation> onSelectConversation;
   final ValueChanged<OrbitDestination> onSelectPage;
@@ -57,10 +53,6 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
     final filtered = widget.conversations
         .where((item) => item.title.toLowerCase().contains(query))
         .toList();
-    final accountLabel =
-        widget.authUser?.email ??
-        widget.authUser?.displayName ??
-        (widget.isGuest ? 'Convidado' : 'Demonstração local');
     final usesExpandedHeader = MediaQuery.textScalerOf(context).scale(20) > 26;
     final brand = Row(
       mainAxisSize: MainAxisSize.min,
@@ -72,45 +64,59 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             color: OrbitAppleTokens.accent,
           ),
         ),
-        const SizedBox(width: 10),
-        Semantics(
-          header: true,
-          child: const Text('Orbit', style: OrbitAppleTokens.title),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Orbit',
+              style: OrbitAppleTokens.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ],
     );
+    // Atalhos ficam na MESMA linha da marca "Orbit" (nunca em uma linha
+    // separada), um por função: buscar, modelos, conectores e novo chat.
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
-          visualDensity: VisualDensity.compact,
+        _SidebarQuickAction(
           tooltip: _searchVisible ? 'Fechar busca' : 'Buscar conversas',
-          color: OrbitAppleTokens.secondaryLabel,
-          onPressed: () => setState(() {
+          icon: OrbitIcons.search,
+          selected: _searchVisible,
+          onTap: () => setState(() {
             _searchVisible = !_searchVisible;
             if (!_searchVisible) _searchController.clear();
           }),
-          icon: const Icon(OrbitIcons.search, size: 22),
         ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
+        _SidebarQuickAction(
+          tooltip: 'Modelos de IA',
+          icon: LucideIcons.cpu,
+          selected: widget.page == OrbitDestination.models,
+          onTap: () {
+            widget.onSelectPage(OrbitDestination.models);
+            _closeDrawer();
+          },
+        ),
+        _SidebarQuickAction(
           tooltip: 'Abrir conectores',
-          color: OrbitAppleTokens.secondaryLabel,
-          onPressed: () {
+          icon: OrbitIcons.connectors,
+          selected: widget.page == OrbitDestination.connectors,
+          onTap: () {
             widget.onSelectPage(OrbitDestination.connectors);
             _closeDrawer();
           },
-          icon: const Icon(OrbitIcons.connectors, size: 22),
         ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
+        _SidebarQuickAction(
           tooltip: 'Iniciar novo chat',
-          color: OrbitAppleTokens.primaryLabel,
-          onPressed: () {
+          icon: OrbitIcons.newChat,
+          onTap: () {
             widget.onNewChat();
             _closeDrawer();
           },
-          icon: const Icon(OrbitIcons.newChat, size: 24),
         ),
       ],
     );
@@ -127,11 +133,17 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       brand,
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 4),
                       Align(alignment: Alignment.centerRight, child: actions),
                     ],
                   )
-                : Row(children: [brand, const Spacer(), actions]),
+                : Row(
+                    children: [
+                      Expanded(child: brand),
+                      const SizedBox(width: 2),
+                      actions,
+                    ],
+                  ),
           ),
           if (_searchVisible)
             Padding(
@@ -191,6 +203,15 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                 widget.selectedConversationId == null,
             onTap: () {
               widget.onNewChat();
+              _closeDrawer();
+            },
+          ),
+          OrbitSidebarNavButton(
+            icon: LucideIcons.cpu,
+            label: 'Modelos',
+            selected: widget.page == OrbitDestination.models,
+            onTap: () {
+              widget.onSelectPage(OrbitDestination.models);
               _closeDrawer();
             },
           ),
@@ -259,43 +280,51 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                     ),
                   ),
           ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: OrbitAppleTokens.separator,
-          ),
-          Semantics(
-            label: 'Perfil: $accountLabel',
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-              child: Row(
-                children: [
-                  const CircleAvatar(
-                    radius: 18,
-                    backgroundColor: OrbitAppleTokens.sidebarSurface,
-                    child: ExcludeSemantics(
-                      child: Icon(
-                        OrbitIcons.person,
-                        size: 20,
-                        color: OrbitAppleTokens.primaryLabel,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      accountLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: OrbitAppleTokens.subhead,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
     );
   }
+}
+
+/// Atalho compacto ao lado da marca na sidebar.
+///
+/// Mantém alvo de toque de 44×44 (mínimo acessível) sem ocupar uma linha
+/// própria, como pedido para a barra lateral.
+class _SidebarQuickAction extends StatelessWidget {
+  const _SidebarQuickAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onTap,
+    this.selected = false,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: Semantics(
+      button: true,
+      label: tooltip,
+      selected: selected,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(
+            icon,
+            size: 21,
+            color: selected
+                ? OrbitAppleTokens.accent
+                : OrbitAppleTokens.secondaryLabel,
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -4,6 +4,7 @@
 /// corresponde a uma tela do shell.
 enum OrbitDestination {
   home('Orbit'),
+  models('Modelos de IA'),
   connectors('Conectores'),
   archives('Arquivadas');
 

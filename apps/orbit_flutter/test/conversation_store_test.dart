@@ -79,4 +79,34 @@ void main() {
       expect(loaded.last.id, 'chat-99');
     },
   );
+
+  test('preserva a estrela de favorita no histórico salvo', () async {
+    final now = DateTime.utc(2026, 12, 2);
+    final store = SharedPreferencesConversationStore();
+    await store.save([
+      Conversation(
+        id: 'fav-chat',
+        title: 'Conversa favorita',
+        createdAt: now,
+        updatedAt: now,
+        turns: const [],
+        isFavorite: true,
+      ),
+    ]);
+
+    final loaded = (await store.load()).single;
+    expect(loaded.isFavorite, isTrue);
+    expect(loaded.copyWith(isFavorite: false).isFavorite, isFalse);
+  });
+
+  test('histórico antigo sem a estrela carrega como não favorita', () {
+    final conversation = Conversation.fromJson({
+      'id': 'old-chat',
+      'title': 'Conversa antiga',
+      'createdAt': '2026-12-01T00:00:00.000Z',
+      'updatedAt': '2026-12-01T00:00:00.000Z',
+      'turns': <Object?>[],
+    });
+    expect(conversation.isFavorite, isFalse);
+  });
 }

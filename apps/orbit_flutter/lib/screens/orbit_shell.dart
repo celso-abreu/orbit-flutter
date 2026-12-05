@@ -7,14 +7,17 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/conversation.dart';
 import '../models/google_connector.dart';
+import '../models/llm_model.dart';
 import '../models/google_service.dart';
 import '../navigation/conversation_action.dart';
 import '../navigation/orbit_destination.dart';
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
 import '../services/conversation_store.dart';
+import '../services/local_inference.dart';
+import '../services/model_downloads.dart';
+import '../services/model_settings_store.dart';
 import '../services/orbit_auth_service.dart';
-import '../widgets/orbit_account_menu.dart';
 import '../widgets/orbit_loading_indicator.dart';
 import '../widgets/orbit_sidebar.dart';
 import '../widgets/orbit_sidebar_drag_handle.dart';
@@ -23,6 +26,7 @@ import '../widgets/workspace_header.dart';
 import 'archive_page.dart';
 import 'connectors_page.dart';
 import 'conversation_view.dart';
+import 'models_page.dart';
 import 'welcome_panel.dart';
 import 'widgets/composer.dart';
 
@@ -35,14 +39,12 @@ class OrbitShell extends StatefulWidget {
     super.key,
     required this.store,
     this.authService,
-    this.authUser,
-    this.isGuest = false,
+    this.modelStore,
   });
 
   final ConversationStore store;
   final OrbitAuthService? authService;
-  final OrbitAuthUser? authUser;
-  final bool isGuest;
+  final ModelSettingsStore? modelStore;
 
   @override
   State<OrbitShell> createState() => _OrbitShellState();
@@ -67,24 +69,100 @@ class _OrbitShellState extends State<OrbitShell> {
   final Set<String> _connectedGoogleServices = {};
   String? _connectingGoogleService;
   List<Conversation>? _lastSavedConversations;
-  bool _isOrbitAuthActionRunning = false;
+  String _selectedModelId = kDefaultLlmModelId;
+  bool _selectedModelDownloaded = false;
+  ValueNotifier<ModelDownloadState>? _downloadListener;
 
   @override
   void initState() {
     super.initState();
     _googleAccount = widget.authService?.googleSignIn?.currentAccount;
-    _ready = _loadConversations();
+    _ready = _loadInitialState();
   }
 
   @override
   void dispose() {
     _composerController.dispose();
     _composerFocusNode.dispose();
+    _downloadListener?.removeListener(_onDownloadStateChanged);
     super.dispose();
   }
 
-  Future<void> _loadConversations() async {
+  Future<void> _loadInitialState() async {
     _conversations = await widget.store.load();
+    await _loadModelSettings();
+    // O prefetch confere o disco sem bloquear a abertura do app; se o
+    // armazenamento não responder, os cartões seguem em idle.
+    ModelDownloadManager.instance.prefetch();
+    _refreshModelReadiness();
+  }
+
+  /// Acompanha o download do modelo escolhido para alternar entre inferência
+  /// real e o aviso de "baixe um modelo". O estado observável do cartão
+  /// (atualizado por `prefetch`, `start` e `remove`) é a fonte da verdade —
+  /// sem tocar no disco aqui.
+  void _refreshModelReadiness() {
+    _downloadListener?.removeListener(_onDownloadStateChanged);
+    final model = _selectedModel;
+    if (model == null) {
+      _downloadListener = null;
+      if (mounted && _selectedModelDownloaded) {
+        setState(() => _selectedModelDownloaded = false);
+      }
+      return;
+    }
+    final listener = ModelDownloadManager.instance.listenable(model.id);
+    _downloadListener = listener;
+    listener.addListener(_onDownloadStateChanged);
+    _onDownloadStateChanged();
+  }
+
+  void _onDownloadStateChanged() {
+    final listener = _downloadListener;
+    if (listener == null || !mounted) return;
+    final downloaded = listener.value.status == ModelDownloadStatus.completed;
+    if (downloaded != _selectedModelDownloaded) {
+      if (downloaded) HapticFeedback.mediumImpact();
+      setState(() => _selectedModelDownloaded = downloaded);
+    }
+  }
+
+  Future<void> _loadModelSettings() async {
+    final store = widget.modelStore;
+    if (store == null) return;
+    try {
+      final saved = llmModelById(await store.loadSelectedModelId());
+      if (saved != null) {
+        _selectedModelId = saved.id;
+      }
+    } catch (_) {
+      // Mantém o modelo padrão se a preferência não puder ser lida.
+    }
+  }
+
+  LlmModel? get _selectedModel => llmModelById(_selectedModelId);
+
+  void _selectModel(LlmModel model) {
+    if (_selectedModelId == model.id) return;
+    setState(() => _selectedModelId = model.id);
+    unawaited(_saveModelSettings(model.id));
+    _refreshModelReadiness();
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Modelo selecionado: ${model.name}.'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  Future<void> _saveModelSettings(String modelId) async {
+    try {
+      await widget.modelStore?.saveSelectedModelId(modelId);
+    } catch (_) {
+      // A escolha vale para a sessão mesmo se a preferência não persistir.
+    }
   }
 
   Conversation? get _selectedConversation {
@@ -277,6 +355,24 @@ class _OrbitShellState extends State<OrbitShell> {
       return;
     }
 
+    // Sem modelo no aparelho o envio não cria conversa: orienta para o
+    // download em vez de responder com demonstração.
+    final model = _selectedModel;
+    if (model == null || !_selectedModelDownloaded) {
+      ScaffoldMessenger.of(context)
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('O chat precisa de um modelo no aparelho.'),
+            action: SnackBarAction(
+              label: 'Modelos',
+              onPressed: () => _selectPage(OrbitDestination.models),
+            ),
+          ),
+        );
+      return;
+    }
+
     final now = DateTime.now();
     final existing = _selectedConversation;
     final isAnon = _isAnonymousChat && existing == null;
@@ -303,12 +399,6 @@ class _OrbitShellState extends State<OrbitShell> {
       turns: [...conversation.turns, turn],
     );
     final token = ++_generationToken;
-    // Lido antes de qualquer await para não usar o BuildContext depois de um
-    // gap assíncrono.
-    final responseDelay = OrbitAppleTokens.motionDuration(
-      context,
-      const Duration(milliseconds: 24),
-    );
     if (existing == null) _rememberCurrentScreen();
 
     final isAnonymous = isAnonymousConversation(updated);
@@ -326,25 +416,99 @@ class _OrbitShellState extends State<OrbitShell> {
       await _saveHistory();
     }
 
-    final summary = prompt.isEmpty
-        ? '${turn.attachments.length} arquivo(s) anexado(s)'
-        : prompt.characters.length > 160
-        ? '${prompt.characters.take(160)}…'
-        : prompt;
-    final response =
-        'Entendi o pedido sobre “$summary”. Esta é uma resposta progressiva de demonstração do Orbit. O histórico foi salvo localmente e a interface está pronta para receber uma integração real de inteligência artificial.';
-    final words = response.split(' ');
-    final generated = StringBuffer();
-
-    for (final word in words) {
-      if (!mounted || token != _generationToken) return;
-      if (generated.isNotEmpty) generated.write(' ');
-      generated.write(word);
-      await Future<void>.delayed(responseDelay);
-      if (!mounted || token != _generationToken) return;
-      _replaceTurnResponse(updated.id, turn.id, generated.toString());
+    final modelPath = await ModelDownloadManager.instance.downloadedFilePath(
+      model,
+    );
+    if (!mounted || token != _generationToken) return;
+    if (modelPath == null) {
+      _replaceTurnResponse(
+        updated.id,
+        turn.id,
+        'O modelo ${model.name} não está mais no aparelho. '
+        'Baixe-o de novo na tela Modelos.',
+        failed: true,
+      );
+      await _finishGeneration(token, isAnonymous);
+      return;
     }
 
+    await _runLocalInference(
+      model: model,
+      modelPath: modelPath,
+      conversation: updated,
+      turn: turn,
+      prompt: prompt.isEmpty && turn.attachments.isNotEmpty
+          ? '(O usuário anexou ${turn.attachments.join(', ')} sem texto.)'
+          : prompt,
+      token: token,
+      isAnonymous: isAnonymous,
+    );
+  }
+
+  /// Gera a resposta com o modelo GGUF rodando no aparelho (llama.cpp).
+  Future<void> _runLocalInference({
+    required LlmModel model,
+    required String modelPath,
+    required Conversation conversation,
+    required ChatTurn turn,
+    required String prompt,
+    required int token,
+    required bool isAnonymous,
+  }) async {
+    final history = buildInferenceHistory(
+      turns: conversation.turns,
+      prompt: prompt,
+    );
+    _replaceTurnResponse(
+      conversation.id,
+      turn.id,
+      '⏳ Carregando ${model.name} no aparelho…',
+    );
+    try {
+      await LocalInferenceService.instance.ensureLoaded(model, modelPath);
+    } on InferenceException catch (error) {
+      if (!mounted || token != _generationToken) return;
+      if (error.corruptFile) {
+        // Arquivo inválido: apaga para que o próximo toque em Baixar na tela
+        // Modelos comece do zero, sem ação manual.
+        await ModelDownloadManager.instance.remove(model);
+        if (!mounted || token != _generationToken) return;
+      }
+      _replaceTurnResponse(
+        conversation.id,
+        turn.id,
+        'Não consegui carregar o modelo ${model.name}: ${error.message}',
+      );
+      await _finishGeneration(token, isAnonymous);
+      return;
+    }
+    if (!mounted || token != _generationToken) return;
+
+    final generated = StringBuffer();
+    try {
+      await for (final delta in LocalInferenceService.instance.respond(
+        history,
+      )) {
+        if (!mounted || token != _generationToken) return;
+        generated.write(delta);
+        _replaceTurnResponse(conversation.id, turn.id, generated.toString());
+      }
+    } catch (error) {
+      if (!mounted || token != _generationToken) return;
+      final text = generated.toString();
+      _replaceTurnResponse(
+        conversation.id,
+        turn.id,
+        text.isEmpty
+            ? 'Falha ao gerar a resposta com ${model.name}. Tente novamente.'
+            : '$text\n\nA resposta falhou ao ser concluída: $error',
+        failed: true,
+      );
+    }
+    await _finishGeneration(token, isAnonymous);
+  }
+
+  Future<void> _finishGeneration(int token, bool isAnonymous) async {
     if (!mounted || token != _generationToken) return;
     setState(() {
       _isGenerating = false;
@@ -355,14 +519,21 @@ class _OrbitShellState extends State<OrbitShell> {
     }
   }
 
-  void _replaceTurnResponse(String conversationId, String turnId, String text) {
+  void _replaceTurnResponse(
+    String conversationId,
+    String turnId,
+    String text, {
+    bool failed = false,
+  }) {
     final index = _conversations.indexWhere(
       (item) => item.id == conversationId,
     );
     if (index == -1) return;
     final conversation = _conversations[index];
     final turns = conversation.turns.map((turn) {
-      return turn.id == turnId ? turn.copyWith(response: text) : turn;
+      return turn.id == turnId
+          ? turn.copyWith(response: text, failed: failed)
+          : turn;
     }).toList();
     setState(() {
       _upsertConversation(conversation.copyWith(turns: turns));
@@ -446,37 +617,6 @@ class _OrbitShellState extends State<OrbitShell> {
     } catch (error) {
       if (!mounted) return;
       _showMessage('Não foi possível desconectar a conta Google: $error');
-    }
-  }
-
-  Future<void> _signInToOrbit() async {
-    final authService = widget.authService;
-    if (authService == null || _isOrbitAuthActionRunning) return;
-    setState(() => _isOrbitAuthActionRunning = true);
-    try {
-      await authService.signInWithGoogle();
-    } catch (error) {
-      if (!mounted) return;
-      final message = error is OrbitAuthException
-          ? error.message
-          : 'Não foi possível entrar com Google. Tente novamente.';
-      _showMessage(message);
-    } finally {
-      if (mounted) setState(() => _isOrbitAuthActionRunning = false);
-    }
-  }
-
-  Future<void> _signOutOfOrbit() async {
-    final authService = widget.authService;
-    if (authService == null || _isOrbitAuthActionRunning) return;
-    setState(() => _isOrbitAuthActionRunning = true);
-    try {
-      await authService.signOut();
-    } catch (error) {
-      if (!mounted) return;
-      _showMessage('Não foi possível sair da conta: $error');
-    } finally {
-      if (mounted) setState(() => _isOrbitAuthActionRunning = false);
     }
   }
 
@@ -651,7 +791,7 @@ class _OrbitShellState extends State<OrbitShell> {
             ),
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: () => setState(() => _ready = _loadConversations()),
+              onPressed: () => setState(() => _ready = _loadInitialState()),
               child: const Text('Tentar novamente'),
             ),
           ],
@@ -684,8 +824,6 @@ class _OrbitShellState extends State<OrbitShell> {
           conversations: activeConversations,
           selectedConversationId: _selectedConversationId,
           page: _page,
-          authUser: widget.authUser,
-          isGuest: widget.isGuest,
           onNewChat: _newChat,
           onSelectConversation: _selectConversation,
           onSelectPage: _selectPage,
@@ -744,13 +882,6 @@ class _OrbitShellState extends State<OrbitShell> {
                       ),
                     ),
                     actions: [
-                      if (widget.authService != null)
-                        OrbitAccountMenu(
-                          user: widget.authUser,
-                          isGuest: widget.isGuest,
-                          onSignIn: _signInToOrbit,
-                          onSignOut: _signOutOfOrbit,
-                        ),
                       if (_page == OrbitDestination.home &&
                           _selectedConversationId == null)
                         IconButton(
@@ -797,14 +928,9 @@ class _OrbitShellState extends State<OrbitShell> {
                               onToggleAnonymous: _toggleAnonymousChat,
                               onBack: _goBackOrHome,
                               onConversationAction: _handleConversationAction,
-                              accountMenu: widget.authService == null
-                                  ? null
-                                  : OrbitAccountMenu(
-                                      user: widget.authUser,
-                                      isGuest: widget.isGuest,
-                                      onSignIn: _signInToOrbit,
-                                      onSignOut: _signOutOfOrbit,
-                                    ),
+                              // Sem login: a conta Google só existe para os
+                              // conectores, então não há menu de sessão.
+                              accountMenu: null,
                             ),
                           Expanded(
                             child: _buildContent(
@@ -861,6 +987,11 @@ class _OrbitShellState extends State<OrbitShell> {
           connectingServiceId: _connectingGoogleService,
           onConnect: _connectGoogleService,
           onDisconnect: _disconnectGoogle,
+        );
+      case OrbitDestination.models:
+        return ModelsPage(
+          selectedModelId: _selectedModelId,
+          onSelect: _selectModel,
         );
       case OrbitDestination.archives:
         return ArchivePage(

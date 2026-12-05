@@ -47,7 +47,7 @@ class GoogleSignInClient {
         (defaultTargetPlatform != TargetPlatform.android &&
             defaultTargetPlatform != TargetPlatform.iOS &&
             defaultTargetPlatform != TargetPlatform.macOS)) {
-      return 'O login Google está disponível no Android, iOS e macOS.';
+      return 'A conexão Google está disponível no Android, iOS e macOS.';
     }
     if (defaultTargetPlatform == TargetPlatform.android &&
         _serverClientId.isEmpty) {

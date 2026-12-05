@@ -10,12 +10,16 @@ GitHub Actions externas (nomes de repositório de terceiros, não caminhos deste
 
 | Pacote | Versão | Uso | Onde |
 |---|---|---|---|
+| `ffi` | ^2.1.0 | `toNativeUtf8`/`calloc` para chamar `ggml_backend_load` com caminho nativo | `services/llama_backend.dart` |
 | `file_picker` | ^8.1.7 | Seleção de anexos (guarda só os nomes, higienizados) | `_attachFiles` em `screens/orbit_shell.dart` |
-| `firebase_auth` | ^6.1.2 | Sessão de usuário e login/registro via Google | `services/orbit_auth_service.dart` |
+| `firebase_auth` | ^6.1.2 | Credencial Firebase opcional do serviço de autenticação (sem tela de login no app) | `services/orbit_auth_service.dart` |
 | `firebase_core` | ^4.2.1 | Inicialização do Firebase | `createOrbitAuthService` em `services/orbit_auth_service.dart` |
 | `flutter_svg` | ^2.0.17 | Ícones SVG dos conectores Google | `OrbitServiceIcon`; `test/google_connector_icons_test.dart` |
-| `google_sign_in` | ^7.2.0 | Credencial de login Google e autorização OAuth dos conectores | `services/orbit_auth_service.dart`, `_connectGoogleService` |
-| `shared_preferences` | ^2.5.3 | Histórico local de conversas, separado por UID quando autenticado | `services/conversation_store.dart` |
+| `google_sign_in` | ^7.2.0 | Identidade Google e autorização OAuth dos conectores | `services/orbit_auth_service.dart`, `_connectGoogleService` |
+| `llm_llamacpp` | ^0.7.0 | Inferência local GGUF (llama.cpp) com streaming em isolate | `services/local_inference.dart`, `_runLocalInference` em `screens/orbit_shell.dart` |
+| `lucide_icons_flutter` | ^4.0.5 | Ícones do dock e do seletor de modelos | `widgets/orbit_sidebar.dart`, `screens/models_page.dart` |
+| `path_provider` | ^2.1.5 | Pasta privada `<documentos>/models` para os downloads | `services/model_downloads.dart` |
+| `shared_preferences` | ^2.5.3 | Histórico local de conversas e modelo escolhido | `services/conversation_store.dart`, `services/model_settings_store.dart` |
 
 ## Desenvolvimento
 
@@ -52,6 +56,7 @@ Nenhuma atualização de major foi aplicada nesta manutenção: cada uma exige m
 
 - Todos os pacotes de runtime são importados no código; nenhum não utilizado foi encontrado.
 - O CI altera o `compileSdk` do `file_picker` para 36 por `sed` no cache do pub. Atualizar a versão do `file_picker` pode exigir ajustar esse passo em `ci.yml`/`release-apk.yml`.
+- `llm_llamacpp` não é um plugin Gradle: a biblioteca nativa do llama.cpp é um *code asset* baixado de um GitHub Release do pacote durante `flutter pub get`/`flutter build` (pré-construídos para Android arm64-v8a, armeabi-v7a e x86_64). Requer Dart ^3.12 / Flutter >=3.44. O build do APK usa `LLM_LLAMACPP_ANDROID_VULKAN=0` (CPU only) e `--split-per-abi`, publicando apenas o APK arm64-v8a.
 - Flutter ≥ 3.47 marca `package:flutter/material.dart` como obsoleto em favor de `material_ui`; o projeto mantém `package:flutter/material.dart` e o aviso aparece como info em `flutter analyze`.
 - `apps/orbit_flutter/pubspec.lock` é versionado para builds reproduzíveis.
 - Ao adicionar ou remover uma dependência, atualize este arquivo.

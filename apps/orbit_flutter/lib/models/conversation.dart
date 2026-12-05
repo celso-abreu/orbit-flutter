@@ -5,6 +5,7 @@ class ChatTurn {
     required this.response,
     required this.createdAt,
     this.attachments = const [],
+    this.failed = false,
   });
 
   final String id;
@@ -13,12 +14,17 @@ class ChatTurn {
   final DateTime createdAt;
   final List<String> attachments;
 
-  ChatTurn copyWith({String? response}) => ChatTurn(
+  /// A resposta deste turno falhou (inferência local ou rede) e pode ser
+  /// gerada novamente com o botão "Tentar novamente".
+  final bool failed;
+
+  ChatTurn copyWith({String? response, bool? failed}) => ChatTurn(
     id: id,
     prompt: prompt,
     response: response ?? this.response,
     createdAt: createdAt,
     attachments: attachments,
+    failed: failed ?? this.failed,
   );
 
   Map<String, Object?> toJson() => {
@@ -27,6 +33,7 @@ class ChatTurn {
     'response': response,
     'createdAt': createdAt.toIso8601String(),
     'attachments': attachments,
+    'failed': failed,
   };
 
   factory ChatTurn.fromJson(Object? json) {
@@ -43,6 +50,7 @@ class ChatTurn {
       attachments: attachments is List
           ? attachments.map((value) => value.toString()).toList()
           : const [],
+      failed: data['failed'] == true,
     );
   }
 }
@@ -55,6 +63,7 @@ class Conversation {
     required this.updatedAt,
     required this.turns,
     this.isArchived = false,
+    this.isFavorite = false,
   });
 
   final String id;
@@ -64,11 +73,15 @@ class Conversation {
   final List<ChatTurn> turns;
   final bool isArchived;
 
+  /// A conversa foi marcada com estrela e aparece na tela Favoritos.
+  final bool isFavorite;
+
   Conversation copyWith({
     String? title,
     DateTime? updatedAt,
     List<ChatTurn>? turns,
     bool? isArchived,
+    bool? isFavorite,
   }) => Conversation(
     id: id,
     title: title ?? this.title,
@@ -76,6 +89,7 @@ class Conversation {
     updatedAt: updatedAt ?? this.updatedAt,
     turns: turns ?? this.turns,
     isArchived: isArchived ?? this.isArchived,
+    isFavorite: isFavorite ?? this.isFavorite,
   );
 
   Map<String, Object?> toJson() => {
@@ -85,6 +99,7 @@ class Conversation {
     'updatedAt': updatedAt.toIso8601String(),
     'turns': turns.map((turn) => turn.toJson()).toList(),
     'isArchived': isArchived,
+    'isFavorite': isFavorite,
   };
 
   factory Conversation.fromJson(Object? json) {
@@ -103,6 +118,7 @@ class Conversation {
       updatedAt: DateTime.parse(_requiredString(data, 'updatedAt')),
       turns: turns.map(ChatTurn.fromJson).toList(),
       isArchived: data['isArchived'] == true,
+      isFavorite: data['isFavorite'] == true,
     );
   }
 
