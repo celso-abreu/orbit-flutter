@@ -7,10 +7,10 @@ import 'package:orbit_flutter/services/conversation_store.dart';
 import 'package:orbit_flutter/services/model_settings_store.dart';
 
 void main() {
-  testWidgets('exibe o catálogo de modelos GGUF Q4_K_M em três níveis', (tester) async {
-    await tester.pumpWidget(
-      OrbitApp(store: _MemoryConversationStore()),
-    );
+  testWidgets('exibe o catálogo de modelos GGUF Q4_K_M em três níveis', (
+    tester,
+  ) async {
+    await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 
     expect(find.text('O que devemos criar?'), findsOneWidget);
@@ -78,7 +78,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(settingsStore.savedModelId, 'qwen3.5-0.8b');
-    expect(find.textContaining('Modelo selecionado: Qwen3.5 0.8B'), findsOneWidget);
+    expect(
+      find.textContaining('Modelo selecionado: Qwen3.5 0.8B'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
@@ -86,7 +89,9 @@ void main() {
   });
 
   testWidgets('restaura o modelo salvo como selecionado', (tester) async {
-    final settingsStore = _MemoryModelSettingsStore(savedModelId: 'gemma-4-e2b');
+    final settingsStore = _MemoryModelSettingsStore(
+      savedModelId: 'gemma-4-e2b',
+    );
     await tester.pumpWidget(
       OrbitApp(store: _MemoryConversationStore(), modelStore: settingsStore),
     );
@@ -126,10 +131,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Rápidos'), findsOneWidget);
-    expect(
-      find.textContaining('Nenhum modelo baixado'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Nenhum modelo baixado'), findsOneWidget);
   });
 
   testWidgets('cartões de modelo mostram o botão de download', (tester) async {

@@ -9,7 +9,10 @@ library;
 
 /// Níveis de desempenho exibidos na tela 'Modelos de IA'.
 enum ModelTier {
-  fast('Rápidos', 'Respostas quase instantâneas, sem engasgos e sem aquecer o aparelho.'),
+  fast(
+    'Rápidos',
+    'Respostas quase instantâneas, sem engasgos e sem aquecer o aparelho.',
+  ),
   balanced(
     'Equilibrados',
     'Raciocínio muito superior mantendo boa taxa de tokens por segundo no celular.',

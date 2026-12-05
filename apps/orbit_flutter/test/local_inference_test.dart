@@ -63,14 +63,17 @@ void main() {
     // Regressão do LFM2.5 1.2B / Qwen3.5 0.8B: o caminho do modelo termina
     // em '.gguf' e vazava para qualquer mensagem do llama.cpp, que classifi-
     // cava a falha como 'arquivo corrompido' e apagava um GGUF válido.
-    const path = '/data/user/0/ai.orbit/app/files/models/'
+    const path =
+        '/data/user/0/ai.orbit/app/files/models/'
         'LFM2.5-1.2B-Instruct-Q4_K_M.gguf';
 
     test('caminho .gguf na mensagem não vira '
         'falso positivo de arquivo corrompido', () {
       final (message, corrupt) = describeLoadError(
-        Exception('ModelLoadException: error loading model hyperparameters: '
-            'key not found in model: lfm2.rope.dimension_sections ($path)'),
+        Exception(
+          'ModelLoadException: error loading model hyperparameters: '
+          'key not found in model: lfm2.rope.dimension_sections ($path)',
+        ),
         modelPath: path,
       );
 
@@ -130,31 +133,33 @@ void main() {
       expect(message, contains('algo inesperado aconteceu'));
     });
 
-    test('formato real do plugin: motivo vira mensagem honesta, sem apagar',
-        () {
-      // Formato real do llm_llamacpp: prefixo com caminho/tamanho, depois a
-      // seção 'llama.cpp errors:' com as linhas capturadas do llama.cpp e
-      // por fim 'llama.cpp warnings:'. 'missing tensor' é incompatibilidade
-      // de GGUF: mensagem clara e o arquivo permanece no aparelho.
-      final (message, corrupt) = describeLoadError(
-        Exception(
-          'ModelLoadException: Failed to load model from: $path\n'
-          'File size: 532517120 bytes\n'
-          '\n'
-          'llama.cpp errors:\n'
-          'llama_model_load_from_file_impl: failed to load model\n'
-          'qwen35: missing tensor blk.0.attn_qkv.weight\n'
-          '\n'
-          'llama.cpp warnings:\n'
-          'aviso que não deve dominar a mensagem',
-        ),
-        modelPath: path,
-      );
+    test(
+      'formato real do plugin: motivo vira mensagem honesta, sem apagar',
+      () {
+        // Formato real do llm_llamacpp: prefixo com caminho/tamanho, depois a
+        // seção 'llama.cpp errors:' com as linhas capturadas do llama.cpp e
+        // por fim 'llama.cpp warnings:'. 'missing tensor' é incompatibilidade
+        // de GGUF: mensagem clara e o arquivo permanece no aparelho.
+        final (message, corrupt) = describeLoadError(
+          Exception(
+            'ModelLoadException: Failed to load model from: $path\n'
+            'File size: 532517120 bytes\n'
+            '\n'
+            'llama.cpp errors:\n'
+            'llama_model_load_from_file_impl: failed to load model\n'
+            'qwen35: missing tensor blk.0.attn_qkv.weight\n'
+            '\n'
+            'llama.cpp warnings:\n'
+            'aviso que não deve dominar a mensagem',
+          ),
+          modelPath: path,
+        );
 
-      expect(corrupt, isFalse);
-      expect(message, contains('incompatível com o motor de inferência'));
-      expect(message, isNot(contains('corrompido')));
-    });
+        expect(corrupt, isFalse);
+        expect(message, contains('incompatível com o motor de inferência'));
+        expect(message, isNot(contains('corrompido')));
+      },
+    );
 
     test('motivo genérico aparece inteiro, sem cortar nem incluir avisos', () {
       final (message, corrupt) = describeLoadError(
@@ -180,9 +185,11 @@ void main() {
 
     test('backend ausente no aparelho tem mensagem própria', () {
       final (message, corrupt) = describeLoadError(
-        Exception('llama.cpp errors:\n'
-            'llama_model_load_from_file_impl: no backends are loaded. hint: '
-            'use ggml_backend_load()'),
+        Exception(
+          'llama.cpp errors:\n'
+          'llama_model_load_from_file_impl: no backends are loaded. hint: '
+          'use ggml_backend_load()',
+        ),
         modelPath: path,
       );
 
@@ -194,11 +201,13 @@ void main() {
   group('LocalInferenceService', () {
     test('carrega o modelo uma única vez e troca ao mudar', () async {
       final engines = <_FakeEngine>[];
-      final service = LocalInferenceService(engineFactory: () {
-        final engine = _FakeEngine(['ok']);
-        engines.add(engine);
-        return engine;
-      });
+      final service = LocalInferenceService(
+        engineFactory: () {
+          final engine = _FakeEngine(['ok']);
+          engines.add(engine);
+          return engine;
+        },
+      );
       final first = llmModelById('qwen3.5-0.8b')!;
       final second = llmModelById('llama-3.2-3b')!;
 
@@ -219,8 +228,9 @@ void main() {
     });
 
     test('descarta o motor quando o carregamento falha', () async {
-      final service =
-          LocalInferenceService(engineFactory: () => _ThrowingEngine());
+      final service = LocalInferenceService(
+        engineFactory: () => _ThrowingEngine(),
+      );
       final model = llmModelById('qwen3.5-0.8b')!;
       await expectLater(
         service.ensureLoaded(model, '/tmp/a.gguf'),

@@ -29,61 +29,60 @@ class _ModelsPageState extends State<ModelsPage> {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 780),
-          child: ListView(
-            key: const Key('models-list'),
-            padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
-            children: [
-              const Text(
-                'GGUF Q4_K_M escolhidos para rodar bem no aparelho.',
-                style: OrbitAppleTokens.secondaryBody,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 780),
+      child: ListView(
+        key: const Key('models-list'),
+        padding: const EdgeInsets.fromLTRB(20, 32, 20, 28),
+        children: [
+          const Text(
+            'GGUF Q4_K_M escolhidos para rodar bem no aparelho.',
+            style: OrbitAppleTokens.secondaryBody,
+          ),
+          const SizedBox(height: 18),
+          const _ModelStorageCard(),
+          const SizedBox(height: 22),
+          for (final tier in ModelTier.values) ...[
+            _ModelTierSection(
+              tier: tier,
+              selectedModelId: widget.selectedModelId,
+              onSelect: widget.onSelect,
+            ),
+            const SizedBox(height: 24),
+          ],
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: OrbitAppleTokens.elevatedSurface,
+              borderRadius: BorderRadius.circular(
+                OrbitAppleTokens.controlRadius,
               ),
-              const SizedBox(height: 18),
-              const _ModelStorageCard(),
-              const SizedBox(height: 22),
-              for (final tier in ModelTier.values) ...[
-                _ModelTierSection(
-                  tier: tier,
-                  selectedModelId: widget.selectedModelId,
-                  onSelect: widget.onSelect,
-                ),
-                const SizedBox(height: 24),
-              ],
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: OrbitAppleTokens.elevatedSurface,
-                  borderRadius:
-                      BorderRadius.circular(OrbitAppleTokens.controlRadius),
-                  border: Border.all(
-                    color: OrbitAppleTokens.separatorFor(context),
+              border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.memory,
+                    size: 18,
+                    color: OrbitAppleTokens.secondaryLabel,
                   ),
                 ),
-                child: const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ExcludeSemantics(
-                      child: Icon(
-                        Icons.memory,
-                        size: 18,
-                        color: OrbitAppleTokens.secondaryLabel,
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Os modelos baixados respondem no chat 100% no aparelho — sem internet e sem conta. A escolha fica salva neste dispositivo. O download pode ser cancelado e retoma de onde parou se a conexão cair; também dá para copiar o link e usar o navegador ou o huggingface-cli.',
-                        style: OrbitAppleTokens.footnote,
-                      ),
-                    ),
-                  ],
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Os modelos baixados respondem no chat 100% no aparelho — sem internet e sem conta. A escolha fica salva neste dispositivo. O download pode ser cancelado e retoma de onde parou se a conexão cair; também dá para copiar o link e usar o navegador ou o huggingface-cli.',
+                    style: OrbitAppleTokens.footnote,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 }
 
 class _ModelTierSection extends StatelessWidget {
@@ -99,8 +98,9 @@ class _ModelTierSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final models =
-        kOrbitModelCatalog.where((model) => model.tier == tier).toList();
+    final models = kOrbitModelCatalog
+        .where((model) => model.tier == tier)
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -148,7 +148,8 @@ class _ModelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final meta = '${model.developer} · ${model.sizeLabel} · '
+    final meta =
+        '${model.developer} · ${model.sizeLabel} · '
         '${kModelQuantizationLabel}';
     return Semantics(
       key: Key('model-card-${model.id}'),
@@ -227,8 +228,9 @@ class _ModelCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 ValueListenableBuilder<ModelDownloadState>(
-                  valueListenable:
-                      ModelDownloadManager.instance.listenable(model.id),
+                  valueListenable: ModelDownloadManager.instance.listenable(
+                    model.id,
+                  ),
                   builder: (context, state, _) => _ModelDownloadControls(
                     model: model,
                     state: state,
@@ -243,7 +245,6 @@ class _ModelCard extends StatelessWidget {
       ),
     );
   }
-
 }
 
 class _ModelDownloadControls extends StatelessWidget {
@@ -384,60 +385,57 @@ class _ModelStorageCard extends StatelessWidget {
   const _ModelStorageCard();
 
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<DownloadOverview>(
-        valueListenable: ModelDownloadManager.instance.overview,
-        builder: (context, overview, _) {
-          final catalogBytes = kOrbitModelCatalog.fold<int>(
-            0,
-            (sum, model) => sum + _modelSizeBytes(model),
-          );
-          final fraction = catalogBytes > 0
-              ? (overview.downloadedBytes / catalogBytes).clamp(0.0, 1.0)
-              : 0.0;
-          final summary = overview.downloadedCount == 0
-              ? 'Nenhum modelo baixado — baixe um para a IA responder no aparelho.'
-              : '${overview.downloadedCount} de ${kOrbitModelCatalog.length} modelos · ${formatDownloadSize(overview.downloadedBytes)} no aparelho';
-          return Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: OrbitAppleTokens.groupedSurface,
-              borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
-              border: Border.all(
-                color: OrbitAppleTokens.separatorFor(context),
+  Widget build(
+    BuildContext context,
+  ) => ValueListenableBuilder<DownloadOverview>(
+    valueListenable: ModelDownloadManager.instance.overview,
+    builder: (context, overview, _) {
+      final catalogBytes = kOrbitModelCatalog.fold<int>(
+        0,
+        (sum, model) => sum + _modelSizeBytes(model),
+      );
+      final fraction = catalogBytes > 0
+          ? (overview.downloadedBytes / catalogBytes).clamp(0.0, 1.0)
+          : 0.0;
+      final summary = overview.downloadedCount == 0
+          ? 'Nenhum modelo baixado — baixe um para a IA responder no aparelho.'
+          : '${overview.downloadedCount} de ${kOrbitModelCatalog.length} modelos · ${formatDownloadSize(overview.downloadedBytes)} no aparelho';
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: OrbitAppleTokens.groupedSurface,
+          borderRadius: BorderRadius.circular(OrbitAppleTokens.cardRadius),
+          border: Border.all(color: OrbitAppleTokens.separatorFor(context)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    summary,
+                    style: OrbitAppleTokens.subhead,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: fraction,
+                      minHeight: 6,
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        summary,
-                        style: OrbitAppleTokens.subhead,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: fraction,
-                          minHeight: 6,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+          ],
+        ),
       );
+    },
+  );
 }
-
-
 
 /// Botão circular da barra superior: mesma linguagem dos círculos do
 /// composer (alvo de 44pt, superfície tonal e contorno).
@@ -447,34 +445,32 @@ Widget _buildTopBarButton({
   required Widget icon,
   VoidCallback? onPressed,
   bool active = false,
-}) =>
-    IconButton(
-      key: key,
-      tooltip: tooltip,
-      onPressed: onPressed,
-      style: IconButton.styleFrom(
-        minimumSize: const Size(
-          OrbitAppleTokens.controlMinSize,
-          OrbitAppleTokens.controlMinSize,
-        ),
-        padding: EdgeInsets.zero,
-        backgroundColor: active
-            ? OrbitAppleTokens.warning
-            : OrbitAppleTokens.composerControl,
-        foregroundColor: active
-            ? Colors.black
-            : OrbitAppleTokens.composerControlForeground,
-        shape: const CircleBorder(),
-        side: BorderSide(
-          color: active
-              ? OrbitAppleTokens.warning
-              : OrbitAppleTokens.composerControlBorder,
-          width: active ? 2 : 1,
-        ),
-      ),
-      icon: icon,
-    );
-
+}) => IconButton(
+  key: key,
+  tooltip: tooltip,
+  onPressed: onPressed,
+  style: IconButton.styleFrom(
+    minimumSize: const Size(
+      OrbitAppleTokens.controlMinSize,
+      OrbitAppleTokens.controlMinSize,
+    ),
+    padding: EdgeInsets.zero,
+    backgroundColor: active
+        ? OrbitAppleTokens.warning
+        : OrbitAppleTokens.composerControl,
+    foregroundColor: active
+        ? Colors.black
+        : OrbitAppleTokens.composerControlForeground,
+    shape: const CircleBorder(),
+    side: BorderSide(
+      color: active
+          ? OrbitAppleTokens.warning
+          : OrbitAppleTokens.composerControlBorder,
+      width: active ? 2 : 1,
+    ),
+  ),
+  icon: icon,
+);
 
 /// Interpreta o [LlmModel.sizeLabel] ('533 MB', '1,9 GB') em bytes.
 int _modelSizeBytes(LlmModel model) {

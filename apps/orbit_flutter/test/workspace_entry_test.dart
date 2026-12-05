@@ -6,7 +6,9 @@ import 'package:orbit_flutter/services/conversation_store.dart';
 import 'package:orbit_flutter/services/orbit_auth_service.dart';
 
 void main() {
-  testWidgets('o app abre direto no workspace sem tela de login', (tester) async {
+  testWidgets('o app abre direto no workspace sem tela de login', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       OrbitApp(
         store: _MemoryConversationStore(),
@@ -23,8 +25,9 @@ void main() {
     expect(find.byKey(const Key('account-menu')), findsNothing);
   });
 
-  testWidgets('sem serviço de autenticação o workspace também abre direto',
-      (tester) async {
+  testWidgets('sem serviço de autenticação o workspace também abre direto', (
+    tester,
+  ) async {
     await tester.pumpWidget(OrbitApp(store: _MemoryConversationStore()));
     await tester.pumpAndSettle();
 

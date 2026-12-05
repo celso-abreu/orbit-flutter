@@ -492,15 +492,12 @@ class _OrbitShellState extends State<OrbitShell> {
 
     final generated = StringBuffer();
     try {
-      await for (final delta
-          in LocalInferenceService.instance.respond(history)) {
+      await for (final delta in LocalInferenceService.instance.respond(
+        history,
+      )) {
         if (!mounted || token != _generationToken) return;
         generated.write(delta);
-        _replaceTurnResponse(
-          conversation.id,
-          turn.id,
-          generated.toString(),
-        );
+        _replaceTurnResponse(conversation.id, turn.id, generated.toString());
       }
     } catch (error) {
       if (!mounted || token != _generationToken) return;

@@ -18,12 +18,12 @@ const _model = LlmModel(
 );
 
 List<int> _expectedBody() => <int>[
-      0x47,
-      0x47,
-      0x55,
-      0x46, // mágia 'GGUF' que todo arquivo real começa
-      ...List<int>.generate(64 * 1024 - 4, (index) => index % 251),
-    ];
+  0x47,
+  0x47,
+  0x55,
+  0x46, // mágia 'GGUF' que todo arquivo real começa
+  ...List<int>.generate(64 * 1024 - 4, (index) => index % 251),
+];
 
 void main() {
   late Directory tempDir;
@@ -49,16 +49,16 @@ void main() {
         await request.response.close();
         return;
       }
-      final body =
-          serveInvalidGguf ? List<int>.filled(64 * 1024, 7) : _expectedBody();
+      final body = serveInvalidGguf
+          ? List<int>.filled(64 * 1024, 7)
+          : _expectedBody();
       final range = request.headers.value(HttpHeaders.rangeHeader);
       if (range != null && range.startsWith('bytes=')) {
         final start =
             int.tryParse(range.substring('bytes='.length).split('-').first) ??
-                0;
+            0;
         if (start >= body.length) {
-          request.response.statusCode =
-              HttpStatus.requestedRangeNotSatisfiable;
+          request.response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
           await request.response.close();
           return;
         }
@@ -69,12 +69,15 @@ void main() {
         );
         request.response.add(body.sublist(start));
       } else {
-        request.response.headers
-            .set(HttpHeaders.contentLengthHeader, body.length);
+        request.response.headers.set(
+          HttpHeaders.contentLengthHeader,
+          body.length,
+        );
         if (slowChunks) {
           for (var offset = 0; offset < body.length; offset += 4096) {
-            final end =
-                offset + 4096 < body.length ? offset + 4096 : body.length;
+            final end = offset + 4096 < body.length
+                ? offset + 4096
+                : body.length;
             request.response.add(body.sublist(offset, end));
             await request.response.flush();
             await Future<void>.delayed(const Duration(milliseconds: 30));
@@ -93,12 +96,11 @@ void main() {
   });
 
   ModelDownloadManager manager() => ModelDownloadManager(
-        modelsDirectory: () async => tempDir,
-        downloadUrlFor: (_) => '$baseUrl/teste.gguf',
-      );
+    modelsDirectory: () async => tempDir,
+    downloadUrlFor: (_) => '$baseUrl/teste.gguf',
+  );
 
-  test('baixa o arquivo completo e troca o .part pelo arquivo final',
-      () async {
+  test('baixa o arquivo completo e troca o .part pelo arquivo final', () async {
     final state = await manager().start(_model);
 
     expect(state.status, ModelDownloadStatus.completed);
@@ -119,70 +121,75 @@ void main() {
     expect(File('${tempDir.path}/teste.gguf.part').existsSync(), isFalse);
   });
 
-  test('transferência cortada vira erro mantendo o parcial para retomada',
-      () async {
-    // Servidor cru que anuncia mais bytes do que envia e fecha a conexão
-    // (queda de rede no meio da transferência): nenhum GGUF truncado pode
-    // virar 'concluído', senão o llama.cpp depois diria 'tensor corrompido'
-    // e o app apagaria o arquivo à toa.
-    final raw = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(raw.close);
-    raw.listen((socket) async {
-      // Consome o cabeçalho da requisição pausando a assinatura (cancelar
-      // fecharia o socket e o cliente receberia RST em vez de EOF).
-      final headersDone = Completer<void>();
-      final buffer = <int>[];
-      final subscription = socket.listen((chunk) {
-        if (headersDone.isCompleted) return;
-        buffer.addAll(chunk);
-        for (var i = 0; i + 3 < buffer.length; i++) {
-          if (buffer[i] == 13 &&
-              buffer[i + 1] == 10 &&
-              buffer[i + 2] == 13 &&
-              buffer[i + 3] == 10) {
-            headersDone.complete();
-            return;
+  test(
+    'transferência cortada vira erro mantendo o parcial para retomada',
+    () async {
+      // Servidor cru que anuncia mais bytes do que envia e fecha a conexão
+      // (queda de rede no meio da transferência): nenhum GGUF truncado pode
+      // virar 'concluído', senão o llama.cpp depois diria 'tensor corrompido'
+      // e o app apagaria o arquivo à toa.
+      final raw = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(raw.close);
+      raw.listen((socket) async {
+        // Consome o cabeçalho da requisição pausando a assinatura (cancelar
+        // fecharia o socket e o cliente receberia RST em vez de EOF).
+        final headersDone = Completer<void>();
+        final buffer = <int>[];
+        final subscription = socket.listen((chunk) {
+          if (headersDone.isCompleted) return;
+          buffer.addAll(chunk);
+          for (var i = 0; i + 3 < buffer.length; i++) {
+            if (buffer[i] == 13 &&
+                buffer[i + 1] == 10 &&
+                buffer[i + 2] == 13 &&
+                buffer[i + 3] == 10) {
+              headersDone.complete();
+              return;
+            }
           }
-        }
+        });
+        await headersDone.future.timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
+        subscription.pause();
+        final declared = _expectedBody().length + 1024;
+        final headers =
+            'HTTP/1.1 200 OK\r\n'
+            'Content-Type: application/octet-stream\r\n'
+            'Content-Length: $declared\r\n'
+            '\r\n';
+        socket.add(headers.codeUnits);
+        socket.add(_expectedBody());
+        await socket.flush();
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        await socket.close();
       });
-      await headersDone.future
-          .timeout(const Duration(seconds: 2), onTimeout: () {});
-      subscription.pause();
-      final declared = _expectedBody().length + 1024;
-      final headers = 'HTTP/1.1 200 OK\r\n'
-          'Content-Type: application/octet-stream\r\n'
-          'Content-Length: $declared\r\n'
-          '\r\n';
-      socket.add(headers.codeUnits);
-      socket.add(_expectedBody());
-      await socket.flush();
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-      await socket.close();
-    });
 
-    final cutManager = ModelDownloadManager(
-      modelsDirectory: () async => tempDir,
-      downloadUrlFor: (_) => 'http://127.0.0.1:${raw.port}/teste.gguf',
-    );
-    final state = await cutManager.start(_model);
+      final cutManager = ModelDownloadManager(
+        modelsDirectory: () async => tempDir,
+        downloadUrlFor: (_) => 'http://127.0.0.1:${raw.port}/teste.gguf',
+      );
+      final state = await cutManager.start(_model);
 
-    expect(state.status, ModelDownloadStatus.error);
-    expect(state.errorMessage, isNotNull);
-    expect(File('${tempDir.path}/teste.gguf').existsSync(), isFalse);
-    final partial = File('${tempDir.path}/teste.gguf.part');
-    expect(partial.existsSync(), isTrue);
-    expect(partial.lengthSync(), greaterThan(0));
+      expect(state.status, ModelDownloadStatus.error);
+      expect(state.errorMessage, isNotNull);
+      expect(File('${tempDir.path}/teste.gguf').existsSync(), isFalse);
+      final partial = File('${tempDir.path}/teste.gguf.part');
+      expect(partial.existsSync(), isTrue);
+      expect(partial.lengthSync(), greaterThan(0));
 
-    // Rede voltou (servidor honesto do setUp): retomar do parcial completa.
-    final retried = await manager().start(_model);
+      // Rede voltou (servidor honesto do setUp): retomar do parcial completa.
+      final retried = await manager().start(_model);
 
-    expect(retried.status, ModelDownloadStatus.completed);
-    expect(
-      File('${tempDir.path}/teste.gguf').readAsBytesSync(),
-      _expectedBody(),
-    );
-    expect(File('${tempDir.path}/teste.gguf.part').existsSync(), isFalse);
-  });
+      expect(retried.status, ModelDownloadStatus.completed);
+      expect(
+        File('${tempDir.path}/teste.gguf').readAsBytesSync(),
+        _expectedBody(),
+      );
+      expect(File('${tempDir.path}/teste.gguf.part').existsSync(), isFalse);
+    },
+  );
 
   test('retoma um download parcial usando o cabeçalho Range', () async {
     final partial = File('${tempDir.path}/teste.gguf.part');
@@ -220,10 +227,12 @@ void main() {
     final future = downloads.start(_model);
 
     final listenable = downloads.listenable(_model.id);
-    for (var tentativa = 0;
-        tentativa < 150 &&
-            listenable.value.status != ModelDownloadStatus.downloading;
-        tentativa++) {
+    for (
+      var tentativa = 0;
+      tentativa < 150 &&
+          listenable.value.status != ModelDownloadStatus.downloading;
+      tentativa++
+    ) {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     expect(listenable.value.status, ModelDownloadStatus.downloading);

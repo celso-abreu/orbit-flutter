@@ -72,8 +72,8 @@ class ModelDownloadManager {
   ModelDownloadManager({
     Future<Directory> Function()? modelsDirectory,
     String Function(LlmModel)? downloadUrlFor,
-  })  : _modelsDirectory = modelsDirectory,
-        _downloadUrlFor = downloadUrlFor;
+  }) : _modelsDirectory = modelsDirectory,
+       _downloadUrlFor = downloadUrlFor;
 
   /// Instância compartilhada pela interface.
   static final ModelDownloadManager instance = ModelDownloadManager();
@@ -191,8 +191,7 @@ class ModelDownloadManager {
         modelId,
         const ModelDownloadState(
           status: ModelDownloadStatus.error,
-          errorMessage:
-              'Não foi possível acessar o armazenamento do app.',
+          errorMessage: 'Não foi possível acessar o armazenamento do app.',
         ),
       );
     }
@@ -248,9 +247,8 @@ class ModelDownloadManager {
     return directory;
   }
 
-  static Future<Directory> _defaultModelsDirectory() async => Directory(
-        '${(await getApplicationDocumentsDirectory()).path}/models',
-      );
+  static Future<Directory> _defaultModelsDirectory() async =>
+      Directory('${(await getApplicationDocumentsDirectory()).path}/models');
 
   Future<ModelDownloadState> _runDownload(
     LlmModel model,
@@ -260,20 +258,18 @@ class ModelDownloadManager {
     final modelId = model.id;
     final client = HttpClient();
     _clients[modelId] = client;
-    var resumedBytes =
-        partialFile.existsSync() ? partialFile.lengthSync() : 0;
+    var resumedBytes = partialFile.existsSync() ? partialFile.lengthSync() : 0;
     IOSink? sink;
     try {
       while (true) {
-        final request =
-            await client.getUrl(Uri.parse(_downloadUrlFor?.call(model) ??
-                model.downloadUrl));
+        final request = await client.getUrl(
+          Uri.parse(_downloadUrlFor?.call(model) ?? model.downloadUrl),
+        );
         if (resumedBytes > 0) {
           request.headers.set(HttpHeaders.rangeHeader, 'bytes=$resumedBytes-');
         }
         final response = await request.close();
-        if (response.statusCode ==
-                HttpStatus.requestedRangeNotSatisfiable &&
+        if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable &&
             resumedBytes > 0) {
           // O parcial não bate com o servidor: recomeça do zero.
           resumedBytes = 0;
@@ -285,7 +281,8 @@ class ModelDownloadManager {
           throw _DownloadHttpException(response.statusCode);
         }
         final contentLength = response.contentLength;
-        final resumed = response.statusCode == HttpStatus.partialContent &&
+        final resumed =
+            response.statusCode == HttpStatus.partialContent &&
             resumedBytes > 0;
         if (!resumed) resumedBytes = 0;
         final total = contentLength > 0
@@ -325,8 +322,7 @@ class ModelDownloadManager {
             lastSample = now;
             lastReceived = received;
           }
-          if (now.difference(lastNotify) >=
-              const Duration(milliseconds: 150)) {
+          if (now.difference(lastNotify) >= const Duration(milliseconds: 150)) {
             lastNotify = now;
             _setState(
               modelId,
@@ -353,7 +349,8 @@ class ModelDownloadManager {
               status: ModelDownloadStatus.error,
               receivedBytes: received,
               totalBytes: total,
-              errorMessage: 'A transferência foi cortada antes do fim. '
+              errorMessage:
+                  'A transferência foi cortada antes do fim. '
                   'Toque em Baixar para retomar de onde parou.',
             ),
           );
@@ -368,7 +365,8 @@ class ModelDownloadManager {
             modelId,
             const ModelDownloadState(
               status: ModelDownloadStatus.error,
-              errorMessage: 'O download terminou corrompido: o arquivo não '
+              errorMessage:
+                  'O download terminou corrompido: o arquivo não '
                   'é um GGUF válido. Toque em Baixar para tentar de novo.',
             ),
           );
@@ -392,8 +390,9 @@ class ModelDownloadManager {
           // O arquivo parcial já existe; seguir com o estado final.
         }
       }
-      final partialSize =
-          partialFile.existsSync() ? partialFile.lengthSync() : 0;
+      final partialSize = partialFile.existsSync()
+          ? partialFile.lengthSync()
+          : 0;
       if (_cancelRequested.remove(modelId)) {
         return _setState(
           modelId,

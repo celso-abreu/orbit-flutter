@@ -91,10 +91,9 @@ Future<BackendHealResult> ensureExecutionBackends() async {
 
   final int Function() registeredCount;
   try {
-    registeredCount = lib
-        .lookupFunction<ffi.Size Function(), int Function()>(
-          'ggml_backend_reg_count',
-        );
+    registeredCount = lib.lookupFunction<ffi.Size Function(), int Function()>(
+      'ggml_backend_reg_count',
+    );
   } catch (error) {
     return BackendHealResult(
       registeredCount: 0,
@@ -136,8 +135,7 @@ Future<BackendHealResult> ensureExecutionBackends() async {
   } catch (error) {
     return BackendHealResult(
       registeredCount: registeredCount(),
-      diagnostic:
-          'ggml_backend_load ausente: $error; ${notes.join('; ')}',
+      diagnostic: 'ggml_backend_load ausente: $error; ${notes.join('; ')}',
     );
   }
 
@@ -148,13 +146,14 @@ Future<BackendHealResult> ensureExecutionBackends() async {
       notes.add('$dir (inexistente)');
       continue;
     }
-    final backends = directory
-        .listSync()
-        .whereType<File>()
-        .map((file) => file.uri.pathSegments.last)
-        .where(isBackendSo)
-        .toList()
-      ..sort();
+    final backends =
+        directory
+            .listSync()
+            .whereType<File>()
+            .map((file) => file.uri.pathSegments.last)
+            .where(isBackendSo)
+            .toList()
+          ..sort();
     notes.add('$dir (${backends.length} backends)');
     for (final name in backends) {
       final pathPtr = '$dir/$name'.toNativeUtf8();

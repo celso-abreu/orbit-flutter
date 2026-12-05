@@ -328,7 +328,6 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
   }
 }
 
-
 /// Atalho compacto ao lado da marca na sidebar.
 ///
 /// Mantém alvo de toque de 44×44 (mínimo acessível) sem ocupar uma linha

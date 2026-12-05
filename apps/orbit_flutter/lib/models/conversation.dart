@@ -19,22 +19,22 @@ class ChatTurn {
   final bool failed;
 
   ChatTurn copyWith({String? response, bool? failed}) => ChatTurn(
-        id: id,
-        prompt: prompt,
-        response: response ?? this.response,
-        createdAt: createdAt,
-        attachments: attachments,
-        failed: failed ?? this.failed,
-      );
+    id: id,
+    prompt: prompt,
+    response: response ?? this.response,
+    createdAt: createdAt,
+    attachments: attachments,
+    failed: failed ?? this.failed,
+  );
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'prompt': prompt,
-        'response': response,
-        'createdAt': createdAt.toIso8601String(),
-        'attachments': attachments,
-        'failed': failed,
-      };
+    'id': id,
+    'prompt': prompt,
+    'response': response,
+    'createdAt': createdAt.toIso8601String(),
+    'attachments': attachments,
+    'failed': failed,
+  };
 
   factory ChatTurn.fromJson(Object? json) {
     if (json is! Map) {
@@ -82,26 +82,25 @@ class Conversation {
     List<ChatTurn>? turns,
     bool? isArchived,
     bool? isFavorite,
-  }) =>
-      Conversation(
-        id: id,
-        title: title ?? this.title,
-        createdAt: createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-        turns: turns ?? this.turns,
-        isArchived: isArchived ?? this.isArchived,
-        isFavorite: isFavorite ?? this.isFavorite,
-      );
+  }) => Conversation(
+    id: id,
+    title: title ?? this.title,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    turns: turns ?? this.turns,
+    isArchived: isArchived ?? this.isArchived,
+    isFavorite: isFavorite ?? this.isFavorite,
+  );
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'title': title,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-        'turns': turns.map((turn) => turn.toJson()).toList(),
-        'isArchived': isArchived,
-        'isFavorite': isFavorite,
-      };
+    'id': id,
+    'title': title,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'turns': turns.map((turn) => turn.toJson()).toList(),
+    'isArchived': isArchived,
+    'isFavorite': isFavorite,
+  };
 
   factory Conversation.fromJson(Object? json) {
     if (json is! Map) {

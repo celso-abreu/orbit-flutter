@@ -31,7 +31,12 @@ void main() {
     });
 
     test('devolve null quando o mapa não menciona o libllama.so', () {
-      expect(libllamaPathFromMaps('7a1b000000 r-xp 0 00:00 0 /system/bin/app_process64'), isNull);
+      expect(
+        libllamaPathFromMaps(
+          '7a1b000000 r-xp 0 00:00 0 /system/bin/app_process64',
+        ),
+        isNull,
+      );
     });
   });
 
@@ -53,7 +58,10 @@ void main() {
     });
 
     test('sem mapa, usa os candidatos derivados do APK', () {
-      final dirs = candidateLibraryDirs('/data/app/~~abc/pkg-xyz/base.apk', null);
+      final dirs = candidateLibraryDirs(
+        '/data/app/~~abc/pkg-xyz/base.apk',
+        null,
+      );
 
       expect(dirs, [
         '/data/app/~~abc/pkg-xyz/lib/arm64',

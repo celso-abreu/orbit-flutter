@@ -18,7 +18,8 @@ class InferenceMessage {
 }
 
 /// Prompt de sistema usado em todas as conversas com o modelo local.
-const kOrbitSystemPrompt = 'Você é o Orbit, assistente de IA que roda 100% '
+const kOrbitSystemPrompt =
+    'Você é o Orbit, assistente de IA que roda 100% '
     'no aparelho do usuário, sem internet. Responda sempre em português do '
     'Brasil, de forma clara, direta e honesta. Se não souber algo, diga que '
     'não sabe em vez de inventar.';
@@ -48,7 +49,10 @@ List<InferenceMessage> buildInferenceHistory({
   int maxTurns = kInferenceHistoryTurns,
 }) {
   final messages = <InferenceMessage>[
-    const InferenceMessage(role: InferenceRole.system, content: kOrbitSystemPrompt),
+    const InferenceMessage(
+      role: InferenceRole.system,
+      content: kOrbitSystemPrompt,
+    ),
   ];
   final start = turns.length > maxTurns ? turns.length - maxTurns : 0;
   for (final turn in turns.sublist(start)) {
@@ -90,7 +94,7 @@ abstract interface class LocalInferenceEngine {
 /// Mantém exatamente um modelo carregado por vez e troca sob demanda.
 class LocalInferenceService {
   LocalInferenceService({LocalInferenceEngine Function()? engineFactory})
-      : _engineFactory = engineFactory;
+    : _engineFactory = engineFactory;
 
   /// Instância compartilhada pela interface.
   static final LocalInferenceService instance = LocalInferenceService();
@@ -112,7 +116,8 @@ class LocalInferenceService {
   Future<void> ensureLoaded(LlmModel model, String modelPath) async {
     if (_loadedModelId == model.id && _engine != null) return;
     await release();
-    final engine = _engineFactory?.call() ??
+    final engine =
+        _engineFactory?.call() ??
         debugEngineFactory?.call() ??
         LlamaCppEngine();
     try {
@@ -200,8 +205,10 @@ class LlamaCppEngine implements LocalInferenceEngine {
     } catch (error) {
       await _disposeQuietly();
       if (error is InferenceException) rethrow;
-      final (message, corruptFile) =
-          describeLoadError(error, modelPath: modelPath);
+      final (message, corruptFile) = describeLoadError(
+        error,
+        modelPath: modelPath,
+      );
       throw InferenceException(message, corruptFile: corruptFile);
     }
   }
@@ -271,7 +278,7 @@ class LlamaCppEngine implements LocalInferenceEngine {
   if (text.contains('architecture')) {
     return (
       'a versão do app ainda não suporta a arquitetura deste modelo. '
-      'Escolha outro modelo na tela Modelos.',
+          'Escolha outro modelo na tela Modelos.',
       false,
     );
   }
@@ -283,7 +290,7 @@ class LlamaCppEngine implements LocalInferenceEngine {
       text.contains('memória')) {
     return (
       'o aparelho ficou sem memória para carregar este modelo. '
-      'Feche outros apps ou escolha um modelo menor.',
+          'Feche outros apps ou escolha um modelo menor.',
       false,
     );
   }
@@ -299,7 +306,7 @@ class LlamaCppEngine implements LocalInferenceEngine {
       text.contains('tensor data')) {
     return (
       'o arquivo do modelo veio corrompido e foi removido. '
-      'Baixe de novo na tela Modelos.',
+          'Baixe de novo na tela Modelos.',
       true,
     );
   }
@@ -307,22 +314,22 @@ class LlamaCppEngine implements LocalInferenceEngine {
       text.contains('missing tensor')) {
     return (
       'este modelo é incompatível com o motor de inferência do app: faltam '
-      'informações no arquivo GGUF. Escolha outro modelo na tela Modelos.',
+          'informações no arquivo GGUF. Escolha outro modelo na tela Modelos.',
       false,
     );
   }
   if (text.contains('no backends are loaded')) {
     return (
       'o motor de inferência não encontrou um backend de execução neste '
-      'aparelho. Reabra o app ou escolha outro modelo na tela Modelos.',
+          'aparelho. Reabra o app ou escolha outro modelo na tela Modelos.',
       false,
     );
   }
   final detail = _loadFailureDetail(raw);
   return (
     'não foi possível carregar o modelo no aparelho. '
-    'Tente novamente em instantes ou escolha outro modelo na tela Modelos.'
-    '${detail.isNotEmpty ? ' (llama.cpp: $detail)' : ''}',
+        'Tente novamente em instantes ou escolha outro modelo na tela Modelos.'
+        '${detail.isNotEmpty ? ' (llama.cpp: $detail)' : ''}',
     false,
   );
 }
