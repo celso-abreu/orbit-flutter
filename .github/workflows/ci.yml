@@ -208,8 +208,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
-          test -f apps/orbit_flutter/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
-          cp apps/orbit_flutter/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$RUNNER_TEMP/orbit-flutter.apk"
+          # Este job roda em apps/orbit_flutter (defaults.working-directory).
+          apk="$GITHUB_WORKSPACE/apps/orbit_flutter/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          test -f "$apk"
+          cp "$apk" "$RUNNER_TEMP/orbit-flutter.apk"
           cd "$GITHUB_WORKSPACE"
           git config user.name "orbit-ci[bot]"
           git config user.email "orbit-ci@users.noreply.github.com"
