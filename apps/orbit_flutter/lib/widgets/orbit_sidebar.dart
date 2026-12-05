@@ -6,7 +6,6 @@ import '../navigation/orbit_destination.dart';
 import '../navigation/conversation_action.dart';
 import '../orbit_apple_tokens.dart';
 import '../orbit_icons.dart';
-import '../services/orbit_auth_service.dart';
 import 'orbit_conversation_row.dart';
 import 'orbit_sidebar_nav_button.dart';
 
@@ -16,8 +15,6 @@ class OrbitSidebar extends StatefulWidget {
     required this.conversations,
     required this.selectedConversationId,
     required this.page,
-    required this.authUser,
-    required this.isGuest,
     required this.onNewChat,
     required this.onSelectConversation,
     required this.onSelectPage,
@@ -27,8 +24,6 @@ class OrbitSidebar extends StatefulWidget {
   final List<Conversation> conversations;
   final String? selectedConversationId;
   final OrbitDestination page;
-  final OrbitAuthUser? authUser;
-  final bool isGuest;
   final VoidCallback onNewChat;
   final ValueChanged<Conversation> onSelectConversation;
   final ValueChanged<OrbitDestination> onSelectPage;
@@ -58,10 +53,6 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
     final filtered = widget.conversations
         .where((item) => item.title.toLowerCase().contains(query))
         .toList();
-    final accountLabel =
-        widget.authUser?.email ??
-        widget.authUser?.displayName ??
-        (widget.isGuest ? 'Convidado' : 'Demonstração local');
     final usesExpandedHeader = MediaQuery.textScalerOf(context).scale(20) > 26;
     final brand = Row(
       mainAxisSize: MainAxisSize.min,
@@ -73,10 +64,17 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
             color: OrbitAppleTokens.accent,
           ),
         ),
-        const SizedBox(width: 10),
-        Semantics(
-          header: true,
-          child: const Text('Orbit', style: OrbitAppleTokens.title),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Semantics(
+            header: true,
+            child: Text(
+              'Orbit',
+              style: OrbitAppleTokens.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
       ],
     );
@@ -141,14 +139,9 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                   )
                 : Row(
                     children: [
-                      brand,
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: actions,
-                        ),
-                      ),
+                      Expanded(child: brand),
+                      const SizedBox(width: 2),
+                      actions,
                     ],
                   ),
           ),
@@ -286,41 +279,6 @@ class _OrbitSidebarState extends State<OrbitSidebar> {
                       },
                     ),
                   ),
-          ),
-          const Divider(
-            height: 1,
-            thickness: 1,
-            color: OrbitAppleTokens.separator,
-          ),
-          Semantics(
-            label: 'Perfil: $accountLabel',
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-              child: Row(
-                children: [
-                  const CircleAvatar(
-                    radius: 18,
-                    backgroundColor: OrbitAppleTokens.sidebarSurface,
-                    child: ExcludeSemantics(
-                      child: Icon(
-                        OrbitIcons.person,
-                        size: 20,
-                        color: OrbitAppleTokens.primaryLabel,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      accountLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: OrbitAppleTokens.subhead,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ],
       ),

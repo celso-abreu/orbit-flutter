@@ -18,7 +18,6 @@ import '../services/local_inference.dart';
 import '../services/model_downloads.dart';
 import '../services/model_settings_store.dart';
 import '../services/orbit_auth_service.dart';
-import '../widgets/orbit_account_menu.dart';
 import '../widgets/orbit_loading_indicator.dart';
 import '../widgets/orbit_sidebar.dart';
 import '../widgets/orbit_sidebar_drag_handle.dart';
@@ -40,15 +39,11 @@ class OrbitShell extends StatefulWidget {
     super.key,
     required this.store,
     this.authService,
-    this.authUser,
-    this.isGuest = false,
     this.modelStore,
   });
 
   final ConversationStore store;
   final OrbitAuthService? authService;
-  final OrbitAuthUser? authUser;
-  final bool isGuest;
   final ModelSettingsStore? modelStore;
 
   @override
@@ -74,7 +69,6 @@ class _OrbitShellState extends State<OrbitShell> {
   final Set<String> _connectedGoogleServices = {};
   String? _connectingGoogleService;
   List<Conversation>? _lastSavedConversations;
-  bool _isOrbitAuthActionRunning = false;
   String _selectedModelId = kDefaultLlmModelId;
   bool _selectedModelDownloaded = false;
   ValueNotifier<ModelDownloadState>? _downloadListener;
@@ -626,37 +620,6 @@ class _OrbitShellState extends State<OrbitShell> {
     }
   }
 
-  Future<void> _signInToOrbit() async {
-    final authService = widget.authService;
-    if (authService == null || _isOrbitAuthActionRunning) return;
-    setState(() => _isOrbitAuthActionRunning = true);
-    try {
-      await authService.signInWithGoogle();
-    } catch (error) {
-      if (!mounted) return;
-      final message = error is OrbitAuthException
-          ? error.message
-          : 'Não foi possível entrar com Google. Tente novamente.';
-      _showMessage(message);
-    } finally {
-      if (mounted) setState(() => _isOrbitAuthActionRunning = false);
-    }
-  }
-
-  Future<void> _signOutOfOrbit() async {
-    final authService = widget.authService;
-    if (authService == null || _isOrbitAuthActionRunning) return;
-    setState(() => _isOrbitAuthActionRunning = true);
-    try {
-      await authService.signOut();
-    } catch (error) {
-      if (!mounted) return;
-      _showMessage('Não foi possível sair da conta: $error');
-    } finally {
-      if (mounted) setState(() => _isOrbitAuthActionRunning = false);
-    }
-  }
-
   Future<void> _renameConversation(Conversation conversation) async {
     final controller = TextEditingController(text: conversation.title);
     final title = await showDialog<String>(
@@ -861,8 +824,6 @@ class _OrbitShellState extends State<OrbitShell> {
           conversations: activeConversations,
           selectedConversationId: _selectedConversationId,
           page: _page,
-          authUser: widget.authUser,
-          isGuest: widget.isGuest,
           onNewChat: _newChat,
           onSelectConversation: _selectConversation,
           onSelectPage: _selectPage,
@@ -921,13 +882,6 @@ class _OrbitShellState extends State<OrbitShell> {
                       ),
                     ),
                     actions: [
-                      if (widget.authService != null)
-                        OrbitAccountMenu(
-                          user: widget.authUser,
-                          isGuest: widget.isGuest,
-                          onSignIn: _signInToOrbit,
-                          onSignOut: _signOutOfOrbit,
-                        ),
                       if (_page == OrbitDestination.home &&
                           _selectedConversationId == null)
                         IconButton(
@@ -974,14 +928,9 @@ class _OrbitShellState extends State<OrbitShell> {
                               onToggleAnonymous: _toggleAnonymousChat,
                               onBack: _goBackOrHome,
                               onConversationAction: _handleConversationAction,
-                              accountMenu: widget.authService == null
-                                  ? null
-                                  : OrbitAccountMenu(
-                                      user: widget.authUser,
-                                      isGuest: widget.isGuest,
-                                      onSignIn: _signInToOrbit,
-                                      onSignOut: _signOutOfOrbit,
-                                    ),
+                              // Sem login: a conta Google só existe para os
+                              // conectores, então não há menu de sessão.
+                              accountMenu: null,
                             ),
                           Expanded(
                             child: _buildContent(

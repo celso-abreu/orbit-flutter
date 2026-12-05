@@ -86,8 +86,7 @@ Para os números de linha de cada símbolo: `python3 tools/gen_project_map.py --
 | Área | Símbolos |
 |---|---|
 | Entrada e raiz | `main`, `OrbitApp` |
-| Autenticação (só conectores) | `OrbitAccountMenu`, `OrbitAuthMessage` |
-| Identidade Google dos conectores | `OrbitAuthService`, `FirebaseOrbitAuthService`, `GoogleSignInClient`, `OrbitAuthUser` em `services/orbit_auth_service.dart` |
+| Identidade Google dos conectores (sem login) | `OrbitAuthService`, `FirebaseOrbitAuthService`, `GoogleSignInClient`, `OrbitAuthUser` em `services/orbit_auth_service.dart` |
 | Dados dos conectores | `googleServices`, `GoogleConnector` em `models/google_service.dart` |
 | Estado e navegação | `OrbitShell`, `_OrbitShellState`, `OrbitDestination`, `NavigationSnapshot`, `ConversationAction` |
 | Barra lateral | `OrbitSidebar`, `OrbitSidebarNavButton`, `OrbitConversationRow`, `OrbitSidebarDragHandle` |
